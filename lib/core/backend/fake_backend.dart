@@ -1,0 +1,519 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../features/applications/domain/application.dart';
+import '../../features/employer/domain/employer_profile.dart';
+import '../../features/posts/domain/post.dart';
+import '../../features/student/domain/student_profile.dart';
+import '../geo/geo.dart';
+import '../matching/match.dart';
+import '../matching/schedule.dart';
+import '../matching/week_grid.dart';
+import '../text/contact_guard.dart';
+import '../text/fold.dart';
+import 'clock.dart';
+import 'errors.dart';
+
+part 'fake_seed.dart';
+
+/// In-memory stand-in for the Supabase database, used by every fake
+/// repository (tests, and the app run without `env/dev.json`). It enforces
+/// the same rules as `supabase/migrations` and raises the same exceptions,
+/// so screens and flows can be tested end to end. Every call takes the
+/// caller's user id, like `auth.uid()` on the server.
+class FakeBackend {
+  FakeBackend({
+    required this.geo,
+    DateTime Function()? clock,
+    this.offline = false,
+    this.delay = Duration.zero,
+  }) : now = clock ?? DateTime.now;
+
+  /// A backend holding the mockups' sample data (Batna), see [FakeSeed].
+  factory FakeBackend.seeded({
+    required Geo geo,
+    DateTime Function()? clock,
+    bool offline = false,
+    Duration delay = Duration.zero,
+  }) =>
+      FakeBackend(geo: geo, clock: clock, offline: offline, delay: delay)
+        .._seed();
+
+  final Geo geo;
+  final DateTime Function() now;
+
+  /// Every call fails with [NoConnectionException] while true.
+  bool offline;
+
+  /// Wait before answering (shows loading states in the preview).
+  Duration delay;
+
+  final _phones = <String, String>{};
+  final _students = <String, StudentProfile>{};
+  final _employers = <String, EmployerProfile>{};
+  final _posts = <String, _PostRow>{};
+  final _apps = <String, _AppRow>{};
+  var _seq = 0;
+
+  /// Number of calls that reached the backend (for tests).
+  int calls = 0;
+
+  static final _phoneFormat = RegExp(r'^\+213[567]\d{8}$');
+
+  Future<void> _step() async {
+    calls++;
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    if (offline) throw const NoConnectionException();
+  }
+
+  String _newId(String prefix) => '$prefix-${++_seq}';
+
+  static void _guard(Iterable<String> texts) {
+    if (texts.any(ContactGuard.hasContact)) throw const ContactInfoException();
+  }
+
+  bool _past(_PostRow p) => p.draft.schedule.isPast(now());
+
+  // ---------------------------------------------------------------- profiles
+
+  Future<StudentProfile?> student(String uid) async {
+    await _step();
+    return _students[uid]?.copyWith(phone: _phones[uid] ?? '');
+  }
+
+  Future<void> saveStudent(String uid, StudentProfile p) async {
+    await _step();
+    _guard([p.fullName, p.university, p.field, p.bio, ...p.skills]);
+    if (p.skills.length > 10 || p.bio.length > 160) {
+      throw const ServerException('check_violation');
+    }
+    _setPhone(uid, p.phone);
+    _students[uid] = p;
+  }
+
+  Future<EmployerProfile?> employer(String uid) async {
+    await _step();
+    return _employers[uid]?.copyWith(phone: _phones[uid] ?? '');
+  }
+
+  /// Saves the employer's profile; [EmployerProfile.verified] is kept as it
+  /// was (only the team sets it).
+  Future<void> saveEmployer(String uid, EmployerProfile p) async {
+    await _step();
+    _guard([p.name, p.address, p.description]);
+    if (p.description.length > 300) {
+      throw const ServerException('check_violation');
+    }
+    _setPhone(uid, p.phone);
+    _employers[uid] = p.copyWith(verified: _employers[uid]?.verified ?? false);
+  }
+
+  void _setPhone(String uid, String phone) {
+    if (!_phoneFormat.hasMatch(phone)) {
+      throw const ServerException('profiles_phone_format');
+    }
+    _phones[uid] = phone;
+  }
+
+  /// Marks an employer as verified (done by hand in the dashboard for now).
+  void verify(String uid) {
+    final e = _employers[uid];
+    if (e != null) _employers[uid] = e.copyWith(verified: true);
+  }
+
+  // ------------------------------------------------------------------- posts
+
+  Future<String> createPost(String uid, PostDraft d) async {
+    await _step();
+    _guard([d.title, d.address, d.description, ...d.skills]);
+    final e = _employers[uid];
+    if (e == null || (_phones[uid] ?? '').isEmpty) {
+      throw const ProfileIncompleteException();
+    }
+    if (!d.paid && !e.verified) throw const UnpaidNeedsVerificationException();
+    if (d.schedule.isPast(now())) throw const PostInPastException();
+    final open = _posts.values.where(
+      (p) => p.employerId == uid && p.status == PostStatus.open && !_past(p),
+    );
+    if (open.length >= 3) throw const PostLimitException();
+    if (!d.paid && d.kind != PostKind.event) {
+      throw const ServerException('posts_unpaid_events_only');
+    }
+    final id = _newId('post');
+    _posts[id] = _PostRow(id, uid, d, now());
+    return id;
+  }
+
+  Future<void> closePost(String uid, String id) async {
+    await _step();
+    final p = _posts[id];
+    if (p == null || p.employerId != uid) return; // RLS: no row updated
+    if (p.status == PostStatus.closed) {
+      throw const ServerException('invalid_transition');
+    }
+    p.status = PostStatus.closed;
+  }
+
+  /// `feed(…)`: open posts that are not over, with the student's match.
+  /// [communes] are the ids whose name matches the search text.
+  Future<List<Post>> feed(
+    String uid,
+    FeedQuery q, {
+    List<int> communes = const [],
+  }) async {
+    await _step();
+    final words = foldText(q.search);
+    final rows = <Post>[];
+    for (final p in _posts.values) {
+      if (p.status != PostStatus.open || _past(p) || p.draft.kind != q.kind) {
+        continue;
+      }
+      if (q.category != null && p.draft.category != q.category) continue;
+      if (words.isNotEmpty &&
+          !foldText(
+            '${p.draft.title} ${p.draft.description} '
+            '${_employers[p.employerId]?.name}',
+          ).contains(words) &&
+          !communes.contains(p.draft.communeId)) {
+        continue;
+      }
+      final post = _toPost(p, uid);
+      if (q.forYou && post.matchingCells == 0) continue;
+      rows.add(post);
+    }
+    rows.sort((a, b) {
+      if (q.forYou) {
+        final byMatch = (b.match ?? -1).compareTo(a.match ?? -1);
+        if (byMatch != 0) return byMatch;
+      }
+      return b.createdAt.compareTo(a.createdAt);
+    });
+    return rows;
+  }
+
+  /// `feed(p_id => …)`: one post the caller may see (open, theirs, or
+  /// applied to), else null.
+  Future<Post?> post(String uid, String id) async {
+    await _step();
+    final p = _posts[id];
+    if (p == null) return null;
+    final visible =
+        p.status == PostStatus.open ||
+        p.employerId == uid ||
+        _apps.values.any((a) => a.postId == id && a.studentId == uid);
+    return visible ? _toPost(p, uid) : null;
+  }
+
+  /// `employer_posts()`: the caller's posts with applicant counts.
+  Future<List<Post>> myPosts(String uid) async {
+    await _step();
+    final mine = _posts.values.where((p) => p.employerId == uid).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return [
+      for (final p in mine)
+        _toPost(p, uid).copyWith(
+          applicants: _apps.values.where((a) => a.postId == p.id).length,
+          newApplicants: _apps.values
+              .where(
+                (a) => a.postId == p.id && a.status == ApplicationStatus.sent,
+              )
+              .length,
+        ),
+    ];
+  }
+
+  /// `available_students(…)`: onboarded students within 10 km who are free
+  /// at some of the post's hours. Only employers get a count.
+  Future<int> availableStudents(String uid, PostDraft d) async {
+    await _step();
+    if (!_employers.containsKey(uid)) return 0;
+    final here = geo.commune(d.communeId);
+    if (here == null) return 0;
+    return _students.values.where((s) {
+      final there = geo.commune(s.communeId);
+      return s.onboarded &&
+          there != null &&
+          Geo.km(here, there) <= 10 &&
+          availabilityFit(d.schedule, s.availability) > 0;
+    }).length;
+  }
+
+  Post _toPost(_PostRow p, String uid) {
+    final d = p.draft;
+    final me = _students[uid];
+    final employer = _employers[p.employerId];
+    double? km;
+    int? match;
+    var cells = 0;
+    if (me != null) {
+      final a = geo.commune(me.communeId), b = geo.commune(d.communeId);
+      if (a != null && b != null) km = Geo.km(a, b);
+      cells = matchingCells(d.schedule, me.availability);
+      if (km != null) match = _score(d, me, km);
+    }
+    return Post(
+      id: p.id,
+      employerId: p.employerId,
+      employerName: employer?.name ?? '',
+      employerVerified: employer?.verified ?? false,
+      kind: d.kind,
+      title: d.title,
+      category: d.category,
+      paid: d.paid,
+      payAmount: d.payAmount,
+      payUnit: d.payUnit,
+      schedule: d.schedule,
+      communeId: d.communeId,
+      address: d.address,
+      places: d.places,
+      acceptedCount: p.accepted,
+      skills: d.skills,
+      languages: d.languages,
+      description: d.description,
+      status: p.status,
+      createdAt: p.createdAt,
+      isPast: _past(p),
+      distanceKm: km,
+      match: match,
+      matchingCells: cells,
+      applied: _apps.values.any((a) => a.postId == p.id && a.studentId == uid),
+    );
+  }
+
+  int _score(PostDraft d, StudentProfile s, double km) => matchScore(
+    availability: availabilityFit(d.schedule, s.availability),
+    skills: skillsFit(d.skills, s.skills),
+    distance: distanceFit(km),
+  );
+
+  // ------------------------------------------------------------ applications
+
+  Future<void> apply(String uid, String postId, String message) async {
+    await _step();
+    _guard([message]);
+    if (message.length > 300) throw const ServerException('check_violation');
+    final p = _posts[postId];
+    if (p == null || p.status != PostStatus.open || _past(p)) {
+      throw const PostNotOpenException();
+    }
+    if (p.accepted >= p.draft.places) throw const PostFullException();
+    final me = _students[uid];
+    if (me == null || !me.onboarded || (_phones[uid] ?? '').isEmpty) {
+      throw const ProfileIncompleteException();
+    }
+    if (_apps.values.any((a) => a.postId == postId && a.studentId == uid)) {
+      throw const AlreadyAppliedException();
+    }
+    final km = Geo.km(
+      geo.commune(me.communeId)!,
+      geo.commune(p.draft.communeId)!,
+    );
+    final id = _newId('app');
+    _apps[id] = _AppRow(
+      id,
+      postId,
+      uid,
+      message.trim(),
+      _score(p.draft, me, km),
+      now(),
+    );
+  }
+
+  /// `my_applications()`, newest first.
+  Future<List<MyApplication>> myApplications(String uid) async {
+    await _step();
+    final mine = _apps.values.where((a) => a.studentId == uid).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return [
+      for (final a in mine)
+        if (_posts[a.postId] case final p?)
+          MyApplication(
+            id: a.id,
+            postId: p.id,
+            status: a.status,
+            message: a.message,
+            match: a.match,
+            createdAt: a.createdAt,
+            decidedAt: a.decidedAt,
+            title: p.draft.title,
+            kind: p.draft.kind,
+            employerId: p.employerId,
+            employerName: _employers[p.employerId]?.name ?? '',
+            employerVerified: _employers[p.employerId]?.verified ?? false,
+            paid: p.draft.paid,
+            payAmount: p.draft.payAmount,
+            payUnit: p.draft.payUnit,
+            schedule: p.draft.schedule,
+            communeId: p.draft.communeId,
+            address: p.draft.address,
+            postStatus: p.status,
+            isPast: _past(p),
+          ),
+    ];
+  }
+
+  /// `post_applicants(…)`: applications to the caller's posts (one post, or
+  /// all of them), newest first.
+  Future<List<Applicant>> applicants(String uid, {String? postId}) async {
+    await _step();
+    final rows = _apps.values.where((a) {
+      final p = _posts[a.postId];
+      return p != null &&
+          p.employerId == uid &&
+          (postId == null || a.postId == postId);
+    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return [
+      for (final a in rows)
+        if ((_posts[a.postId], _students[a.studentId]) case (
+          final p?,
+          final s?,
+        ))
+          Applicant(
+            id: a.id,
+            postId: p.id,
+            postTitle: p.draft.title,
+            studentId: a.studentId,
+            fullName: s.fullName,
+            university: s.university,
+            field: s.field,
+            year: s.year,
+            communeId: s.communeId,
+            languages: s.languages.toList(),
+            skills: s.skills,
+            bio: s.bio,
+            message: a.message,
+            status: a.status,
+            match: a.match,
+            createdAt: a.createdAt,
+            matchingCells: matchingCells(p.draft.schedule, s.availability),
+            postSkills: p.draft.skills,
+          ),
+    ];
+  }
+
+  /// Employer opened the application: Envoyée → Vue.
+  Future<void> markViewed(String uid, String id) =>
+      _setStatus(uid, id, ApplicationStatus.viewed);
+
+  Future<void> decide(String uid, String id, {required bool accept}) =>
+      _setStatus(
+        uid,
+        id,
+        accept ? ApplicationStatus.accepted : ApplicationStatus.declined,
+      );
+
+  Future<void> _setStatus(String uid, String id, ApplicationStatus to) async {
+    await _step();
+    final a = _apps[id];
+    final p = a == null ? null : _posts[a.postId];
+    if (a == null || p == null || p.employerId != uid) return; // RLS
+    final allowed = switch (a.status) {
+      ApplicationStatus.sent => to != ApplicationStatus.sent,
+      ApplicationStatus.viewed =>
+        to == ApplicationStatus.accepted || to == ApplicationStatus.declined,
+      _ => false,
+    };
+    if (!allowed) throw const ServerException('invalid_transition');
+    if (to == ApplicationStatus.accepted) {
+      if (p.status != PostStatus.open) throw const PostNotOpenException();
+      if (p.accepted >= p.draft.places) throw const PostFullException();
+      p.accepted++;
+      if (p.accepted >= p.draft.places) p.status = PostStatus.filled;
+    }
+    a.status = to;
+    if (to == ApplicationStatus.viewed) {
+      a.viewedAt = now();
+    } else {
+      a.decidedAt = now();
+    }
+  }
+
+  /// `application_contact(…)`: the other side's name and phone, only once
+  /// the application is accepted.
+  Future<Contact?> contact(String uid, String applicationId) async {
+    await _step();
+    final a = _apps[applicationId];
+    final p = a == null ? null : _posts[a.postId];
+    if (a == null || p == null || a.status != ApplicationStatus.accepted) {
+      return null;
+    }
+    if (uid == a.studentId) {
+      return Contact(
+        name: _employers[p.employerId]?.name ?? '',
+        phone: _phones[p.employerId] ?? '',
+      );
+    }
+    if (uid == p.employerId) {
+      return Contact(
+        name: _students[a.studentId]?.fullName ?? '',
+        phone: _phones[a.studentId] ?? '',
+      );
+    }
+    return null;
+  }
+
+  // ----------------------------------------------------------------- account
+
+  /// `delete_my_account()`: the user and everything that hangs off them.
+  Future<void> deleteAccount(String uid) async {
+    await _step();
+    final posts = _posts.values
+        .where((p) => p.employerId == uid)
+        .map((p) => p.id)
+        .toSet();
+    _apps.removeWhere((_, a) {
+      if (a.studentId != uid) return posts.contains(a.postId);
+      // The place of an accepted student is free again.
+      final p = _posts[a.postId];
+      if (p != null && a.status == ApplicationStatus.accepted) {
+        p.accepted--;
+        if (p.status == PostStatus.filled) p.status = PostStatus.open;
+      }
+      return true;
+    });
+    _posts.removeWhere((id, _) => posts.contains(id));
+    _students.remove(uid);
+    _employers.remove(uid);
+    _phones.remove(uid);
+  }
+}
+
+class _PostRow {
+  _PostRow(this.id, this.employerId, this.draft, this.createdAt);
+
+  final String id;
+  final String employerId;
+  final PostDraft draft;
+  final DateTime createdAt;
+  PostStatus status = PostStatus.open;
+  int accepted = 0;
+}
+
+class _AppRow {
+  _AppRow(
+    this.id,
+    this.postId,
+    this.studentId,
+    this.message,
+    this.match,
+    this.createdAt,
+  );
+
+  final String id;
+  final String postId;
+  final String studentId;
+  final String message;
+  final int match;
+  final DateTime createdAt;
+  ApplicationStatus status = ApplicationStatus.sent;
+  DateTime? viewedAt;
+  DateTime? decidedAt;
+}
+
+/// The backend every fake repository shares. Tests override it with their
+/// own instance (`fakeBackendProvider.overrideWithValue(…)`).
+final fakeBackendProvider = Provider<FakeBackend>(
+  (ref) => FakeBackend.seeded(
+    geo: ref.watch(geoProvider),
+    clock: ref.watch(clockProvider),
+  ),
+);

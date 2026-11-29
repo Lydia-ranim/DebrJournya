@@ -15,8 +15,9 @@ import '../../core/widgets/round_icon_button.dart';
 import '../../core/widgets/status_banner.dart';
 import '../../core/widgets/text_action.dart';
 import 'data/auth_repository.dart';
+import 'domain/credentials.dart';
 
-/// A5 · Code: the 6-digit code e-mailed to [email], to confirm a new
+/// A5 · Code: the code e-mailed to [email], to confirm a new
 /// account or to reset a password ([purpose]). Verifies through
 /// [authRepositoryProvider] (which signs the user in); 3 tries per code,
 /// resend after 60 s.
@@ -60,7 +61,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   static const _timerIcon = 18.0;
   static const _timerGap = 9.0;
   static const _buttonPadding = EdgeInsetsDirectional.fromSTEB(20, 12, 20, 40);
-  static const _codeLength = 6;
+  static const _codeLength = Credentials.codeLength;
   static const _triesPerCode = 3;
   static const _offlineFor = Duration(seconds: 4);
 
@@ -96,6 +97,8 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
       if (_left <= Duration.zero) t.cancel();
     });
   }
+
+  bool get _signUp => widget.purpose == CodePurpose.signUp;
 
   bool get _locked =>
       _problem == _Problem.noTriesLeft || _problem == _Problem.expired;
@@ -141,6 +144,12 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       _showOffline();
+    } on TooManyRequestsException {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = _Problem.tooMany;
+      });
     } catch (e) {
       debugPrint('auth failed: $e');
       if (!mounted) return;
@@ -251,7 +260,10 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
               const SizedBox(height: _backToTitle),
               Semantics(
                 header: true,
-                child: Text(l.codeTitle, style: type.display),
+                child: Text(
+                  _signUp ? l.codeTitleSignUp : l.codeTitle,
+                  style: type.display,
+                ),
               ),
               const SizedBox(height: _titleToLead),
               LinkedText(
@@ -267,7 +279,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                 autofocus: widget.initialCode.isEmpty,
                 enabled: !_locked,
                 error: _problem == _Problem.wrong,
-                semanticsLabel: l.codeFieldLabel,
+                semanticsLabel: l.codeFieldLabel(_codeLength),
                 onChanged: (_) => setState(() {
                   if (_problem == _Problem.wrong) _problem = null;
                 }),
@@ -275,12 +287,17 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
               ),
               const SizedBox(height: _codeToTimer),
               timer,
-              const SizedBox(height: Space.md),
-              Text(
-                l.codeLinkHint,
-                textAlign: TextAlign.center,
-                style: type.caption,
-              ),
+              // The reset e-mail still holds a link, not a code.
+              if (!_signUp) ...[
+                const SizedBox(height: Space.md),
+                Center(
+                  child: Text(
+                    l.codeLinkHint,
+                    textAlign: TextAlign.center,
+                    style: type.caption,
+                  ),
+                ),
+              ],
               if (_problem != null) ...[
                 const SizedBox(height: _timerToNotice),
                 NoticeBox(message: _message(l)),

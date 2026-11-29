@@ -43,6 +43,20 @@ void main() {
     expect(repo.codesSent, [('amina@exemple.com', CodePurpose.recovery)]);
   });
 
+  testWidgets('an address the server refuses is shown on the field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(
+        const ForgotPasswordScreen(initialEmail: 'mg@gmail.com'),
+        overrides: [authRepositoryProvider.overrideWithValue(_Refusing())],
+      ),
+    );
+    await tester.tap(find.byType(AppButton));
+    await _wait(tester, 300);
+    expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
+  });
+
   testWidgets('the new password must be long enough', (tester) async {
     final repo = FakeAuthRepository(delay: Duration.zero);
     var done = 0;
@@ -61,4 +75,10 @@ void main() {
     await _wait(tester, 300);
     expect(done, 1);
   });
+}
+
+class _Refusing extends FakeAuthRepository {
+  @override
+  Future<void> sendCode(String email, CodePurpose purpose) async =>
+      throw const InvalidEmailException();
 }

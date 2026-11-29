@@ -13,6 +13,18 @@ abstract final class PrefKeys {
   static const languageCode = 'languageCode';
   static const onboardingSeen = 'onboardingSeen';
 
+  /// Id of the account the keys below (and the saved lists) belong to.
+  static const accountId = 'accountId';
+
   /// Role of the signed-in user, cached so the app opens offline.
   static const role = 'role';
+
+  /// The signed-in user finished their profile (B1–B3 or C1).
+  static const profileReady = 'profileReady';
+
+  /// The student chose « Plus tard » on B1.
+  static const setupSkipped = 'setupSkipped';
+
+  /// Everything tied to the signed-in account (cleared on sign-out).
+  static const account = [accountId, role, profileReady, setupSkipped];
 }

@@ -3,6 +3,50 @@
 Working notes for Claude (and humans) developing this app. Read this first. Keep it current: when a
 decision is made or an open question is answered, update the relevant section in the same change.
 
+## 0. Start here (teammates)
+
+**Set up once**
+1. Install Flutter (§2 for the version) and Claude Code; clone the repo, `flutter pub get`.
+2. Copy `env/dev.example.json` to `env/dev.json` and fill in the Supabase URL and publishable key (ask
+   Moussab; git ignores the file). Without it the app runs on fake data: fine for UI work.
+3. Run `claude` **from the repo root**: it reads this file and the skills in `.claude/skills/` by itself.
+   For database work, connect the Supabase connector (`/mcp`); you need access to the project first.
+4. Check your machine: `flutter analyze && flutter test` must both be clean before you change anything.
+
+**Work with Claude**
+- One feature per session, named by its ID: *« Read CLAUDE.md §9, then build D4 (F11): design first, wait for
+  my OK, then tests first »*. `/clear` between features; use plan mode for anything bigger than one screen.
+- Ask for **proof**, not « done »: the test output, the golden next to the mockup, FR + AR, light + dark.
+- Paste the exact error or a screenshot. For auth or server problems ask Claude to read the Supabase logs.
+- Say what is off limits (« don't change anything else ») and ask which files changed.
+- Let Claude ask: it must not settle an open question of §9 alone. Write the answer in §9 in the same change.
+- Before pushing, read `git diff` yourself; `/code-review` helps. You own what you push.
+
+**Never**
+- Paste passwords, SMTP / OAuth secrets or the `service_role` key in a chat or a file: dashboard only.
+- Change the live database outside a file in `supabase/migrations/` (same SQL applied and committed).
+- Enforce a rule only in Dart (§3): SQL too, plus a case in `supabase/tests/rules.sql`.
+- Run `--update-goldens` to make a red test green without looking at the image.
+- Hard-code text, colours or left/right (a lint test refuses them).
+- Work on the same screen as someone else: say in the group which ID you take, pull before you start.
+
+**Where we are (2026-11-29)** — 499 tests green, analyze clean, Android build 23–26 MB per ABI.
+| Built and tested | Must features left |
+|---|---|
+| Language, onboarding, sign-in / sign-up / code, role (F1) | Terms, privacy, help pages (D5) — sign-up links to them |
+| Student profile, skills, weekly grid (F2, F3) | Exam / holiday exceptions (F3) |
+| Company, create / preview / close a post, 3-post limit (F4) | Edit a post (F4) |
+| Feed, match %, search, categories, details (F5) | Filters B5, more than 50 posts (F5) |
+| Apply, statuses, applicants sorted, accept / refuse (F6) | CV attached, in-app status alerts (F6) |
+| Phone revealed only after acceptance, WhatsApp / call (F7) | Shift completion, no-shows, history (F8) |
+| Settings, account deletion, offline lists, FR/AR, dark | CV E1/E3/E4 (F9), D1 + reminder (F10), D4 (F11), C2 (F12) |
+
+How far « tested » goes: every screen has widget + golden tests; the server rules were run on the live
+database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**.
+**Not verified yet:** a real sign-up with a code, Google sign-in on a phone, the employer side on a device,
+the feed and applications against the real server. Known gaps to fix with F8: a one-day post stays open until
+midnight after its shift; an employer can accept someone on a past post.
+
 ## 1. What the app is
 
 DebrJournya (*« Le job qui s'adapte à ton emploi du temps »*) is an **Android-first Flutter app** that
@@ -78,8 +122,10 @@ dart run flutter_launcher_icons
 dart run flutter_native_splash:create
 ```
 
-No Android SDK on the dev machine used so far: `flutter build apk` / `flutter run` must be checked on a
-machine or phone with the SDK.
+Android: the SDK, JDK and two AVDs live in `~/Android` (`debr` = Android 14, `debr10` = Android 10, 2 GB, the
+budget phone). `export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk` before `flutter build apk`. Run
+headless emulators with `-gpu host` (swiftshader crashes on our screens) and always pass `adb -s <serial>`.
+Release builds are still signed with the debug key.
 Desktop preview on that machine: `tool/run_linux.sh` (phone-sized 390×844 window; works around a GTK/GNOME
 settings-schema crash). `flutter run -d chrome` fails there (Chrome won't launch from Flutter).
 
@@ -93,8 +139,8 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 
 | Rule | Value | Where |
 |---|---|---|
-| Sign-in | Phone (+213) + 6-digit SMS code. Valid mobile starts with 5, 6 or 7 | A4/A5 |
-| OTP errors | "Code incorrect, il te reste N essais", "Code expiré". Resend countdown. Rate-limit per number & device | A5, server |
+| Sign-in | E-mail + password confirmed by an e-mailed code, or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
+| Code errors | "Code incorrect, il te reste N essais" (3 per code), "Code expiré", "Trop de demandes". Resend after 60 s | A5, server |
 | Contact reveal | Phone returned by the API **only** for an `accepted` application. Block phone numbers & links in all free text before acceptance | D3, server |
 | Paid posts | Pay amount mandatory. Unpaid posts show "Non rémunéré" everywhere | C3, all cards |
 | Unpaid events | Employer must be **verified** (free) to post them | C2 |
@@ -139,8 +185,8 @@ Feed and the student's own applications must open offline from cache.
   `flutter_riverpod` 3 (state; `Notifier`/`NotifierProvider`), `shared_preferences` (device settings),
   `lucide_icons_flutter` (icons — the mockups use Lucide; use the `…Dir` variants for arrows/chevrons so
   they mirror in Arabic); dev: `flutter_launcher_icons`, `flutter_native_splash`.
-- **No database yet:** each feature gets `domain/` models + an abstract repository and `data/fake_*`
-  implementations seeded with the mockups' sample data; Supabase later = another implementation.
+- **Data:** each feature has `domain/` models + an abstract repository with two implementations: Supabase, and a
+  fake on the shared `FakeBackend` (tests, and the app run without `env/dev.json`).
 - **Still proposed, add when the screen needs it:** `url_launcher` (D3), `supabase_flutter`, `firebase_messaging`,
   `flutter_local_notifications`, `pdf` + `printing`/`share_plus`, `flutter_map` (B6). Check the size budget
   before adding anything heavy; record choices here.
@@ -301,16 +347,18 @@ No metal parts. Pad on the left.
   E-mail and password boxes also stay LTR. Offline → top banner for 4 s.
 - **Backend (decided 2026-11-27):** Supabase project `DebrJournya` (ref `owqidxoazgcndjlcnano`,
   eu-west-1). Real backend as we go: each screen ships with its tables + RLS. **One role per account (v1).**
-- **Sign-in (changed 2026-11-27, replaces phone OTP — no SMS provider):** e-mail + password, e-mail
-  confirmed with a 6-digit code (same code screen for password recovery), plus Google and Facebook
-  (Supabase browser OAuth, back to the app via the deep link `com.debrjournya.debrjournya://login-callback`).
-  Dashboard setup steps: `Docs/setup/auth_providers.md`. Facebook is built but hidden
-  (`Features.facebookLogin` in `lib/core/config/features.dart`) until the Meta app exists. Until custom
-  SMTP lets the templates show `{{ .Token }}`, the e-mails hold links: sign-up/reset pass the app deep link
-  as redirect, and the router reacts to the auth stream (sign-in → A6/home, `passwordRecovery` → new password). There are no mockups for these screens: they
-  reuse the A4 style (A4 phone mockup and A5 SMS wording no longer apply). The **phone number is asked
-  in the profile (B1 / C1)**, not verified, `+213[567]xxxxxxxx` checked in the DB, private until
-  acceptance (spec F1/F7 adjusted).
+- **Sign-in (changed 2026-11-27, replaces phone OTP — no SMS provider):** e-mail + password, plus Google and
+  Facebook (Supabase browser OAuth, back to the app via the deep link
+  `com.debrjournya.debrjournya://login-callback`). Facebook is built but hidden (`Features.facebookLogin`).
+  Dashboard steps: `Docs/setup/auth_providers.md`. No mockups for these screens: they reuse the A4 style. The
+  **phone number is asked in the profile (B1 / C1)**, not verified, `+213[567]xxxxxxxx` checked in the DB,
+  private until acceptance (spec F1/F7 adjusted).
+- **Sign-up code (2026-11-29):** custom SMTP (Gmail) + the « Confirm signup » template with `{{ .Token }}`:
+  sign-up → « Vérifie ton e-mail » → `verifyOTP(type: signup)` → signed in. No link, no redirect. The number of
+  boxes is `Credentials.codeLength` and **must equal « Email OTP length » in the dashboard (8)**: change both
+  together. The **reset-password** e-mail still holds a link, so it keeps its redirect, the deep link and the
+  router's `passwordRecovery` listener (Google needs the deep link too). Sign-up answering 500 = SMTP refused:
+  look for `535` in the auth logs (Gmail wants an *app password*).
 - `profiles` (id = auth user, phone, role, locale) created by a trigger at sign-up; users read/update only
   their row; `role` is set once (guard trigger). Signed-in routing: cached role (prefs) → home; none → A6.
   A finished sign-in on a sign-in screen (password or social) is picked up by the router from the auth
@@ -319,26 +367,38 @@ No metal parts. Pad on the left.
 - A3: titles always in both languages; each card in its own language and direction; the lead follows the
   app language. Picking saves the language; a returning user skips A3 (splash → next step).
 
+**Wave 1 check (2026-11-29):** every wave-1 screen is built on Supabase (design:
+`Docs/superpowers/specs/2026-11-27-mvp-wave1-design.md`; its « Calls made by Claude » apply). Bugs found and
+fixed, each with a test: numbers disguised with `/ , ( )` or spaced out got past the F7 block (Dart + SQL);
+the live search was accent-sensitive (the fake was not); an accepted student deleting their account never
+freed the place; a session that expired left the previous account's role and lists to the next one
+(`PrefKeys.accountId`); one-word segments broke mid-word at large text. SQL: `20261129020000_rule_fixes.sql`.
+The fakes can hide server differences: every rule needs a case in `supabase/tests/rules.sql` too.
+Not exercised yet: see §0.
+
+**Wave 2 decisions (user, 2026-11-29):** Claude designs the screens without mockups (C10, date exceptions,
+edit post, Alertes tab) in the existing style · one CV template, FR or AR; what employers see has no phone or
+e-mail before acceptance, the student's own export keeps them · **no push for the beta**: in-app
+notifications (D1) + local reminders only, no Firebase.
+
 **MVP plan (decided 2026-11-27):** ship the **core loop** first, UI on fake data, one screen per review:
-- **Wave 1 (now):** foundations ✓ · A3 ✓ · A2 ✓ · sign-in (e-mail/Google/Facebook) ✓ · code ✓ · A6 ✓ (awaiting sign-off) · B1 · B2 · B3 · student shell + B4 · feed
-  states · B7(+B8) · B9 · B10 · D3 · C1 · employer shell + C4 · C3 + aperçu + succès · C6 + C7 · D2 minimal.
+- **Wave 1 (now):** foundations ✓ · A3 ✓ · A2 ✓ · sign-in (e-mail/Google/Facebook) ✓ · code ✓ · A6 ✓ · B1 · B2 · B3 · availability grid · student shell + B4 ·
+  feed states · B7(+B8) · B9 · B10 · D3 · C1 · employer shell + C4 · C3 + aperçu + succès · C5 · C6 + C7 · D2
+  minimal: all built and tested ✓ (awaiting sign-off).
   Tabs without a screen yet show `ComingSoonScreen`.
 - **Wave 2 (before the 10 Dec beta):** B5, availability grid, E1/E3/E4, B12 + C10, D1, D4, C2, C5,
   permission screens. Then Supabase behind the same repositories.
 - **Wave 3 (after beta, Should):** B6, B11, B13/C9, C8, B14, D5, D6, E2.
 
 **Open (ask / confirm before building the affected part):**
-1. **Availability calendar (F3):** spec requires a 7 days × 4 slots grid (matin 8–12, après-midi 12–17,
-   soir 17–22, nuit 22–6) + date exceptions (exams/holidays). Design B3 only has 4 preferred moments.
-   Matching needs per-day slots. Add a grid screen (onboarding step and/or D2 "Mes disponibilités")?
-2. **CV contact leak:** E3 CV shows phone + email and is attached to applications before acceptance —
-   conflicts with contact-reveal rule. Proposed: omit contact details from the attached CV.
-3. **Geography:** mockups use Batna + city list; spec says Algiers (+ Koléa) with commune-level location.
-4. **Missing screens** listed in §5 — who designs them?
-5. **CV templates:** spec says one template; design has Moderne + Classique, FR/AR, multiple saved CVs.
+1. *Decided:* availability = 7 × 4 grid (« Mes disponibilités »); date exceptions still to build (F3).
+2. *Decided:* the CV employers see has no contact details before acceptance (wave 2 decisions).
+3. *Decided:* all 58 wilayas, communes from `assets/data/communes.json`, commune-level location.
+4. *Decided:* Claude designs the screens without mockups.
+5. *Decided:* one CV template, FR or AR.
 6. **Premium / Boost / ads (F13, F15):** out of v1 except server flags and D6 placeholder?
-7. **Roles:** one account with both roles + switcher, or locked at sign-up for v1?
-8. **Gendered French copy:** ask gender in profile, or neutral wording?
+7. *Decided:* one role per account in v1.
+8. *Decided:* neutral French wording (no gender asked).
 9. Minor: "Urgent" tag has no field in C3; is "Temps plein / Avec contrat" a real filter; reminder timing
    (2h vs veille + 2h); Arabic font choice; state-management/routing packages (§4).
 10. **Milestone target:** Sprint 1 due Thu 10 Dec 2026 (private beta, F10 notifications, F11 report/block);

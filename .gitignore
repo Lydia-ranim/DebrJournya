@@ -58,3 +58,6 @@ android/app/google-services.json
 # Local run-time config (Supabase URL + publishable key). Never commit.
 env/*.json
 !env/*.example.json
+
+# Golden test failure images
+test/**/failures/

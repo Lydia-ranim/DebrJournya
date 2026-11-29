@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The template has it for debug and profile only; release needs it too. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="DebrJournya"
         android:name="${applicationName}"
@@ -24,6 +26,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- supabase_flutter (app_links) reads the sign-in links; without
+                 this, Flutter also sends them to go_router as a page. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
             <!-- Google / Facebook sign-in comes back here from the browser
                  (same URL as SupabaseAuthRepository.redirectUrl and the
                  Supabase "Redirect URLs" setting). -->
@@ -51,6 +59,16 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- D3 « Contact révélé »: WhatsApp (https://wa.me/…) and the dialer
+             (tel:…), opened with url_launcher. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="tel"/>
         </intent>
     </queries>
 </manifest>

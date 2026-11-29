@@ -46,11 +46,18 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.brandAccent,
     required this.greenTile,
     required this.blueTile,
+    required this.sandTile,
     required this.danger,
     required this.dangerSoft,
     required this.dangerLine,
+    required this.alert,
+    required this.onAlert,
+    required this.segmentTrack,
     required this.infoSoft,
+    required this.infoLine,
     required this.greenSoft,
+    required this.greenLine,
+    required this.mapLand,
     required this.skeleton,
     required this.fieldBorder,
     required this.dotInactive,
@@ -77,15 +84,34 @@ class AppColors extends ThemeExtension<AppColors> {
 
   /// Blue icon tiles (AR in A3, "Je recrute" in A6), unpaid tags.
   final Color blueTile;
+
+  /// Third avatar colour beside [greenSoft] and [blueTile] (C6 « SM »).
+  final Color sandTile;
   final Color danger;
   final Color dangerSoft;
 
   /// Border of danger-soft boxes (error notices).
   final Color dangerLine;
+
+  /// Filled red pill ("3 nouvelles"); the same red in both themes.
+  final Color alert;
+  final Color onAlert;
+
+  /// Track behind a segmented control (C3 « Job · Mission · Événement »).
+  final Color segmentTrack;
   final Color infoSoft;
+
+  /// Border of a soft blue box (C7 message).
+  final Color infoLine;
 
   /// Soft green panel behind illustrations (A2 slides 1 and 3).
   final Color greenSoft;
+
+  /// Border of a soft green box (B7 « Ça colle à tes dispos »).
+  final Color greenLine;
+
+  /// Ground of the small drawn maps (B7 address).
+  final Color mapLand;
 
   /// Placeholder text bars in illustrations and loading skeletons.
   final Color skeleton;
@@ -116,11 +142,18 @@ class AppColors extends ThemeExtension<AppColors> {
     brandAccent: Palette.moss,
     greenTile: Palette.eucalyptus,
     blueTile: Palette.mist,
+    sandTile: Color(0xFFECE3D0),
     danger: Palette.danger,
     dangerSoft: Palette.dangerSoft,
     dangerLine: Color(0xFFEDCDC3),
+    alert: Palette.danger,
+    onAlert: Palette.cream,
+    segmentTrack: Color(0xFFEFECE3),
     infoSoft: Palette.infoSoft,
+    infoLine: Color(0xFFD2E0E8),
     greenSoft: Color(0xFFE8EDE9),
+    greenLine: Color(0xFFD3DCD5),
+    mapLand: Color(0xFFEDEAE0),
     skeleton: Color(0xFFD3CEBF),
     fieldBorder: Color(0xFFD3CEBF),
     dotInactive: Color(0xFFCBC6B6),
@@ -140,11 +173,18 @@ class AppColors extends ThemeExtension<AppColors> {
     brandAccent: Palette.nightMoss,
     greenTile: Palette.nightPine,
     blueTile: Palette.nightSlate,
+    sandTile: Color(0xFF2E2C22),
     danger: Palette.nightDanger,
     dangerSoft: Color(0xFF2E1F1C),
     dangerLine: Color(0xFF55352D),
+    alert: Palette.danger,
+    onAlert: Palette.cream,
+    segmentTrack: Color(0xFF09100D),
     infoSoft: Color(0xFF18232B),
+    infoLine: Color(0xFF2C3E4C),
     greenSoft: Color(0xFF1C2923),
+    greenLine: Color(0xFF2C3F34),
+    mapLand: Color(0xFF121A17),
     skeleton: Color(0xFF2E3D36),
     fieldBorder: Color(0xFF2E3D36),
     dotInactive: Color(0xFF3A4A42),
@@ -165,11 +205,18 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? brandAccent,
     Color? greenTile,
     Color? blueTile,
+    Color? sandTile,
     Color? danger,
     Color? dangerSoft,
     Color? dangerLine,
+    Color? alert,
+    Color? onAlert,
+    Color? segmentTrack,
     Color? infoSoft,
+    Color? infoLine,
     Color? greenSoft,
+    Color? greenLine,
+    Color? mapLand,
     Color? skeleton,
     Color? fieldBorder,
     Color? dotInactive,
@@ -188,11 +235,18 @@ class AppColors extends ThemeExtension<AppColors> {
       brandAccent: brandAccent ?? this.brandAccent,
       greenTile: greenTile ?? this.greenTile,
       blueTile: blueTile ?? this.blueTile,
+      sandTile: sandTile ?? this.sandTile,
       danger: danger ?? this.danger,
       dangerSoft: dangerSoft ?? this.dangerSoft,
       dangerLine: dangerLine ?? this.dangerLine,
+      alert: alert ?? this.alert,
+      onAlert: onAlert ?? this.onAlert,
+      segmentTrack: segmentTrack ?? this.segmentTrack,
       infoSoft: infoSoft ?? this.infoSoft,
+      infoLine: infoLine ?? this.infoLine,
       greenSoft: greenSoft ?? this.greenSoft,
+      greenLine: greenLine ?? this.greenLine,
+      mapLand: mapLand ?? this.mapLand,
       skeleton: skeleton ?? this.skeleton,
       fieldBorder: fieldBorder ?? this.fieldBorder,
       dotInactive: dotInactive ?? this.dotInactive,
@@ -217,11 +271,18 @@ class AppColors extends ThemeExtension<AppColors> {
       brandAccent: l(brandAccent, other.brandAccent),
       greenTile: l(greenTile, other.greenTile),
       blueTile: l(blueTile, other.blueTile),
+      sandTile: l(sandTile, other.sandTile),
       danger: l(danger, other.danger),
       dangerSoft: l(dangerSoft, other.dangerSoft),
       dangerLine: l(dangerLine, other.dangerLine),
+      alert: l(alert, other.alert),
+      onAlert: l(onAlert, other.onAlert),
+      segmentTrack: l(segmentTrack, other.segmentTrack),
       infoSoft: l(infoSoft, other.infoSoft),
+      infoLine: l(infoLine, other.infoLine),
       greenSoft: l(greenSoft, other.greenSoft),
+      greenLine: l(greenLine, other.greenLine),
+      mapLand: l(mapLand, other.mapLand),
       skeleton: l(skeleton, other.skeleton),
       fieldBorder: l(fieldBorder, other.fieldBorder),
       dotInactive: l(dotInactive, other.dotInactive),

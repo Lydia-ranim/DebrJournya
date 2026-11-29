@@ -2,13 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/backend/errors.dart';
+import '../domain/credentials.dart';
 import '../../../core/supabase/supabase_config.dart';
 import 'supabase_auth_repository.dart';
 
-/// Thrown when the device can't reach the server.
-class NoConnectionException implements Exception {
-  const NoConnectionException();
-}
+export '../../../core/backend/errors.dart' show NoConnectionException;
 
 /// Wrong e-mail or password.
 class InvalidCredentialsException implements Exception {
@@ -18,6 +17,11 @@ class InvalidCredentialsException implements Exception {
 /// An account already exists with this e-mail.
 class EmailTakenException implements Exception {
   const EmailTakenException();
+}
+
+/// The server refuses the e-mail address (it can't exist).
+class InvalidEmailException implements Exception {
+  const InvalidEmailException();
 }
 
 /// The password is refused by the server (too short or too common).
@@ -48,8 +52,11 @@ class TooManyRequestsException implements Exception {
 /// Social sign-in providers.
 enum SocialProvider { google, facebook }
 
-/// Why a 6-digit code was e-mailed.
+/// Why a code was e-mailed.
 enum CodePurpose { signUp, recovery }
+
+/// Why a link (e-mail, Google) that came back to the app didn't sign in.
+enum LinkProblem { expired, cancelled, failed }
 
 /// The signed-in user, as far as the app needs to know.
 class AuthUser {
@@ -59,7 +66,7 @@ class AuthUser {
   final String? email;
 }
 
-/// E-mail + password accounts (e-mail confirmed with a 6-digit code) and
+/// E-mail + password accounts (e-mail confirmed with a code) and
 /// Google / Facebook sign-in.
 abstract interface class AuthRepository {
   AuthUser? get currentUser;
@@ -73,7 +80,10 @@ abstract interface class AuthRepository {
   /// Those sign-ins are not on [changes].
   Stream<void> get passwordRecovery;
 
-  /// Creates the account and e-mails a 6-digit code to confirm it.
+  /// Fires when a link opened the app but couldn't sign the user in.
+  Stream<LinkProblem> get linkProblems;
+
+  /// Creates the account and e-mails a code to confirm it.
   Future<void> signUp(String email, String password);
 
   Future<AuthUser> signIn(String email, String password);
@@ -100,13 +110,17 @@ class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     this.offline = false,
     this.expired = false,
-    this.validCode = '123456',
+    String? validCode,
     this.delay = const Duration(milliseconds: 600),
     Map<String, String>? accounts,
     AuthUser? signedIn,
-  }) : _user = signedIn,
+  }) : validCode = validCode ?? code,
+       _user = signedIn,
        _passwords = {...?accounts},
        _confirmed = {...?accounts?.keys};
+
+  /// The code that works unless a test sets another: 1234…
+  static final code = '1234567890'.substring(0, Credentials.codeLength);
 
   bool offline;
   bool expired;
@@ -133,6 +147,20 @@ class FakeAuthRepository implements AuthRepository {
 
   @override
   Stream<void> get passwordRecovery => _recoveries.stream;
+
+  final _linkProblems = StreamController<LinkProblem>.broadcast();
+
+  @override
+  Stream<LinkProblem> get linkProblems => _linkProblems.stream;
+
+  /// A link that doesn't work was opened (for tests).
+  void failLink(LinkProblem problem) => _linkProblems.add(problem);
+
+  /// The session ran out without a sign-out (for tests).
+  void expireSession() {
+    _user = null;
+    _changes.add(null);
+  }
 
   Future<void> _step() async {
     await Future<void>.delayed(delay);
@@ -198,10 +226,13 @@ class FakeAuthRepository implements AuthRepository {
     socialOpened.add(provider);
   }
 
+  /// Like Supabase: the session on the phone goes first, then the server
+  /// is told (which fails offline).
   @override
   Future<void> signOut() async {
     _user = null;
     _changes.add(null);
+    if (offline) throw const NoConnectionException();
   }
 }
 

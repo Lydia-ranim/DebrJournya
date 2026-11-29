@@ -1,0 +1,401 @@
+-- Business-rule tests against the live schema (CLAUDE.md §3, spec §Data model).
+-- Everything runs in one block that always ends by raising its report, so the
+-- whole run is rolled back: no test user or row is left behind.
+-- Run it in the SQL editor (or MCP execute_sql). The "error" shown is the
+-- report: its first line must read "rules: N/N OK".
+-- Parity vectors are the ones of test/unit/matching_test.dart and
+-- test/unit/contact_guard_test.dart.
+do $rules$
+declare
+  ids jsonb := jsonb_build_object(
+    'stu1', gen_random_uuid(), 'stu2', gen_random_uuid(), 'stu3', gen_random_uuid(),
+    'emp1', gen_random_uuid(), 'emp2', gen_random_uuid(), 'out', gen_random_uuid());
+  t record;
+  k text;
+  v text;
+  q text;
+  got text;
+  ok_n int := 0;
+  total int := 0;
+  report text := '';
+begin
+  -- ── Users (the sign-up trigger creates their profiles rows) ─────────────
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                          email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+                          created_at, updated_at)
+  select (value #>> '{}')::uuid, '00000000-0000-0000-0000-000000000000',
+         'authenticated', 'authenticated', key || '.' || substr(md5(random()::text), 1, 8) || '@rules.test',
+         '', now(), '{}', '{}', now(), now()
+    from jsonb_each(ids);
+  update public.profiles set role = 'student', phone = '+213661000001' where id = (ids->>'stu1')::uuid;
+  update public.profiles set role = 'student', phone = '+213661000002' where id = (ids->>'stu2')::uuid;
+  update public.profiles set role = 'student', phone = '+213661000003' where id = (ids->>'stu3')::uuid;
+  update public.profiles set role = 'employer', phone = '+213770000001' where id = (ids->>'emp1')::uuid;
+  update public.profiles set role = 'employer', phone = '+213770000002' where id = (ids->>'emp2')::uuid;
+  -- stu2: Bab Ezzouar, every morning free, no skills. stu3: Bab Ezzouar, no slot.
+  insert into public.student_profiles (id, full_name, university, field_of_study, study_year,
+                                       commune_id, availability, onboarded)
+  values ((ids->>'stu2')::uuid, 'Karim Test', 'USTHB', 'Maths', 'l2', 558, 17895697, true),
+         ((ids->>'stu3')::uuid, 'Lina Test', 'USTHB', 'Chimie', 'm1', 558, 0, true);
+  insert into public.employer_profiles (id, name, activity, commune_id, address, verified)
+  values ((ids->>'emp2')::uuid, 'Association Test', 'association', 556, '3 rue Larbi Ben Mhidi', true);
+
+  for t in select * from (values
+    -- who, name, sql, expected value (or error:<regex>)
+    -- ── Student profile ──────────────────────────────────────────────────
+    (1, 'stu1', 'student creates own profile',
+     $q$insert into public.student_profiles (id, full_name, university, field_of_study, study_year,
+        commune_id, languages, skills, availability, onboarded)
+        values (auth.uid(), 'Amina Test', 'Université Alger 1', 'Informatique', 'l3', 556,
+                '{fr,ar}', '{service}', 17825792, true) returning 'ok'$q$, 'ok'),
+    (2, 'emp1', 'employer cannot create a student profile',
+     $q$insert into public.student_profiles (id, full_name, university, field_of_study, study_year, commune_id)
+        values (auth.uid(), 'X Y', 'U', 'F', 'l1', 556) returning 'ok'$q$, 'error:row-level security'),
+    (3, 'stu1', 'phone number in bio refused',
+     $q$update public.student_profiles set bio = 'Appelle-moi au 0661 23 45 67' where id = auth.uid() returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (4, 'stu1', 'e-mail in bio refused',
+     $q$update public.student_profiles set bio = 'Écris à amina@mail.com' where id = auth.uid() returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (5, 'stu1', 'link in bio refused',
+     $q$update public.student_profiles set bio = 'Mon site www.amina.dz' where id = auth.uid() returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (6, 'stu1', '@handle in bio refused',
+     $q$update public.student_profiles set bio = 'insta: @amina_dz' where id = auth.uid() returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (7, 'stu1', 'Arabic-Indic digits refused',
+     $q$update public.student_profiles set bio = 'رقمي ٠٦٦١٢٣٤٥٦٧' where id = auth.uid() returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (8, 'stu1', 'ordinary bio accepted',
+     $q$update public.student_profiles set bio = 'Master 1, 2 ans d''expérience, dispo 8h-14h, 1 500 DA' where id = auth.uid() returning 'ok'$q$,
+     'ok'),
+    (9, 'stu1', 'bio over 160 characters refused',
+     $q$update public.student_profiles set bio = repeat('a', 161) where id = auth.uid() returning 'ok'$q$,
+     'error:check constraint'),
+    (10, 'stu1', '11 skills refused',
+     $q$update public.student_profiles set skills = '{a,b,c,d,e,f,g,h,i,j,k}' where id = auth.uid() returning 'ok'$q$,
+     'error:check constraint'),
+    (11, 'stu1', 'student cannot change another student',
+     $q$update public.student_profiles set bio = 'x' where id = '{stu2}' returning 'ok'$q$, 'null'),
+    (12, 'stu1', 'student cannot read another student',
+     $q$select count(*)::text from public.student_profiles where id = '{stu2}'$q$, '0'),
+    (13, 'stu1', 'student cannot change own role',
+     $q$update public.profiles set role = 'employer' where id = auth.uid() returning 'ok'$q$,
+     'error:role already chosen'),
+    (14, 'stu1', 'phone format checked',
+     $q$update public.profiles set phone = '+213461000001' where id = auth.uid() returning 'ok'$q$,
+     'error:profiles_phone_format'),
+    -- ── Employer profile and posts ───────────────────────────────────────
+    (20, 'emp1', 'employer creates own profile',
+     $q$insert into public.employer_profiles (id, name, activity, commune_id, address)
+        values (auth.uid(), 'Café Test', 'food', 558, '12 rue Didouche') returning 'ok'$q$, 'ok'),
+    (21, 'stu1', 'student cannot create an employer profile',
+     $q$insert into public.employer_profiles (id, name, activity, commune_id, address)
+        values (auth.uid(), 'Faux', 'food', 558, '12 rue X') returning 'ok'$q$, 'error:row-level security'),
+    (22, 'emp1', 'employer cannot verify itself',
+     $q$update public.employer_profiles set verified = true where id = auth.uid() returning 'ok'$q$,
+     'error:permission denied'),
+    (23, 'emp1', 'paid post needs an amount',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, schedule, days, start_time,
+        end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Sans montant', 'service', true, 'recurring', 96, '08:00', '14:00',
+                558, '12 rue Didouche', 1, 'Service en salle le week-end.') returning 'ok'$q$,
+     'error:posts_pay'),
+    (24, 'emp2', 'unpaid job refused (events only)',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, schedule, days, start_time,
+        end_time, commune_id, address, places, description)
+        values (auth.uid(), 'job', 'Job gratuit', 'service', false, 'recurring', 96, '08:00', '14:00',
+                558, '12 rue Didouche', 1, 'Service en salle le week-end.') returning 'ok'$q$,
+     'error:posts_unpaid_events_only'),
+    (25, 'emp1', 'unpaid event needs a verified employer',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, schedule, date_start, start_time,
+        end_time, commune_id, address, places, description)
+        values (auth.uid(), 'event', 'Bénévolat', 'events', false, 'once', current_date + 3, '09:00', '13:00',
+                558, '12 rue Didouche', 5, 'Accueil des visiteurs du salon.') returning 'ok'$q$,
+     'error:unpaid_needs_verification'),
+    (26, 'emp2', 'verified employer posts an unpaid event',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, schedule, date_start, start_time,
+        end_time, commune_id, address, places, description)
+        values (auth.uid(), 'event', 'Accueil salon du livre', 'events', false, 'once', current_date + 3,
+                '09:00', '13:00', 556, '3 rue Larbi Ben Mhidi', 5, 'Accueil des visiteurs du salon.') returning 'ok'$q$,
+     'ok'),
+    (27, 'emp1', 'phone in a post description refused',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Appel', 'service', true, 1000, 'day', 'recurring', 96, '08:00', '14:00',
+                558, '12 rue Didouche', 1, 'Appelez le 0661 98 76 54 pour postuler.') returning 'ok'$q$,
+     'error:safe_text_no_contact'),
+    (28, 'emp1', 'post in the past refused',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        date_start, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Passé', 'service', true, 1000, 'day', 'once', '2020-01-01', '08:00',
+                '14:00', 558, '12 rue Didouche', 1, 'Une mission déjà passée.') returning 'ok'$q$,
+     'error:post_in_past'),
+    (29, 'emp1', 'first post (weekend 8h–14h, 2 places)',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, skills, description)
+        values (auth.uid(), 'mission', 'Serveur week-end', 'service', true, 1500, 'service', 'recurring', 96,
+                '08:00', '14:00', 558, '12 rue Didouche', 2, '{service,cashier}',
+                'Service en salle le week-end.') returning status$q$, 'open'),
+    (30, 'emp1', 'second post (single date, 1 place)',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        date_start, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Caisse samedi', 'sales', true, 2000, 'day', 'once', current_date + 7,
+                '09:00', '17:00', 558, '12 rue Didouche', 1, 'Tenir la caisse une journée.') returning 'ok'$q$,
+     'ok'),
+    (31, 'emp1', 'third post (Friday 22h–6h overnight)',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'job', 'Soirée inventaire', 'sales', true, 300, 'hour', 'recurring', 16,
+                '22:00', '06:00', 558, '12 rue Didouche', 3, 'Inventaire de nuit en magasin.') returning 'ok'$q$,
+     'ok'),
+    (32, 'emp1', 'fourth open post refused',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Une de trop', 'service', true, 1000, 'day', 'recurring', 96, '08:00',
+                '14:00', 558, '12 rue Didouche', 1, 'Une annonce de trop.') returning 'ok'$q$,
+     'error:post_limit_reached'),
+    (33, 'stu1', 'student cannot post',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Faux', 'service', true, 1000, 'day', 'recurring', 96, '08:00',
+                '14:00', 558, '12 rue Didouche', 1, 'Annonce d''étudiant.') returning 'ok'$q$,
+     'error:employer_profile_missing|row-level security'),
+    (34, 'emp1', 'employer cannot set « filled » by hand',
+     $q$update public.posts set status = 'filled' where title = 'Serveur week-end' returning 'ok'$q$,
+     'error:invalid_transition'),
+    (35, 'emp1', 'employer cannot change its counters',
+     $q$update public.posts set accepted_count = 2 where title = 'Serveur week-end' returning 'ok'$q$,
+     'error:permission denied'),
+    -- ── Feed and match ───────────────────────────────────────────────────
+    (40, 'stu1', 'feed match = 0.5·dispo + 0.3·skills + 0.2·distance',
+     $q$select (match = private.match_score(480.0 / 720, 0.5, distance_km))::text
+        from public.feed(p_for_you => true) where title = 'Serveur week-end'$q$, 'true'),
+    (41, 'stu1', 'feed gives the matching slots (Sat + Sun mornings)',
+     $q$select matching_cells::text from public.feed() where title = 'Serveur week-end'$q$, '17825792'),
+    (42, 'stu1', 'Pour toi hides posts outside the free slots',
+     $q$select count(*)::text from public.feed(p_for_you => true) where title = 'Soirée inventaire'$q$, '0'),
+    (43, 'stu1', 'Tout still lists them',
+     $q$select count(*)::text from public.feed() where title = 'Soirée inventaire'$q$, '1'),
+    (44, 'stu1', 'kind filter',
+     $q$select count(*)::text from public.feed(p_kind => 'event')$q$, '1'),
+    (45, 'stu1', 'search in titles',
+     $q$select count(*)::text from public.feed(p_search => 'inventaire')$q$, '1'),
+    (46, 'stu1', 'search by commune ids from the app',
+     $q$select count(*)::text from public.feed(p_search => 'Bab Ezzouar', p_communes => array[558])$q$, '3'),
+    (47, 'stu1', 'search treats % literally',
+     $q$select count(*)::text from public.feed(p_search => '%')$q$, '0'),
+    (48, 'stu1', 'search ignores accents and case',
+     $q$select concat_ws(' ', (select count(*) from public.feed(p_search => 'cafe')),
+          (select count(*) from public.feed(p_search => 'CAFÉ')))$q$, '3 3'),
+    -- ── Applying ─────────────────────────────────────────────────────────
+    (50, 'out', 'user without a student profile cannot apply',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Serveur week-end'), auth.uid()) returning 'ok'$q$,
+     'error:profile_incomplete'),
+    (51, 'stu1', 'student applies',
+     $q$insert into public.applications (post_id, student_id, message)
+        values ((select id from public.posts where title = 'Serveur week-end'), auth.uid(),
+                'Disponible tout le week-end.') returning status$q$, 'sent'),
+    (52, 'stu1', 'match is stored on the application',
+     $q$select (a.match = f.match)::text from public.applications a
+        join public.feed() f on f.id = a.post_id where a.student_id = auth.uid()$q$, 'true'),
+    (53, 'stu1', 'cannot apply twice',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Serveur week-end'), auth.uid()) returning 'ok'$q$,
+     'error:applications_once'),
+    (54, 'stu1', 'phone in the message refused',
+     $q$insert into public.applications (post_id, student_id, message)
+        values ((select id from public.posts where title = 'Caisse samedi'), auth.uid(),
+                'Mon numéro : 0661234567') returning 'ok'$q$, 'error:safe_text_no_contact'),
+    (55, 'stu1', 'student cannot accept own application',
+     $q$update public.applications set status = 'accepted' where student_id = auth.uid() returning 'ok'$q$,
+     'null'),
+    (56, 'stu1', 'feed marks the post as applied',
+     $q$select applied::text from public.feed() where title = 'Serveur week-end'$q$, 'true'),
+    (57, 'stu2', 'stu2 applies to the single-date post',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Caisse samedi'), auth.uid()) returning 'ok'$q$,
+     'ok'),
+    -- ── Before acceptance: no phone either way ──────────────────────────
+    (60, 'stu1', 'student cannot see the employer phone',
+     $q$select count(*)::text from public.profiles where id = '{emp1}'$q$, '0'),
+    (61, 'emp1', 'employer cannot see the student phone',
+     $q$select count(*)::text from public.profiles where id = '{stu1}'$q$, '0'),
+    (62, 'emp1', 'contact function returns nothing yet',
+     $q$select count(*)::text from public.application_contact(
+        (select id from public.applications where student_id = '{stu1}'))$q$, '0'),
+    (63, 'emp1', 'employer sees its applicant',
+     $q$select count(*)::text from public.student_profiles where id = '{stu1}'$q$, '1'),
+    (64, 'emp1', 'employer cannot see other students',
+     $q$select count(*)::text from public.student_profiles where id = '{stu3}'$q$, '0'),
+    (65, 'emp2', 'other employers cannot see the application',
+     $q$select count(*)::text from public.applications where student_id = '{stu1}'$q$, '0'),
+    (66, 'emp1', 'employer cannot change the match',
+     $q$update public.applications set match = 100 where student_id = '{stu1}' returning 'ok'$q$,
+     'error:permission denied'),
+    -- ── Status flow, acceptance, places ──────────────────────────────────
+    (70, 'emp1', 'opening marks it « Vue »',
+     $q$update public.applications set status = 'viewed' where student_id = '{stu1}' returning status$q$,
+     'viewed'),
+    (71, 'emp1', 'cannot go back to « Envoyée »',
+     $q$update public.applications set status = 'sent' where student_id = '{stu1}' returning status$q$,
+     'error:invalid_transition'),
+    (72, 'emp1', 'accept',
+     $q$update public.applications set status = 'accepted' where student_id = '{stu1}' returning status$q$,
+     'accepted'),
+    (73, 'stu1', 'student now sees the employer phone',
+     $q$select phone from public.application_contact(
+        (select id from public.applications where student_id = auth.uid()))$q$, '+213770000001'),
+    (74, 'emp1', 'employer now sees the student phone',
+     $q$select phone from public.profiles where id = '{stu1}'$q$, '+213661000001'),
+    (75, 'stu2', 'others still cannot see it',
+     $q$select count(*)::text from public.profiles where id = '{emp1}'$q$, '0'),
+    (76, 'emp1', 'one place taken',
+     $q$select accepted_count || '/' || places || ' ' || status from public.posts where title = 'Serveur week-end'$q$,
+     '1/2 open'),
+    (77, 'stu2', 'stu2 applies to the weekend post',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Serveur week-end'), auth.uid()) returning 'ok'$q$,
+     'ok'),
+    (78, 'emp1', 'accepting the last place fills the post',
+     $q$update public.applications set status = 'accepted'
+        where student_id = '{stu2}' and post_id = (select id from public.posts where title = 'Serveur week-end')
+        returning status$q$, 'accepted'),
+    (79, 'emp1', 'post is now « Pourvue »',
+     $q$select accepted_count || '/' || places || ' ' || status from public.posts where title = 'Serveur week-end'$q$,
+     '2/2 filled'),
+    (80, 'stu3', 'applying to a filled post refused',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Serveur week-end'), auth.uid()) returning 'ok'$q$,
+     'error:post_not_open'),
+    (81, 'emp1', 'a filled post frees a slot for a new one',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Plonge dimanche', 'service', true, 1200, 'day', 'recurring', 64,
+                '10:00', '16:00', 558, '12 rue Didouche', 1, 'Plonge le dimanche midi.') returning 'ok'$q$,
+     'ok'),
+    (82, 'emp1', 'close a post',
+     $q$update public.posts set status = 'closed' where title = 'Caisse samedi' returning status$q$, 'closed'),
+    (83, 'emp1', 'cannot reopen it',
+     $q$update public.posts set status = 'open' where title = 'Caisse samedi' returning status$q$,
+     'error:invalid_transition'),
+    (84, 'stu3', 'closed post leaves the feed',
+     $q$select count(*)::text from public.feed() where title = 'Caisse samedi'$q$, '0'),
+    (85, 'stu2', 'its applicant still sees it in « Mes candidatures »',
+     $q$select status || ' ' || post_status from public.my_applications() where title = 'Caisse samedi'$q$,
+     'sent closed'),
+    (86, 'emp1', 'employer counts applicants',
+     $q$select applicants || '/' || new_applicants from public.employer_posts() where title = 'Serveur week-end'$q$,
+     '2/0'),
+    (87, 'emp1', 'applicants of all my posts',
+     $q$select count(*)::text from public.post_applicants()$q$, '3'),
+    (88, 'emp1', 'students free within 10 km (count only)',
+     $q$select public.available_students(558, 'recurring', null, null, 96::smallint, '08:00', '14:00')::text$q$,
+     '1'),
+    (89, 'stu1', 'students get no count',
+     $q$select public.available_students(558, 'recurring', null, null, 96::smallint, '08:00', '14:00')::text$q$,
+     '0'),
+    -- ── Anonymous and account deletion ───────────────────────────────────
+    (90, 'anon', 'anon cannot call the feed',
+     $q$select count(*)::text from public.feed()$q$, 'error:permission denied'),
+    (91, 'anon', 'anon cannot read posts',
+     $q$select count(*)::text from public.posts$q$, 'error:permission denied'),
+    (92, 'out', 'a user with no role sees no student',
+     $q$select count(*)::text from public.student_profiles$q$, '0'),
+    (93, 'stu1', 'delete my account',
+     $q$select 'deleted' from public.delete_my_account()$q$, 'deleted'),
+    (94, 'postgres', 'deletion removes the user and its applications',
+     $q$select ((select count(*) from auth.users where id = '{stu1}')
+              + (select count(*) from public.applications where student_id = '{stu1}'))::text$q$, '0'),
+    (94.5, 'postgres', 'the accepted student''s place is free again (parity: fake_backend_test)',
+     $q$select accepted_count || '/' || places || ' ' || status from public.posts
+        where title = 'Serveur week-end'$q$, '1/2 open'),
+    (95, 'emp1', 'delete an employer account (posts with applications)',
+     $q$select 'deleted' from public.delete_my_account()$q$, 'deleted'),
+    (96, 'postgres', 'deletion removes the user, the business and its posts',
+     $q$select ((select count(*) from auth.users where id = '{emp1}')
+              + (select count(*) from public.employer_profiles where id = '{emp1}')
+              + (select count(*) from public.posts where employer_id = '{emp1}'))::text$q$, '0'),
+    -- ── Parity with lib/core/matching (test/unit/matching_test.dart) ────
+    (100, 'postgres', 'weekend 8–14 vs Sat+Sun mornings = 480/720',
+     $q$select round((private.availability(96, '08:00', '14:00', 17825792)).fit::numeric, 6)::text$q$, '0.666667'),
+    (101, 'postgres', '… cells = those two mornings',
+     $q$select (private.availability(96, '08:00', '14:00', 17825792)).cells::text$q$, '17825792'),
+    (102, 'postgres', '+ Saturday afternoon = 600/720',
+     $q$select round((private.availability(96, '08:00', '14:00', 19922944)).fit::numeric, 6)::text$q$, '0.833333'),
+    (103, 'postgres', 'Friday 22–6 in Friday night = 1',
+     $q$select (private.availability(16, '22:00', '06:00', 524288)).fit::text$q$, '1'),
+    (104, 'postgres', 'Friday 22–6 vs Saturday night = 0',
+     $q$select (private.availability(16, '22:00', '06:00', 8388608)).fit::text$q$, '0'),
+    (105, 'postgres', 'Friday 23–9 vs Saturday morning = 60/600',
+     $q$select round((private.availability(16, '23:00', '09:00', 1048576)).fit::numeric, 6)::text$q$, '0.100000'),
+    (106, 'postgres', 'Monday 5–9 vs Monday morning = 0.25',
+     $q$select (private.availability(1, '05:00', '09:00', 1)).fit::text$q$, '0.25'),
+    (107, 'postgres', 'Monday 5–9 vs Sunday night = 0.25, cells = Sunday night',
+     $q$select (a.fit || ' ' || a.cells) from private.availability(1, '05:00', '09:00', 134217728) a$q$,
+     '0.25 134217728'),
+    (108, 'postgres', 'Monday 5–9 vs both = 0.5',
+     $q$select (private.availability(1, '05:00', '09:00', 134217729)).fit::text$q$, '0.5'),
+    (109, 'postgres', '12–14 Nov 2026 = Thu+Fri+Sat',
+     $q$select private.post_weekdays('once', '2026-11-12', '2026-11-14', 0::smallint)::text$q$, '56'),
+    (110, 'postgres', '… 9–17 vs every afternoon = 900/1440',
+     $q$select (private.availability(56, '09:00', '17:00', 35791394)).fit::text$q$, '0.625'),
+    (111, 'postgres', 'a range of 7+ days covers the week',
+     $q$select private.post_weekdays('once', '2026-12-01', '2026-12-20', 0::smallint)::text$q$, '127'),
+    (112, 'postgres', 'skills: none required = 1, half = 0.5, case-blind custom, none owned = 0',
+     $q$select concat_ws(' ', private.skills_fit('{}', '{service}'),
+          private.skills_fit('{service,cashier}', '{service}'),
+          private.skills_fit('{~Photo}', '{~photo}'), private.skills_fit('{barista}', '{}'))$q$, '1 0.5 1 0'),
+    (113, 'postgres', 'score rounding (58, 100, 0, 0)',
+     $q$select concat_ws(' ', private.match_score(480.0 / 720, 0.5, 7.5), private.match_score(1, 1, 0),
+          private.match_score(0, 0, 15), private.match_score(0, 0, 40))$q$, '58 100 0 0'),
+    -- ── Parity with lib/core/text/contact_guard.dart ─────────────────────
+    (120, 'postgres', 'contact details detected',
+     $q$select bool_and(public.has_contact_info(x))::text from unnest(array['0661 23 45 67', '+213661234567',
+        '06.61.23.45.67', 'amina@mail.com', 'www.site.dz', 'insta: @amina', '021 23 45 67',
+        '0661/23/45/67', '0661,23,45,67', '0661_23_45_67', '(0661) 23 45 67', '0661·23·45·67',
+        '0 6 6 1 2 3 4 5 6 7', 'n° 661 23 45 67', E'0661\u200b23\u200b45\u200b67',
+        '(+213) 661-23-45-67', '０６６１２３４５６７']) x$q$, 'true'),
+    (121, 'postgres', 'ordinary text passes',
+     $q$select bool_or(public.has_contact_info(x))::text from unnest(array['Master 1, 2 ans d''expérience',
+        '8h-14h', '1 500 DA', 'Ouvert 7j/7 de 8h à 22h', 'Bac+3 en 2024',
+        'Le 05/12/2026 - 12 places', 'De 07:00-15:00 ou 06:00-14:00', '500 / 600 / 700 DA',
+        'Les 05, 06, 07, 08, 09 décembre']) x$q$, 'false')
+  ) as v(n, who, name, sql, expect) order by n
+  loop
+    total := total + 1;
+    q := t.sql;
+    for k, v in select key, value #>> '{}' from jsonb_each(ids) loop
+      q := replace(q, '{' || k || '}', v);
+    end loop;
+    begin
+      if t.who = 'anon' then
+        perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+        perform set_config('role', 'anon', true);
+      elsif t.who <> 'postgres' then
+        perform set_config('request.jwt.claims',
+          json_build_object('sub', ids->>t.who, 'role', 'authenticated')::text, true);
+        perform set_config('role', 'authenticated', true);
+      end if;
+      execute q into got;
+      perform set_config('role', 'none', true);
+      got := coalesce(got, 'null');
+      if t.expect not like 'error:%' and got = t.expect then
+        ok_n := ok_n + 1;
+        report := report || format(E'\nOK   %s %s', t.n, t.name);
+      else
+        report := report || format(E'\nFAIL %s %s — got %s, expected %s', t.n, t.name, got, t.expect);
+      end if;
+    exception when others then
+      if t.expect like 'error:%' and sqlerrm ~ substr(t.expect, 7) then
+        ok_n := ok_n + 1;
+        report := report || format(E'\nOK   %s %s', t.n, t.name);
+      else
+        report := report || format(E'\nFAIL %s %s — error: %s, expected %s', t.n, t.name, sqlerrm, t.expect);
+      end if;
+    end;
+  end loop;
+  raise exception E'rules: %/% OK%', ok_n, total, report;
+end
+$rules$;

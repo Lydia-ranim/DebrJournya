@@ -1,9 +1,16 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:debrjournya/core/backend/clock.dart';
+import 'package:debrjournya/core/backend/fake_backend.dart';
+import 'package:debrjournya/core/geo/geo.dart';
 import 'package:debrjournya/core/l10n/app_localizations.dart';
+import 'package:debrjournya/features/auth/data/auth_repository.dart';
 import 'package:debrjournya/core/storage/preferences.dart';
 import 'package:debrjournya/core/theme/app_theme.dart';
+import 'package:debrjournya/core/widgets/app_text_field.dart';
+import 'package:debrjournya/core/widgets/select_field.dart';
+import 'package:debrjournya/core/widgets/text_area.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -59,6 +66,28 @@ Future<void> resetPrefs([Map<String, Object> values = const {}]) async {
 
 const goldenKey = ValueKey('golden');
 
+/// Communes, loaded once from the bundled file.
+final testGeo = Geo.parse(File('assets/data/communes.json').readAsStringSync());
+
+/// "Now" in every widget test: Thursday 5 Nov 2026, 10:00. The sample
+/// posts' dates follow from it (the salon is 12–14 nov., as in B4).
+final testNow = DateTime(2026, 11, 5, 10);
+
+/// A seeded [FakeBackend] on [testNow].
+FakeBackend testBackend({bool offline = false}) =>
+    FakeBackend.seeded(geo: testGeo, clock: () => testNow, offline: offline);
+
+/// Overrides for a screen used by [uid] (a [FakeSeed] id) on [backend].
+List<Override> signedInAs(String uid, {FakeBackend? backend}) => [
+  authRepositoryProvider.overrideWithValue(
+    FakeAuthRepository(
+      delay: Duration.zero,
+      signedIn: AuthUser(id: uid, email: uid.replaceAll('fake-', '')),
+    ),
+  ),
+  fakeBackendProvider.overrideWithValue(backend ?? testBackend()),
+];
+
 /// Golden captures are taken at 1 px per logical pixel, so the surface is
 /// sized at @2x and [goldenFrame] scales a [size]-sized layout up by 2. The
 /// resulting PNG has the same pixel size as the @2x mockup exports.
@@ -110,6 +139,8 @@ Widget harness(
     overrides: [
       if (testPrefs != null)
         sharedPreferencesProvider.overrideWithValue(testPrefs!),
+      geoProvider.overrideWithValue(testGeo),
+      clockProvider.overrideWithValue(() => testNow),
       ...overrides,
     ],
     child: MaterialApp(
@@ -183,7 +214,12 @@ void screenGoldens(
 
 /// Checks that a screen lays out without overflow or exceptions on a small
 /// phone (320×640) with large text (×1.3), in French and Arabic.
-void robustnessTests(String name, Widget Function() build) {
+void robustnessTests(
+  String name,
+  Widget Function() build, {
+  List<Override> Function()? overrides,
+  Future<void> Function(WidgetTester tester)? before,
+}) {
   for (final locale in const [Locale('fr'), Locale('ar')]) {
     testWidgets(
       '$name fits a small phone with large text (${locale.languageCode})',
@@ -198,11 +234,28 @@ void robustnessTests(String name, Widget Function() build) {
             locale: locale,
             textScale: 1.3,
             disableAnimations: true,
+            overrides: overrides?.call() ?? const [],
           ),
         );
         await tester.pumpAndSettle();
+        if (before != null) await before(tester);
         expect(tester.takeException(), isNull);
       },
     );
   }
 }
+
+/// The text box of the field labelled [label] (AppTextField or TextArea).
+Finder textBoxOf(String label) => find.descendant(
+  of: find.ancestor(
+    of: find.text(label),
+    matching: find.byWidgetPredicate((w) => w is AppTextField || w is TextArea),
+  ),
+  matching: find.byType(TextField),
+);
+
+/// The tappable box of the pick-from-a-list field labelled [label].
+Finder selectBoxOf(String label) => find.descendant(
+  of: find.ancestor(of: find.text(label), matching: find.byType(SelectField)),
+  matching: find.byType(InkWell),
+);

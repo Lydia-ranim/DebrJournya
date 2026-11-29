@@ -15,10 +15,10 @@ repo or a chat.
 
 ---
 
-## 1. E-mail + password with a 6-digit code (Supabase only)
+## 1. E-mail + password with a code (Supabase only)
 
 1. **Authentication → Sign In / Providers → Email**: Enable Email provider ✅, Confirm email ✅,
-   Email OTP length **6**. Save.
+   Email OTP length = `Credentials.codeLength` in the app (**8** today; change both together). Save.
 2. **Authentication → Emails → Templates → "Confirm signup"**: replace the body with a code
    (the app asks for the code, it doesn't open links):
    ```html
@@ -33,16 +33,13 @@ repo or a chat.
 4. **Authentication → URL Configuration → Redirect URLs**: add
    `com.debrjournya.debrjournya://login-callback`.
 
-**Until the templates show `{{ .Token }}`** (custom SMTP needed first), e-mails hold the default
-*link*. The app handles it: sign-up / resend / reset pass `redirectTo =
-com.debrjournya.debrjournya://login-callback`, so opening the link **on the phone** returns to the app,
-which signs the user in (sign-up → A6 or home; reset → "Nouveau mot de passe"). The code screen says so
-("Tu as reçu un lien plutôt qu'un code ?"). Opening the link on a computer won't work (the sign-in is
-tied to the phone that asked for it).
+**Sign-up** asks for the code only. **Reset password** still sends a link until its template shows
+`{{ .Token }}`: opened on the phone, it returns to the app → « Nouveau mot de passe ».
 
-Note: Supabase's built-in e-mail sender only sends a few e-mails per hour and is meant for testing.
-Before the beta, set a custom SMTP (Authentication → Emails → SMTP Settings), e.g. Resend or Brevo
-(free tiers).
+**SMTP (Gmail):** host `smtp.gmail.com`, port 465, username = the full Gmail address, password = a Google
+**app password** (16 letters, https://myaccount.google.com/apppasswords, needs 2-step verification), never the
+account's own password. Sender address = the same Gmail address. When it is refused, every sign-up
+answers 500 and the auth logs show `535 5.7.8 Username and Password not accepted`.
 
 ---
 
