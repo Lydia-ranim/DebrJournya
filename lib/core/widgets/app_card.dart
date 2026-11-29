@@ -12,20 +12,23 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.padding = const EdgeInsets.all(Space.card),
+    this.radius = Radii.card,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
+  /// [Radii.card] for choice cards; [Radii.box] for content cards.
+  final double radius;
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    const radius = BorderRadius.all(Radius.circular(Radii.card));
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: radius,
+        borderRadius: BorderRadius.all(Radius.circular(radius)),
         side: BorderSide(color: c.line, width: Sizes.border),
       ),
       clipBehavior: Clip.antiAlias,

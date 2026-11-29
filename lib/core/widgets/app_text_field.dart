@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../text/direction.dart';
 import '../theme/app_colors.dart';
 import '../theme/tokens.dart';
+import 'field_frame.dart';
+import 'field_tap_area.dart';
 
 /// Form field from the mockups: bold label above, 52-pt white box with a
 /// thin border, optional fixed [prefix] ("+213") followed by a divider, and
@@ -26,6 +28,7 @@ class AppTextField extends StatelessWidget {
     this.obscureText = false,
     this.suffix,
     this.helper,
+    this.leadingIcon,
   });
 
   final String label;
@@ -52,75 +55,91 @@ class AppTextField extends StatelessWidget {
   /// Grey hint line under the field, replaced by [error] when there is one.
   final String? helper;
 
-  static const _labelGap = 5.5;
+  /// Icon at the start of the box (search fields).
+  final IconData? leadingIcon;
+
   static const _prefixPadding = EdgeInsetsDirectional.only(start: 15, end: 11);
   static const _dividerHeight = 30.0;
   static const _inputStart = 13.0;
   static const _inputEnd = 16.0;
-  static const _errorGap = 8.0;
-  static const _errorIcon = 17.0;
-  static const _errorIconGap = 5.0;
+  static const _iconStart = 16.0;
+  static const _iconSize = 21.0;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final type = context.type;
     final hasError = error != null;
-    final borderColor = hasError ? c.danger : c.fieldBorder;
 
-    Widget box = Container(
-      height: Sizes.button,
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: const BorderRadius.all(Radius.circular(Radii.field)),
-        border: Border.all(color: borderColor),
-      ),
-      child: Row(
-        children: [
-          if (prefix != null) ...[
-            Padding(
-              padding: _prefixPadding,
-              child: Text(prefix!, style: type.inputPrefix),
-            ),
-            Container(
-              width: Sizes.border,
-              height: _dividerHeight,
-              color: c.line,
-            ),
-          ],
-          Expanded(
-            child: Padding(
-              padding: EdgeInsetsDirectional.only(
-                start: prefix != null ? _inputStart : _inputEnd,
-                end: _inputEnd,
+    Widget box = FieldTapArea(
+      child: FieldBox(
+        hasError: hasError,
+        child: Row(
+          children: [
+            if (leadingIcon != null)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: _iconStart),
+                child: Icon(
+                  leadingIcon,
+                  size: _iconSize,
+                  color: c.textSecondary,
+                ),
               ),
-              child: TextField(
-                controller: controller,
-                style: type.input,
-                cursorColor: c.textPrimary,
-                keyboardType: keyboardType,
-                inputFormatters: inputFormatters,
-                textInputAction: textInputAction,
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-                autofillHints: autofillHints,
-                obscureText: obscureText,
-                autocorrect: !obscureText,
-                enableSuggestions: !obscureText,
-                decoration: InputDecoration(
-                  isCollapsed: true,
-                  border: InputBorder.none,
-                  hintText: hint,
-                  hintStyle: type.input.copyWith(
-                    color: c.textSecondary.withValues(alpha: 0.45),
-                    fontWeight: FontWeight.w500,
+            if (prefix != null) ...[
+              Padding(
+                padding: _prefixPadding,
+                child: Text(prefix!, style: type.inputPrefix),
+              ),
+              Container(
+                width: Sizes.border,
+                height: _dividerHeight,
+                color: c.line,
+              ),
+            ],
+            Expanded(
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  start: prefix != null || leadingIcon != null
+                      ? _inputStart
+                      : _inputEnd,
+                  end: _inputEnd,
+                ),
+                // Typed text takes the direction of its first letter, so a
+                // French address stays LTR in the Arabic app.
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, _) => TextField(
+                    controller: controller,
+                    textDirection: forceLtr
+                        ? null
+                        : textDirectionOf(value.text),
+                    style: type.input,
+                    cursorColor: c.textPrimary,
+                    keyboardType: keyboardType,
+                    inputFormatters: inputFormatters,
+                    textInputAction: textInputAction,
+                    onChanged: onChanged,
+                    onSubmitted: onSubmitted,
+                    autofillHints: autofillHints,
+                    obscureText: obscureText,
+                    autocorrect: !obscureText,
+                    enableSuggestions: !obscureText,
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      border: InputBorder.none,
+                      hintText: hint,
+                      hintStyle: type.input.copyWith(
+                        color: c.textSecondary.withValues(alpha: 0.45),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          ?suffix,
-        ],
+            ?suffix,
+          ],
+        ),
       ),
     );
     if (forceLtr) {
@@ -129,40 +148,7 @@ class AppTextField extends StatelessWidget {
 
     return Semantics(
       label: label,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ExcludeSemantics(child: Text(label, style: type.fieldLabel)),
-          const SizedBox(height: _labelGap),
-          box,
-          if (hasError) ...[
-            const SizedBox(height: _errorGap),
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    LucideIcons.circleAlert,
-                    size: _errorIcon,
-                    color: c.danger,
-                  ),
-                  const SizedBox(width: _errorIconGap),
-                  Expanded(
-                    child: Text(
-                      error!,
-                      style: type.caption.copyWith(color: c.danger),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ] else if (helper != null) ...[
-            const SizedBox(height: _errorGap),
-            Text(helper!, style: type.caption),
-          ],
-        ],
-      ),
+      child: FieldFrame(label: label, error: error, helper: helper, child: box),
     );
   }
 }

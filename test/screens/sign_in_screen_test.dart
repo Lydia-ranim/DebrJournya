@@ -1,3 +1,4 @@
+import 'package:debrjournya/core/l10n/app_localizations.dart';
 import 'package:debrjournya/core/widgets/app_button.dart';
 import 'package:debrjournya/core/widgets/password_field.dart';
 import 'package:debrjournya/features/auth/data/auth_repository.dart';
@@ -21,6 +22,7 @@ Finder get _passwordField => find.descendant(
 );
 
 void main() {
+  final fr = lookupAppLocalizations(const Locale('fr'));
   setUpAll(loadAppFonts);
   setUp(resetPrefs);
 
@@ -88,6 +90,30 @@ void main() {
     expect(repo.codesSent.last, ('new@exemple.com', CodePurpose.signUp));
   });
 
+  for (final (error, text) in [
+    (const TooManyRequestsException(), fr.commonTooManyRequests),
+    (const NoConnectionException(), fr.commonNoConnection),
+  ]) {
+    testWidgets('unconfirmed account, code not sent: ${error.runtimeType}', (
+      tester,
+    ) async {
+      final repo = _NoCode(error);
+      await tester.runAsync(() => repo.signUp('new@exemple.com', 'motdepasse'));
+      await tester.pumpWidget(
+        harness(
+          const SignInScreen(),
+          overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        ),
+      );
+      await tester.enterText(_emailField, 'new@exemple.com');
+      await tester.enterText(_passwordField, 'motdepasse');
+      await tester.tap(find.byType(AppButton));
+      await _wait(tester, 300);
+      expect(find.text(text), findsOneWidget);
+      await _wait(tester, 5000);
+    });
+  }
+
   testWidgets('Google opens its sign-in; Facebook is hidden for now', (
     tester,
   ) async {
@@ -145,4 +171,13 @@ void main() {
     await tester.pump();
     expect(hidden(), isFalse);
   });
+}
+
+class _NoCode extends FakeAuthRepository {
+  _NoCode(this.error) : super(delay: Duration.zero);
+
+  final Exception error;
+
+  @override
+  Future<void> sendCode(String email, CodePurpose purpose) async => throw error;
 }

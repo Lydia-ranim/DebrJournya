@@ -63,6 +63,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen>
           .read(authRepositoryProvider)
           .sendCode(email, CodePurpose.recovery);
       if (mounted) widget.onCodeSent?.call(email);
+    } on InvalidEmailException {
+      _fail(() => _emailError = l.authInvalidEmail);
     } on NoConnectionException {
       _fail(showOffline);
     } on TooManyRequestsException {

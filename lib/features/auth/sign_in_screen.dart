@@ -79,6 +79,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
       try {
         await auth.sendCode(email, CodePurpose.signUp);
         if (mounted) widget.onNeedsCode?.call(email);
+      } on NoConnectionException {
+        _fail(showOffline);
+      } on TooManyRequestsException {
+        _fail(() => _notice = l.commonTooManyRequests);
       } on Exception {
         _fail(() => _notice = l.commonUnexpectedError);
       }

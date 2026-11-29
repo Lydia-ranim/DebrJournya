@@ -6,6 +6,8 @@ import 'core/l10n/app_localizations.dart';
 import 'core/l10n/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/system_bars.dart';
+import 'features/auth/widgets/link_notice.dart';
 
 export 'core/l10n/locale_provider.dart' show resolveLocale;
 
@@ -30,6 +32,7 @@ class DebrJournyaApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       localeResolutionCallback: resolveLocale,
+      builder: (context, child) => SystemBars(child: LinkNotice(child: child!)),
       routerConfig: ref.watch(routerProvider),
     );
   }

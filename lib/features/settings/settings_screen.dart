@@ -1,0 +1,289 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/config/app_info.dart';
+import '../../core/l10n/app_localizations.dart';
+import '../../core/text/direction.dart';
+import '../../core/text/formatters.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_button.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/confirm_sheet.dart';
+import '../../core/widgets/form_page.dart';
+import '../../core/widgets/initials_tile.dart';
+import '../../core/widgets/labels.dart';
+import '../../core/widgets/page_notice.dart';
+import '../../core/widgets/settings_group.dart';
+import '../../core/widgets/top_bar.dart';
+import '../applications/widgets/application_widgets.dart';
+import '../auth/data/auth_repository.dart';
+import '../auth/data/profile_repository.dart';
+import '../employer/data/employer_repository.dart';
+import '../student/student_draft.dart';
+import 'data/account_repository.dart';
+
+enum _Busy { none, editing, signingOut, deleting }
+
+/// D2 « Réglages », the « Profil » (student) and « Entreprise » (employer)
+/// tab: who is signed in and « Modifier », the language, editing the
+/// profile, the free slots (students), signing out, deleting the account
+/// (Law 18-07).
+///
+/// Not in v1 (hidden): the notification toggles and « Aide »,
+/// « Confidentialité », « Conditions d’utilisation » (D5).
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.role,
+    required this.onEditProfile,
+    required this.onLanguage,
+    required this.onSignOut,
+    this.onAvailability,
+  });
+
+  final UserRole role;
+
+  /// « Modifier » / « Modifier le profil ». Throws when the profile can't be
+  /// loaded; the error is shown here.
+  final Future<void> Function() onEditProfile;
+
+  /// « Langue »: A3.
+  final VoidCallback onLanguage;
+
+  /// « Se déconnecter », and once the account is deleted.
+  final Future<void> Function() onSignOut;
+
+  /// « Mes disponibilités » (students; no row without it).
+  final VoidCallback? onAvailability;
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen>
+    with PageNotices<SettingsScreen> {
+  var _busy = _Busy.none;
+
+  static const _topGap = 12.5;
+  static const _cardToSection = 13.5;
+  static const _sectionToGroup = 12.5;
+  static const _groupGap = 12.5;
+  static const _groupToFooter = 12.5;
+
+  bool get _student => widget.role == UserRole.student;
+
+  Future<void> _run(_Busy busy, Future<void> Function() action) async {
+    if (_busy != _Busy.none) return;
+    setState(() => _busy = busy);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) showFailure(e);
+    } finally {
+      if (mounted) setState(() => _busy = _Busy.none);
+    }
+  }
+
+  Future<void> _delete() async {
+    final l = AppLocalizations.of(context);
+    final ok = await showConfirmSheet(
+      context,
+      title: l.d2DeleteTitle,
+      text: _student ? l.d2DeleteTextStudent : l.d2DeleteTextEmployer,
+      confirmLabel: l.d2DeleteConfirm,
+      cancelLabel: l.commonCancel,
+      danger: true,
+    );
+    if (!ok || !mounted) return;
+    await _run(_Busy.deleting, () async {
+      await ref.read(accountRepositoryProvider).deleteAccount();
+      await widget.onSignOut();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final type = context.type;
+    final idle = _busy == _Busy.none;
+    return FormPage(
+      topGap: _topGap,
+      header: TopBar(title: l.d2Title),
+      notice: notice,
+      children: [
+        _AccountCard(
+          role: widget.role,
+          editing: _busy == _Busy.editing,
+          onEdit: idle ? () => _run(_Busy.editing, widget.onEditProfile) : null,
+        ),
+        const SizedBox(height: _cardToSection),
+        SectionLabel(l.d2Preferences),
+        const SizedBox(height: _sectionToGroup),
+        SettingsGroup(
+          children: [
+            SettingsTile(
+              icon: LucideIcons.globe,
+              label: l.d2Language,
+              value: l.languageName,
+              onTap: idle ? widget.onLanguage : null,
+            ),
+            SettingsTile(
+              icon: LucideIcons.user,
+              label: l.d2EditProfile,
+              onTap: idle
+                  ? () => _run(_Busy.editing, widget.onEditProfile)
+                  : null,
+            ),
+            if (widget.onAvailability != null)
+              SettingsTile(
+                icon: LucideIcons.calendar,
+                label: l.availTitle,
+                onTap: idle ? widget.onAvailability : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: _groupGap),
+        SettingsGroup(
+          children: [
+            SettingsTile(
+              icon: LucideIcons.logOutDir,
+              label: l.commonSignOut,
+              chevron: false,
+              busy: _busy == _Busy.signingOut,
+              onTap: idle
+                  ? () => _run(_Busy.signingOut, widget.onSignOut)
+                  : null,
+            ),
+            SettingsTile(
+              icon: LucideIcons.trash2,
+              label: l.d2Delete,
+              danger: true,
+              busy: _busy == _Busy.deleting,
+              onTap: idle ? _delete : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: _groupToFooter),
+        Text(
+          l.d2Version(appVersion),
+          style: type.footnote,
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+/// Initials, name and number, « Modifier ». Until the profile is there (not
+/// set up, loading, offline) the account's e-mail stands in for the name.
+class _AccountCard extends ConsumerWidget {
+  const _AccountCard({
+    required this.role,
+    required this.editing,
+    required this.onEdit,
+  });
+
+  final UserRole role;
+  final bool editing;
+  final VoidCallback? onEdit;
+
+  /// The name and number are centred on the avatar and may reach
+  /// [_textBleed] into the padding above and below it (mockup).
+  static const _padding = EdgeInsetsDirectional.fromSTEB(15, 15, 15, 14.5);
+  static const _textBleed = 4.0;
+  static const _avatarGap = 13.0;
+  static const _buttonGap = 12.0;
+  static const _buttonWidth = 90.0;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final type = context.type;
+    final user = ref.watch(authRepositoryProvider).currentUser;
+    final email = user?.email ?? '';
+    final student = role == UserRole.student;
+
+    final AsyncValue<Object?> result;
+    final String? name;
+    final String? phone;
+    if (student) {
+      final r = ref.watch(myStudentProfileProvider);
+      (result, name, phone) = (r, r.value?.fullName, r.value?.phone);
+    } else {
+      final r = ref.watch(myEmployerProfileProvider);
+      (result, name, phone) = (r, r.value?.name, r.value?.phone);
+    }
+    final named = name != null && name.isNotEmpty;
+    final String title;
+    final String subtitle;
+    if (named) {
+      title = name;
+      subtitle = phone == null || phone.isEmpty ? '' : Fmt.phoneIntl(phone);
+    } else {
+      title = email;
+      subtitle = result.hasValue
+          ? l.d2ProfileIncomplete
+          : result.hasError
+          ? l.d2ProfileUnavailable
+          : l.commonLoading;
+    }
+
+    return AppCard(
+      radius: Radii.box,
+      padding: _padding,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(
+          minHeight: Sizes.avatar + 2 * _textBleed,
+        ),
+        child: Row(
+          children: [
+            InitialsTile(
+              name: title,
+              color: student ? avatarColor(c, user?.id ?? '') : c.greenSoft,
+              border: student ? null : c.line,
+              circle: student,
+              size: Sizes.avatar,
+              style: type.tileLabel,
+            ),
+            const SizedBox(width: _avatarGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: type.accountName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: textDirectionOf(title),
+                    textAlign: startAlign(context),
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      style: type.meta,
+                      // A phone number reads left to right, also in Arabic.
+                      textDirection: named ? TextDirection.ltr : null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: _buttonGap),
+            AppButton(
+              label: l.d2Edit,
+              variant: AppButtonVariant.outline,
+              width: _buttonWidth,
+              height: Sizes.roundButton,
+              textStyle: type.buttonSmall,
+              loading: editing,
+              onPressed: onEdit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

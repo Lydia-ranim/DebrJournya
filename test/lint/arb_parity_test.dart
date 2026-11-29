@@ -12,10 +12,35 @@ Map<String, dynamic> _read(String lang) =>
 Set<String> _keys(Map<String, dynamic> arb) =>
     arb.keys.where((k) => !k.startsWith('@')).toSet();
 
-/// `{name}` and the variable of `{name, plural, …}` — not the words that
-/// start an ICU sub-message such as `=1{Code incorrect…}`.
-Set<String> _placeholders(String text) =>
-    RegExp(r'\{(\w+)\s*[},]').allMatches(text).map((m) => m.group(1)!).toSet();
+/// Argument names of an ICU message: `{name}` and the variable of
+/// `{name, plural, …}`, also inside sub-messages — not the sub-message
+/// bodies themselves (`=1{Code incorrect…}`, `m5{mai}`).
+Set<String> _placeholders(String text) {
+  final names = <String>{};
+  final argument = RegExp(r'\{\s*(\w+)\s*([},])');
+  // true = inside an argument's options, false = inside a sub-message body.
+  final stack = <bool>[];
+  var i = 0;
+  while (i < text.length) {
+    final c = text[i];
+    final inOptions = stack.isNotEmpty && stack.last;
+    if (c == '{' && !inOptions) {
+      final m = argument.matchAsPrefix(text, i);
+      if (m != null) {
+        names.add(m.group(1)!);
+        if (m.group(2) == ',') stack.add(true);
+        i = m.end;
+        continue;
+      }
+    } else if (c == '{') {
+      stack.add(false);
+    } else if (c == '}' && stack.isNotEmpty) {
+      stack.removeLast();
+    }
+    i++;
+  }
+  return names;
+}
 
 void main() {
   final fr = _read('fr');

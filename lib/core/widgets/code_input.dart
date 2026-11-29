@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 import '../theme/tokens.dart';
 
-/// Row of boxes for a numeric code (A5: 6 digits). One hidden text field
+/// Row of boxes for a numeric code. One hidden text field
 /// takes the input, so typing, deleting, pasting and SMS autofill all work;
 /// the boxes only display it. The next box to fill has a dark border.
 /// Digits stay left to right in Arabic.
@@ -12,7 +12,7 @@ class CodeInput extends StatefulWidget {
   const CodeInput({
     super.key,
     required this.controller,
-    this.length = 6,
+    required this.length,
     this.onCompleted,
     this.onChanged,
     this.error = false,
@@ -33,7 +33,11 @@ class CodeInput extends StatefulWidget {
   final String? semanticsLabel;
 
   static const _height = 57.5;
+
+  /// Between boxes: the mockup's for 6, tighter for the longer codes.
   static const _gap = 13.0;
+  static const _tightGap = 7.0;
+  static const _mockupLength = 6;
   static const _radius = 16.0;
   static const _activeBorder = 2.0;
 
@@ -65,6 +69,9 @@ class _CodeInputState extends State<CodeInput> {
     final c = context.colors;
     final text = widget.controller.text;
     final active = _focus.hasFocus ? text.length : -1;
+    final gap = widget.length > CodeInput._mockupLength
+        ? CodeInput._tightGap
+        : CodeInput._gap;
 
     Widget box(int i) {
       final isActive = i == active && i < widget.length;
@@ -112,7 +119,7 @@ class _CodeInputState extends State<CodeInput> {
                 child: Row(
                   children: [
                     for (var i = 0; i < widget.length; i++) ...[
-                      if (i > 0) const SizedBox(width: CodeInput._gap),
+                      if (i > 0) SizedBox(width: gap),
                       box(i),
                     ],
                   ],

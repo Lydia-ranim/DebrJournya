@@ -1,6 +1,8 @@
 import 'package:debrjournya/core/widgets/app_button.dart';
 import 'package:debrjournya/features/auth/code_screen.dart';
+import 'package:debrjournya/core/widgets/code_input.dart';
 import 'package:debrjournya/features/auth/data/auth_repository.dart';
+import 'package:debrjournya/features/auth/domain/credentials.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers.dart';
 
 const _email = 'amina@exemple.com';
+final _code = FakeAuthRepository.code;
+final _wrong = '1' * Credentials.codeLength;
+
+class _TooManyAttempts extends FakeAuthRepository {
+  @override
+  Future<AuthUser> verifyCode(String email, String code, CodePurpose purpose) =>
+      throw const TooManyRequestsException();
+}
 
 Future<void> _wait(WidgetTester tester, [int ms = 1000]) async {
   for (var t = 0; t < ms; t += 100) {
@@ -47,7 +57,7 @@ void main() {
     () => const CodeScreen(email: _email, resendAfter: Duration(seconds: 42)),
     overrides: () => _auth(FakeAuthRepository(delay: Duration.zero)),
     before: (tester) async {
-      await _type(tester, '111111');
+      await _type(tester, _wrong);
       await tester.pump();
       await tester.pump();
     },
@@ -76,9 +86,44 @@ void main() {
     await tester.tap(find.text('Renvoyer le code'));
     await _wait(tester, 200);
     expect(repo.codesSent, [(_email, CodePurpose.recovery)]);
-    await _type(tester, '123456');
+    await _type(tester, _code);
     await _wait(tester, 200);
     expect(verified, 1);
+  });
+
+  testWidgets('sign-up: « Vérifie ton e-mail », as many boxes as Supabase '
+      'sends digits, no word about a link', (tester) async {
+    await tester.pumpWidget(harness(const CodeScreen(email: _email)));
+    expect(find.text('Vérifie ton e-mail'), findsOneWidget);
+    expect(
+      tester.widget<CodeInput>(find.byType(CodeInput)).length,
+      Credentials.codeLength,
+    );
+    expect(find.textContaining('lien'), findsNothing);
+  });
+
+  testWidgets('too many attempts (server) is said as such', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        const CodeScreen(email: _email),
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_TooManyAttempts()),
+        ],
+      ),
+    );
+    await _type(tester, _code);
+    await _wait(tester);
+    expect(find.textContaining('Trop de demandes'), findsOneWidget);
+  });
+
+  testWidgets('recovery: the link must be opened on this phone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(const CodeScreen(email: _email, purpose: CodePurpose.recovery)),
+    );
+    expect(find.text('Entre le code'), findsOneWidget);
+    expect(find.textContaining('Ouvre-le sur ce téléphone'), findsOneWidget);
   });
 
   testWidgets('the right code signs in', (tester) async {
@@ -90,7 +135,7 @@ void main() {
         overrides: _auth(repo),
       ),
     );
-    await _type(tester, '123456'); // auto-submits at 6 digits
+    await _type(tester, _code); // auto-submits at the last digit
     await _wait(tester);
     expect(verified, 1);
     expect(repo.currentUser?.email, _email);
@@ -106,13 +151,13 @@ void main() {
         overrides: _auth(repo),
       ),
     );
-    await _type(tester, '000000');
+    await _type(tester, _wrong);
     await _wait(tester, 200);
     expect(find.text('Code incorrect, il te reste 2 essais.'), findsOneWidget);
-    await _type(tester, '000000');
+    await _type(tester, _wrong);
     await _wait(tester, 200);
     expect(find.text('Code incorrect, il te reste 1 essai.'), findsOneWidget);
-    await _type(tester, '000000');
+    await _type(tester, _wrong);
     await _wait(tester, 200);
     expect(
       find.text('Trop d’essais. Demande un nouveau code.'),
@@ -137,7 +182,7 @@ void main() {
         ),
       ),
     );
-    await _type(tester, '123456');
+    await _type(tester, _code);
     await _wait(tester, 200);
     expect(find.text('Code expiré, demande un nouveau code.'), findsOneWidget);
     expect(tester.widget<AppButton>(find.byType(AppButton)).onPressed, isNull);
@@ -152,7 +197,7 @@ void main() {
         ),
       ),
     );
-    await _type(tester, '123456');
+    await _type(tester, _code);
     await _wait(tester, 200);
     expect(
       find.text('Pas de connexion. Réessaie dans un instant.'),

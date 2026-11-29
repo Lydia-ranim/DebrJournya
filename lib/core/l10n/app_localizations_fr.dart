@@ -93,7 +93,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get codeTitle => 'Entre le code';
 
   @override
-  String get codeFieldLabel => 'Code à 6 chiffres';
+  String get codeTitleSignUp => 'Vérifie ton e-mail';
+
+  @override
+  String codeFieldLabel(int count) {
+    return 'Code à $count chiffres';
+  }
 
   @override
   String codeResendIn(String time) {
@@ -266,4 +271,1471 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get codeLinkHint =>
       'Tu as reçu un lien plutôt qu’un code ? Ouvre-le sur ce téléphone.';
+
+  @override
+  String commonAmount(String amount) {
+    return '$amount DA';
+  }
+
+  @override
+  String fmtPerUnit(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'hour': '/ h',
+      'day': '/ jour',
+      'service': '/ service',
+      'other': '/ mois',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtDayShort(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'lun.',
+      'tue': 'mar.',
+      'wed': 'mer.',
+      'thu': 'jeu.',
+      'fri': 'ven.',
+      'sat': 'sam.',
+      'other': 'dim.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtDayChip(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'Lun',
+      'tue': 'Mar',
+      'wed': 'Mer',
+      'thu': 'Jeu',
+      'fri': 'Ven',
+      'sat': 'Sam',
+      'other': 'Dim',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtMonth(String month) {
+    String _temp0 = intl.Intl.selectLogic(month, {
+      'm1': 'janv.',
+      'm2': 'févr.',
+      'm3': 'mars',
+      'm4': 'avr.',
+      'm5': 'mai',
+      'm6': 'juin',
+      'm7': 'juil.',
+      'm8': 'août',
+      'm9': 'sept.',
+      'm10': 'oct.',
+      'm11': 'nov.',
+      'other': 'déc.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtTwo(String first, String second) {
+    return '$first & $second';
+  }
+
+  @override
+  String fmtList(String items, String last) {
+    return '$items & $last';
+  }
+
+  @override
+  String get fmtListSeparator => ', ';
+
+  @override
+  String fmtDayRange(String first, String last) {
+    return '$first–$last';
+  }
+
+  @override
+  String get fmtEveryDay => 'Tous les jours';
+
+  @override
+  String fmtHour(String hour) {
+    return '${hour}h';
+  }
+
+  @override
+  String fmtHourMinute(String hour, String minute) {
+    return '${hour}h$minute';
+  }
+
+  @override
+  String fmtTimeRange(String start, String end) {
+    return '$start–$end';
+  }
+
+  @override
+  String fmtDate(String day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String fmtWeekdayDate(String weekday, String date) {
+    return '$weekday $date';
+  }
+
+  @override
+  String fmtDateRangeSameMonth(String from, String to, String month) {
+    return '$from–$to $month';
+  }
+
+  @override
+  String fmtDateRange(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String fmtKm(String km) {
+    return '$km km';
+  }
+
+  @override
+  String get fmtUnderOneKm => '< 1 km';
+
+  @override
+  String get fmtAgoNow => 'à l’instant';
+
+  @override
+  String fmtAgoMinutes(int n) {
+    return 'il y a $n min';
+  }
+
+  @override
+  String fmtAgoHours(int n) {
+    return 'il y a $n h';
+  }
+
+  @override
+  String get fmtYesterday => 'hier';
+
+  @override
+  String fmtAgoDays(int n) {
+    return 'il y a $n j';
+  }
+
+  @override
+  String commonStepOf(int step, int total) {
+    return 'Étape $step sur $total';
+  }
+
+  @override
+  String get commonSearchHint => 'Rechercher…';
+
+  @override
+  String commonAddCustom(String text) {
+    return 'Ajouter « $text »';
+  }
+
+  @override
+  String get commonNoResult => 'Aucun résultat';
+
+  @override
+  String get commonChoose => 'Choisir';
+
+  @override
+  String commonCharCount(int count, int max) {
+    return '$count / $max caractères';
+  }
+
+  @override
+  String commonCountOf(int count, int max) {
+    return '$count / $max';
+  }
+
+  @override
+  String get commonContinue => 'Continuer';
+
+  @override
+  String get commonSave => 'Enregistrer';
+
+  @override
+  String get commonLater => 'Plus tard';
+
+  @override
+  String commonRemove(String item) {
+    return 'Retirer $item';
+  }
+
+  @override
+  String get commonPhoneLabel => 'Téléphone';
+
+  @override
+  String get commonPhoneInvalid =>
+      'Numéro invalide : 9 chiffres commençant par 5, 6 ou 7.';
+
+  @override
+  String get commonContactNotAllowed =>
+      'Pas de numéro, d’e-mail ni de lien ici : les contacts sont partagés après acceptation.';
+
+  @override
+  String get commonPickRequired => 'Choisis une option.';
+
+  @override
+  String commonSlot(String slot) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': 'Matin',
+      'afternoon': 'Après-midi',
+      'evening': 'Soir',
+      'other': 'Nuit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get b1Title => 'Ton profil';
+
+  @override
+  String get b1Name => 'Nom complet';
+
+  @override
+  String get b1NameError => 'Écris ton prénom et ton nom.';
+
+  @override
+  String get b1PhoneHelper =>
+      'Visible seulement par les employeurs qui t’acceptent.';
+
+  @override
+  String get b1University => 'Université';
+
+  @override
+  String get b1UniversityPick => 'Ton université';
+
+  @override
+  String get b1UniversityHint => 'Rechercher une université…';
+
+  @override
+  String get b1Field => 'Filière';
+
+  @override
+  String get b1FieldPick => 'Ta filière';
+
+  @override
+  String get b1FieldHint => 'Rechercher une filière…';
+
+  @override
+  String get b1Year => 'Année';
+
+  @override
+  String get b1YearPick => 'Ton année d’études';
+
+  @override
+  String get b1City => 'Ville';
+
+  @override
+  String get b1CityPick => 'Ta commune';
+
+  @override
+  String get b1CityHint => 'Rechercher une commune…';
+
+  @override
+  String get b1CityEmpty => 'Tape le nom de ta commune ou de ta wilaya.';
+
+  @override
+  String get b1Languages => 'Langues';
+
+  @override
+  String get b1Bio => 'Bio courte';
+
+  @override
+  String get b1BioHint => 'Ex. M1 informatique, dispo surtout le week-end.';
+
+  @override
+  String get b2Title => 'Tes compétences';
+
+  @override
+  String get b2Lead => 'Choisis jusqu’à 10 compétences.';
+
+  @override
+  String get b2Search => 'Rechercher une compétence';
+
+  @override
+  String get b2SearchHint => 'Ex. caisse, Excel, animation…';
+
+  @override
+  String get b2AddOwn => 'Ajouter ma propre compétence';
+
+  @override
+  String get b2AddOwnTitle => 'Ta compétence';
+
+  @override
+  String get b2AddOwnHint => 'Ex. Photoshop, couture…';
+
+  @override
+  String get b2AddOwnButton => 'Ajouter';
+
+  @override
+  String get b2Max =>
+      'Tu as déjà 10 compétences. Retires-en une pour en choisir une autre.';
+
+  @override
+  String get b2TooShort => 'Écris au moins 2 caractères.';
+
+  @override
+  String get b2NoMatch =>
+      'Aucune compétence ne correspond. Ajoute la tienne ci-dessous.';
+
+  @override
+  String get b3Title => 'Tes préférences';
+
+  @override
+  String get b3Lead =>
+      'Dis-nous comment tu veux travailler. On met en avant les offres qui te correspondent.';
+
+  @override
+  String get b3WorkType => 'Type de travail';
+
+  @override
+  String get b3PartTime => 'Temps partiel';
+
+  @override
+  String get b3PartTimeText =>
+      'Quelques heures par semaine, compatible avec les cours';
+
+  @override
+  String get b3FullTime => 'Temps plein';
+
+  @override
+  String get b3FullTimeText => 'Pendant les vacances ou après les études';
+
+  @override
+  String get b3Contract => 'Avec contrat';
+
+  @override
+  String get b3ContractText => 'CDD ou contrat de mission déclaré';
+
+  @override
+  String get b3Moments => 'Moments préférés';
+
+  @override
+  String get b3AdjustDays => 'Ajuster jour par jour';
+
+  @override
+  String get b3CustomDays => 'horaires ajustés jour par jour';
+
+  @override
+  String get b3Summary => 'Ton choix :';
+
+  @override
+  String get b3MomentsRequired =>
+      'Choisis au moins un moment pour voir des offres « Pour toi ».';
+
+  @override
+  String get b3Finish => 'Terminer et voir les offres';
+
+  @override
+  String get availTitle => 'Mes disponibilités';
+
+  @override
+  String get availLead =>
+      'Touche une case pour dire quand tu es libre. Les offres « Pour toi » en dépendent.';
+
+  @override
+  String availCell(String day, String slot) {
+    return '$day, $slot';
+  }
+
+  @override
+  String get availEmpty => 'Choisis au moins une case.';
+
+  @override
+  String get availSaved => 'Disponibilités enregistrées.';
+
+  @override
+  String get commonRetry => 'Réessayer';
+
+  @override
+  String get c1Title => 'Ton entreprise';
+
+  @override
+  String get c1Name => 'Nom de l’établissement';
+
+  @override
+  String get c1NameError =>
+      'Écris le nom de ton établissement (2 caractères au moins).';
+
+  @override
+  String get c1Activity => 'Type d’activité';
+
+  @override
+  String get c1ActivityPick => 'Choisis ton activité';
+
+  @override
+  String get c1Wilaya => 'Wilaya';
+
+  @override
+  String get c1WilayaPick => 'Choisis ta wilaya';
+
+  @override
+  String get c1WilayaHint => 'Nom ou numéro de la wilaya';
+
+  @override
+  String get c1Commune => 'Commune';
+
+  @override
+  String get c1CommunePick => 'Choisis ta commune';
+
+  @override
+  String get c1CommuneHint => 'Rechercher une commune';
+
+  @override
+  String get c1CommuneFirst => 'Choisis d’abord la wilaya.';
+
+  @override
+  String get c1Address => 'Adresse';
+
+  @override
+  String get c1AddressHint => 'Ex. 12 rue de la République';
+
+  @override
+  String get c1AddressError =>
+      'Écris l’adresse où les étudiants viendront travailler.';
+
+  @override
+  String get c1Phone => 'Téléphone de contact';
+
+  @override
+  String get c1PhoneHelper => 'Partagé seulement avec les candidats acceptés.';
+
+  @override
+  String get c1Description => 'Courte description';
+
+  @override
+  String get c1DescriptionHint =>
+      'Ce que fait ton établissement, quand tu recrutes…';
+
+  @override
+  String geoWilayaCode(String code, String name) {
+    return '$code · $name';
+  }
+
+  @override
+  String get navPosts => 'Annonces';
+
+  @override
+  String get navCandidates => 'Candidats';
+
+  @override
+  String get navAlerts => 'Alertes';
+
+  @override
+  String get navCompany => 'Entreprise';
+
+  @override
+  String get navHome => 'Accueil';
+
+  @override
+  String get navApplications => 'Candidatures';
+
+  @override
+  String get navCv => 'Mon CV';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String get soonTitle => 'Bientôt disponible';
+
+  @override
+  String get soonAlerts =>
+      'Les alertes arrivent bientôt. En attendant, les nouvelles candidatures s’affichent dans « Mes annonces ».';
+
+  @override
+  String get soonCv =>
+      'Ton CV automatique arrive bientôt. Ton profil est déjà joint à chaque candidature.';
+
+  @override
+  String get commonCancel => 'Annuler';
+
+  @override
+  String postKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'job': 'Job',
+      'mission': 'Mission',
+      'event': 'Événement',
+      'other': 'Job',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String postCategory(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'service': 'Service · restauration',
+      'events': 'Événements',
+      'tutoring': 'Tutorat · cours',
+      'sales': 'Vente · commerce',
+      'other': 'Autre',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String postCategoryShort(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'service': 'Service',
+      'events': 'Événements',
+      'tutoring': 'Tutorat',
+      'sales': 'Vente',
+      'other': 'Autre',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String postStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'open': 'Ouverte',
+      'filled': 'Pourvue',
+      'closed': 'Fermée',
+      'other': 'Ouverte',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String postPayUnit(String unit) {
+    String _temp0 = intl.Intl.selectLogic(unit, {
+      'hour': 'Heure',
+      'day': 'Jour',
+      'service': 'Service',
+      'month': 'Mois',
+      'other': 'Service',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get postUnpaid => 'Non rémunéré';
+
+  @override
+  String get postUnpaidTag => 'Non rémunéré · Bénévolat';
+
+  @override
+  String get postSee => 'Voir';
+
+  @override
+  String get postVerified => 'Vérifié';
+
+  @override
+  String postMatch(int match) {
+    return '$match%';
+  }
+
+  @override
+  String postMatchLabel(String value) {
+    return 'Correspondance $value %';
+  }
+
+  @override
+  String get c4Title => 'Mes annonces';
+
+  @override
+  String c4FilterAll(int count) {
+    return 'Toutes ($count)';
+  }
+
+  @override
+  String get c4FilterOpen => 'Ouvertes';
+
+  @override
+  String get c4FilterFilled => 'Pourvues';
+
+  @override
+  String get c4FilterClosed => 'Fermées';
+
+  @override
+  String c4Candidates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count candidats',
+      one: '1 candidat',
+      zero: 'Aucun candidat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String c4New(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouvelles',
+      one: '1 nouvelle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String c4Filled(int accepted, int places) {
+    return '$accepted/$places pourvues';
+  }
+
+  @override
+  String get c4Publish => 'Publier';
+
+  @override
+  String get c4EmptyTitle => 'Pas encore d’annonce';
+
+  @override
+  String get c4EmptyText =>
+      'Publie ta première annonce : les étudiants disponibles autour de toi la verront tout de suite.';
+
+  @override
+  String get c4EmptyAction => 'Publier une annonce';
+
+  @override
+  String get c4NoneInFilter => 'Aucune annonce ici pour l’instant.';
+
+  @override
+  String get c4Limit =>
+      'Tu as déjà 3 annonces ouvertes. Clôtures-en une pour en publier une autre.';
+
+  @override
+  String get c3Title => 'Nouvelle annonce';
+
+  @override
+  String get c3Type => 'Type';
+
+  @override
+  String get c3TitleLabel => 'Titre';
+
+  @override
+  String get c3TitleHint => 'Ex. Serveur·se en café';
+
+  @override
+  String get c3TitleError => 'Écris un titre (3 caractères au moins).';
+
+  @override
+  String get c3Category => 'Catégorie';
+
+  @override
+  String get c3CategoryPick => 'Choisis une catégorie';
+
+  @override
+  String get c3Pay => 'Rémunération';
+
+  @override
+  String get c3Paid => 'Payé';
+
+  @override
+  String get c3UnpaidEventsOnly =>
+      '« Non rémunéré » est réservé aux événements (bénévolat).';
+
+  @override
+  String get c3UnpaidNeedsVerified =>
+      'Le bénévolat est réservé aux organisateurs vérifiés. La vérification arrive bientôt dans l’app.';
+
+  @override
+  String get c3Amount => 'Montant';
+
+  @override
+  String get c3AmountError => 'Indique le montant.';
+
+  @override
+  String get c3Per => 'Par';
+
+  @override
+  String get c3PerPick => 'Payé par…';
+
+  @override
+  String get c3When => 'Quand ?';
+
+  @override
+  String get c3Once => 'Date unique';
+
+  @override
+  String get c3Recurring => 'Récurrent';
+
+  @override
+  String get c3DaysError => 'Choisis au moins un jour.';
+
+  @override
+  String get c3Date => 'Date';
+
+  @override
+  String get c3DateUntil => 'Jusqu’au (facultatif)';
+
+  @override
+  String get c3DateError => 'Choisis une date à venir.';
+
+  @override
+  String get c3DateUntilError =>
+      'Choisis une fin après le début, 60 jours au plus.';
+
+  @override
+  String get c3Start => 'Début';
+
+  @override
+  String get c3End => 'Fin';
+
+  @override
+  String get c3TimesError => 'La fin doit être différente du début.';
+
+  @override
+  String get c3Address => 'Adresse';
+
+  @override
+  String get c3AddressHelper => 'Pré-remplie depuis ton profil.';
+
+  @override
+  String get c3CommuneEmpty => 'Tape le nom de la commune.';
+
+  @override
+  String get c3Places => 'Nombre de personnes';
+
+  @override
+  String get c3PlacesHint => 'Places à pourvoir';
+
+  @override
+  String get c3Less => 'Moins';
+
+  @override
+  String get c3More => 'Plus';
+
+  @override
+  String get c3Skills => 'Compétences demandées';
+
+  @override
+  String get c3AddSkill => 'Ajouter';
+
+  @override
+  String get c3SkillsPick => 'Ajouter une compétence';
+
+  @override
+  String get c3Languages => 'Langues';
+
+  @override
+  String get c3Description => 'Description';
+
+  @override
+  String get c3DescriptionHint =>
+      'Les tâches, l’ambiance, ce qui est offert (repas, transport…)';
+
+  @override
+  String get c3DescriptionError => 'Décris l’annonce (10 caractères au moins).';
+
+  @override
+  String get c3Preview => 'Aperçu';
+
+  @override
+  String get previewInfo => 'Voici comment les étudiants verront ton annonce.';
+
+  @override
+  String get previewInFeed => 'Dans le fil';
+
+  @override
+  String get previewSummary => 'Récapitulatif';
+
+  @override
+  String get previewWhen => 'Quand';
+
+  @override
+  String get previewWhere => 'Lieu';
+
+  @override
+  String get previewPlaces => 'Places';
+
+  @override
+  String get previewSkills => 'Compétences';
+
+  @override
+  String get previewEdit => 'Modifier';
+
+  @override
+  String previewAvailableCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count étudiants',
+      one: '1 étudiant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String previewAvailableRest(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'à moins de 10 km sont disponibles sur ces créneaux.',
+      one: 'à moins de 10 km est disponible sur ces créneaux.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get previewAvailableNone =>
+      'Pas encore d’étudiant disponible à moins de 10 km sur ces créneaux. Ton annonce reste visible dans le fil.';
+
+  @override
+  String get previewNeedsCompany =>
+      'Complète d’abord le profil de ton entreprise.';
+
+  @override
+  String get publishedTitle => 'C’est fait !';
+
+  @override
+  String get publishedText =>
+      'Ton annonce est en ligne. Les candidatures arrivent dans tes annonces.';
+
+  @override
+  String get publishedView => 'Voir mon annonce';
+
+  @override
+  String get publishedHome => 'Retour à l’accueil';
+
+  @override
+  String get c5Title => 'Annonce';
+
+  @override
+  String c5StatApplications(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'candidatures',
+      one: 'candidature',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String c5StatNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'nouvelles',
+      one: 'nouvelle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get c5StatFilled => 'pourvues';
+
+  @override
+  String get c5SeeCandidates => 'Voir les candidats';
+
+  @override
+  String c5CandidatesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count candidatures',
+      one: '1 candidature',
+      zero: 'Aucune candidature pour l’instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String c5CandidatesNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: ', dont $count nouvelles',
+      one: ', dont 1 nouvelle',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get c5Summary => 'Résumé';
+
+  @override
+  String get c5Close => 'Clôturer';
+
+  @override
+  String get c5CloseTitle => 'Clôturer cette annonce ?';
+
+  @override
+  String get c5CloseText =>
+      'Elle disparaît du fil et plus personne ne peut postuler. Les candidats déjà acceptés gardent ton contact.';
+
+  @override
+  String get c5CloseConfirm => 'Clôturer l’annonce';
+
+  @override
+  String get c5Closed => 'Annonce clôturée.';
+
+  @override
+  String get c5NotFound => 'Cette annonce n’existe plus.';
+
+  @override
+  String get errorTitle => 'Oups, ça n’a pas marché';
+
+  @override
+  String get errorText =>
+      'On n’a pas pu charger cette page. Ce n’est pas de ta faute, réessaie dans un instant.';
+
+  @override
+  String get offlineTitle => 'Pas de connexion';
+
+  @override
+  String get offlineText =>
+      'Vérifie ton Wi-Fi ou tes données mobiles, puis réessaie.';
+
+  @override
+  String get commonCurrency => 'DA';
+
+  @override
+  String get c3Commune => 'Commune';
+
+  @override
+  String get c3CommunePick => 'Commune du lieu de travail';
+
+  @override
+  String get c3TimePick => 'Choisir l’heure';
+
+  @override
+  String fmtDayLong(String day) {
+    String _temp0 = intl.Intl.selectLogic(day, {
+      'mon': 'lundi',
+      'tue': 'mardi',
+      'wed': 'mercredi',
+      'thu': 'jeudi',
+      'fri': 'vendredi',
+      'sat': 'samedi',
+      'other': 'dimanche',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtSlotInline(String slot) {
+    String _temp0 = intl.Intl.selectLogic(slot, {
+      'morning': 'matin',
+      'afternoon': 'après-midi',
+      'evening': 'soir',
+      'other': 'nuit',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String fmtDaySlot(String day, String slot) {
+    return '$day $slot';
+  }
+
+  @override
+  String fmtListAnd(String first, String last) {
+    return '$first et $last';
+  }
+
+  @override
+  String fmtFreeSlots(String slots, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'sont libres',
+      one: 'est libre',
+    );
+    return '$slots $_temp0 dans ton calendrier.';
+  }
+
+  @override
+  String get b4Hello => 'Bonjour,';
+
+  @override
+  String get b4SearchHint => 'Rechercher un job, une ville…';
+
+  @override
+  String get b4SearchClear => 'Effacer la recherche';
+
+  @override
+  String b4Kind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'job': 'Jobs',
+      'mission': 'Missions',
+      'other': 'Événements',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get b4ForYou => 'Pour toi';
+
+  @override
+  String get b4All => 'Tout';
+
+  @override
+  String b4Category(String category) {
+    String _temp0 = intl.Intl.selectLogic(category, {
+      'all': 'Tout',
+      'service': 'Service',
+      'events': 'Événements',
+      'tutoring': 'Tutorat',
+      'sales': 'Vente',
+      'other': 'Autre',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get b4HintForYou => 'Selon tes préférences et tes compétences';
+
+  @override
+  String get b4HintAll => 'Toutes les offres, les plus récentes d’abord';
+
+  @override
+  String get b4See => 'Voir';
+
+  @override
+  String get b4Offline => 'Hors ligne : voici les dernières offres chargées.';
+
+  @override
+  String get b4EmptyTitle => 'Rien pour l’instant';
+
+  @override
+  String get b4EmptyText =>
+      'Aucune offre ne tombe dans tes créneaux cette semaine. Élargis tes disponibilités.';
+
+  @override
+  String get b4EmptyEdit => 'Modifier mes disponibilités';
+
+  @override
+  String get b4EmptySeeAll => 'Voir toutes les offres';
+
+  @override
+  String get b4EmptyAllText =>
+      'Aucune offre ouverte pour le moment. Reviens un peu plus tard.';
+
+  @override
+  String get b4NoResultTitle => 'Aucun résultat';
+
+  @override
+  String b4NoResultSearch(String query) {
+    return 'Pas d’offre pour « $query ». Essaie un autre mot ou retire un filtre.';
+  }
+
+  @override
+  String get b4NoResultCategory =>
+      'Pas d’offre dans cette catégorie pour l’instant.';
+
+  @override
+  String get b4Reset => 'Réinitialiser les filtres';
+
+  @override
+  String postPlaceKm(String place, String distance) {
+    return '$place · $distance';
+  }
+
+  @override
+  String get postApplied => 'Candidature envoyée';
+
+  @override
+  String b7Dates(String recurring) {
+    String _temp0 = intl.Intl.selectLogic(recurring, {
+      'true': 'Dates',
+      'other': 'Date',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get b7Hours => 'Horaires';
+
+  @override
+  String get b7Places => 'Places restantes';
+
+  @override
+  String b7PlacesValue(int left, int total) {
+    return '$left sur $total';
+  }
+
+  @override
+  String get b7Distance => 'Distance';
+
+  @override
+  String get b8Place => 'Lieu';
+
+  @override
+  String get b7FitTitle => 'Ça colle à tes dispos';
+
+  @override
+  String get b7NoFitTitle => 'En dehors de tes dispos';
+
+  @override
+  String get b7NoFitText =>
+      'Ces horaires ne tombent pas dans tes créneaux libres. Tu peux quand même postuler.';
+
+  @override
+  String get b7Address => 'Adresse';
+
+  @override
+  String get b7Description => 'Description';
+
+  @override
+  String get b7Requirements => 'Prérequis';
+
+  @override
+  String b7OwnedSkill(String skill) {
+    return '$skill (tu l’as)';
+  }
+
+  @override
+  String get b7Apply => 'Postuler';
+
+  @override
+  String get b8Join => 'Participer';
+
+  @override
+  String get b7Closed => 'Annonce fermée';
+
+  @override
+  String get b7Full => 'Complet';
+
+  @override
+  String get b7NotFound => 'Cette offre n’est plus disponible.';
+
+  @override
+  String get b7Unverified => 'Non vérifié';
+
+  @override
+  String get b8GainsTitle => 'Ce que tu y gagnes';
+
+  @override
+  String get b8Gain1Title => 'Attestation de participation';
+
+  @override
+  String get b8Gain1Text =>
+      'Demande-la à l’organisateur à la fin de l’événement.';
+
+  @override
+  String get b8Gain2Title => 'Expérience terrain';
+
+  @override
+  String get b8Gain2Text =>
+      'Une vraie expérience à mettre en avant sur ton CV.';
+
+  @override
+  String get b8Gain3Title => 'Réseau';
+
+  @override
+  String get b8Gain3Text =>
+      'Rencontre d’autres bénévoles et des partenaires locaux.';
+
+  @override
+  String get commonLoading => 'Chargement…';
+
+  @override
+  String appStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'sent': 'Envoyée',
+      'viewed': 'Vue',
+      'accepted': 'Acceptée',
+      'declined': 'Refusée',
+      'other': 'Envoyée',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appSeeContact => 'Voir le contact';
+
+  @override
+  String appSkillsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count compétences',
+      one: '1 compétence',
+      zero: 'Aucune compétence',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get b9Title => 'Confirmer ta candidature';
+
+  @override
+  String get b9WhatIsSent => 'Ce qui sera envoyé';
+
+  @override
+  String get b9Profile => 'Ton profil';
+
+  @override
+  String get b9Slots => 'Dispos correspondantes';
+
+  @override
+  String get b9NoSlots => 'Aucune de tes dispos ne correspond à ces horaires.';
+
+  @override
+  String get b9Message => 'Petit mot (optionnel)';
+
+  @override
+  String get b9MessageHint => 'Ex. J’ai déjà travaillé en salle l’été dernier.';
+
+  @override
+  String get b9MessageContact =>
+      'Retire le numéro ou le lien : les contacts sont partagés après acceptation.';
+
+  @override
+  String get b9Send => 'Confirmer et envoyer';
+
+  @override
+  String get b9NotOpen => 'Cette offre n’accepte plus de candidatures.';
+
+  @override
+  String get b9Full => 'Toutes les places sont déjà prises.';
+
+  @override
+  String get b9Already => 'Tu as déjà postulé à cette offre.';
+
+  @override
+  String get b9Incomplete =>
+      'Termine ton profil (avec ton numéro) avant de postuler.';
+
+  @override
+  String get b9DoneTitle => 'Candidature envoyée !';
+
+  @override
+  String b9DoneText(String employer) {
+    return '$employer a reçu ton profil. Suis sa réponse dans « Mes candidatures ».';
+  }
+
+  @override
+  String get b9DoneSeeAll => 'Voir mes candidatures';
+
+  @override
+  String get b9DoneKeepLooking => 'Continuer à chercher';
+
+  @override
+  String get b10Title => 'Mes candidatures';
+
+  @override
+  String b10Active(int count) {
+    return 'Actives ($count)';
+  }
+
+  @override
+  String b10Past(int count) {
+    return 'Passées ($count)';
+  }
+
+  @override
+  String get b10EmptyTitle => 'Pas encore de candidature';
+
+  @override
+  String get b10EmptyText =>
+      'Postule à une offre : elle apparaîtra ici avec la réponse de l’employeur.';
+
+  @override
+  String get b10EmptyAction => 'Voir les offres';
+
+  @override
+  String get b10EmptyPast => 'Tes candidatures terminées apparaîtront ici.';
+
+  @override
+  String get b10Offline => 'Hors ligne : voici tes candidatures déjà chargées.';
+
+  @override
+  String get c6Title => 'Candidats';
+
+  @override
+  String c6Count(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count candidatures',
+      one: '1 candidature',
+      zero: 'Aucune candidature',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get c6SortMatch => 'Meilleure correspondance';
+
+  @override
+  String get c6SortRecent => 'Plus récents';
+
+  @override
+  String get c6New => 'Nouveau';
+
+  @override
+  String get c6SeeProfile => 'Voir le profil complet';
+
+  @override
+  String get c6EmptyTitle => 'Pas encore de candidat';
+
+  @override
+  String get c6EmptyText =>
+      'Les étudiants qui postulent à tes annonces apparaîtront ici.';
+
+  @override
+  String get c7Title => 'Candidat';
+
+  @override
+  String c7For(String post) {
+    return 'Pour « $post »';
+  }
+
+  @override
+  String get c7Skills => 'Compétences';
+
+  @override
+  String get c7About => 'À propos';
+
+  @override
+  String get c7Accept => 'Accepter';
+
+  @override
+  String get c7Decline => 'Refuser';
+
+  @override
+  String c7AcceptTitle(String name) {
+    return 'Accepter $name ?';
+  }
+
+  @override
+  String get c7AcceptText =>
+      'Vos numéros seront partagés pour vous mettre d’accord sur les détails.';
+
+  @override
+  String get c7DeclineTitle => 'Refuser cette candidature ?';
+
+  @override
+  String get c7DeclineText =>
+      'Elle passera en « Refusée ». Ce choix est définitif.';
+
+  @override
+  String get c7Full => 'Toutes les places de cette annonce sont prises.';
+
+  @override
+  String get c7NotOpen =>
+      'Cette annonce est pourvue ou fermée : tu ne peux plus accepter.';
+
+  @override
+  String get c7NotFound => 'Cette candidature n’existe plus.';
+
+  @override
+  String get c7Declined => 'Candidature refusée.';
+
+  @override
+  String get d3Title => 'Candidature acceptée !';
+
+  @override
+  String get d3TextStudent =>
+      'Contacte l’employeur pour confirmer les détails.';
+
+  @override
+  String d3TextEmployer(String name) {
+    return 'Contacte $name pour convenir des détails.';
+  }
+
+  @override
+  String get d3Phone => 'Téléphone';
+
+  @override
+  String get d3WhatsApp => 'WhatsApp';
+
+  @override
+  String get d3Call => 'Appeler';
+
+  @override
+  String get d3Safety => 'Ne paie jamais pour obtenir un job.';
+
+  @override
+  String get d3Hidden => 'Le numéro n’est visible qu’après acceptation.';
+
+  @override
+  String get d3OpenFailed => 'Impossible d’ouvrir l’application.';
+
+  @override
+  String appStudies(String year, String field) {
+    return '$year $field';
+  }
+
+  @override
+  String appYearShort(String year) {
+    String _temp0 = intl.Intl.selectLogic(year, {
+      'l1': 'L1',
+      'l2': 'L2',
+      'l3': 'L3',
+      'm1': 'M1',
+      'm2': 'M2',
+      'phd': 'Doctorat',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String c7Quote(String message) {
+    return '« $message »';
+  }
+
+  @override
+  String get c7AcceptConfirm => 'Oui, accepter';
+
+  @override
+  String get c7DeclineConfirm => 'Oui, refuser';
+
+  @override
+  String c6PostCount(String post, String count) {
+    return '$post · $count';
+  }
+
+  @override
+  String c6ForPost(String post, String ago) {
+    return '$post · $ago';
+  }
+
+  @override
+  String get d2Title => 'Réglages';
+
+  @override
+  String get d2Edit => 'Modifier';
+
+  @override
+  String get d2Preferences => 'Préférences';
+
+  @override
+  String get d2Language => 'Langue';
+
+  @override
+  String get d2EditProfile => 'Modifier le profil';
+
+  @override
+  String get d2Delete => 'Supprimer mon compte';
+
+  @override
+  String get d2DeleteTitle => 'Supprimer ton compte ?';
+
+  @override
+  String get d2DeleteTextStudent =>
+      'Ton profil et tes candidatures seront effacés définitivement. C’est irréversible.';
+
+  @override
+  String get d2DeleteTextEmployer =>
+      'Ton entreprise, tes annonces et leurs candidatures seront effacées définitivement. C’est irréversible.';
+
+  @override
+  String get d2DeleteConfirm => 'Oui, supprimer';
+
+  @override
+  String get d2ProfileIncomplete => 'Profil à compléter';
+
+  @override
+  String get d2ProfileUnavailable => 'Profil indisponible pour le moment';
+
+  @override
+  String d2Version(String version) {
+    return 'DebrJournya · version $version';
+  }
+
+  @override
+  String get linkExpired =>
+      'Ce lien a expiré ou a déjà servi. Demandes-en un nouveau ou connecte-toi.';
+
+  @override
+  String get linkCancelled => 'Connexion annulée.';
 }

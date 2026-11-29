@@ -101,4 +101,33 @@ void main() {
     await _wait(tester, 200);
     expect(repo.socialOpened, [SocialProvider.google]);
   });
+
+  testWidgets('an address the server refuses is shown on the field', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(
+        const SignUpScreen(),
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            _Failing(const InvalidEmailException()),
+          ),
+        ],
+      ),
+    );
+    await fill(tester, 'mg@gmail.com', 'motdepasse');
+    await tester.ensureVisible(find.byType(AppButton));
+    await tester.tap(find.byType(AppButton));
+    await _wait(tester, 300);
+    expect(find.text('Adresse e-mail invalide.'), findsOneWidget);
+  });
+}
+
+class _Failing extends FakeAuthRepository {
+  _Failing(this.error);
+
+  final Object error;
+
+  @override
+  Future<void> signUp(String email, String password) async => throw error;
 }

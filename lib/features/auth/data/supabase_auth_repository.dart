@@ -6,7 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import 'auth_repository.dart';
 
 /// Accounts through Supabase Auth: e-mail + password (confirmed with an
-/// e-mailed 6-digit code) and Google / Facebook (browser sign-in that comes
+/// e-mailed code) and Google / Facebook (browser sign-in that comes
 /// back to the app through [redirectUrl]).
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._auth);
@@ -31,26 +31,60 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   AuthUser? get currentUser => _map(_auth.currentUser);
 
+  /// The stream's errors are [linkProblems], or already logged by Supabase.
+  Stream<sb.AuthState> get _events =>
+      _auth.onAuthStateChange.handleError((Object _) {});
+
   @override
-  Stream<AuthUser?> get changes => _auth.onAuthStateChange
+  Stream<AuthUser?> get changes => _events
       .where((s) => s.event != sb.AuthChangeEvent.passwordRecovery)
       .map((s) => _map(s.session?.user));
 
   @override
-  Stream<void> get passwordRecovery => _auth.onAuthStateChange
+  Stream<void> get passwordRecovery => _events
       .where((s) => s.event == sb.AuthChangeEvent.passwordRecovery)
       .map((_) {});
 
   @override
+  Stream<LinkProblem> get linkProblems => _auth.onAuthStateChange.transform(
+    StreamTransformer.fromHandlers(
+      handleData: (_, _) {},
+      handleError: (Object error, _, EventSink<LinkProblem> sink) {
+        final problem = _linkProblem(error);
+        if (problem != null) sink.add(problem);
+      },
+    ),
+  );
+
+  /// What went wrong with a link; null for the stream's other errors (the
+  /// session that couldn't refresh, offline…).
+  static LinkProblem? _linkProblem(Object error) {
+    if (error is! sb.AuthException) return null;
+    // supabase_flutter puts the link's error_code in statusCode, and its
+    // error in code.
+    const expired = {
+      'otp_expired',
+      'flow_state_not_found',
+      'flow_state_expired',
+      'bad_code_verifier',
+    };
+    if (expired.contains(error.code) || expired.contains(error.statusCode)) {
+      return LinkProblem.expired;
+    }
+    // The sign-in was started on another phone, or finished already.
+    if (error.message.startsWith('Code verifier could not be found')) {
+      return LinkProblem.expired;
+    }
+    return switch (error.code) {
+      'access_denied' => LinkProblem.cancelled,
+      'server_error' || 'invalid_request' => LinkProblem.failed,
+      _ => null,
+    };
+  }
+
+  @override
   Future<void> signUp(String email, String password) => _guard(() async {
-    // emailRedirectTo: while the e-mail holds a link instead of a code (the
-    // default Supabase template), opening it on the phone confirms the
-    // account in the app (supabase_flutter reads the link and signs in).
-    final res = await _auth.signUp(
-      email: email,
-      password: password,
-      emailRedirectTo: redirectUrl,
-    );
+    final res = await _auth.signUp(email: email, password: password);
     // An already-confirmed e-mail comes back without identities (Supabase
     // hides whether the account exists from the API).
     if (res.user != null && (res.user!.identities ?? const []).isEmpty) {
@@ -71,11 +105,7 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> sendCode(String email, CodePurpose purpose) => _guard(() async {
     if (purpose == CodePurpose.signUp) {
-      await _auth.resend(
-        type: sb.OtpType.signup,
-        email: email,
-        emailRedirectTo: redirectUrl,
-      );
+      await _auth.resend(type: sb.OtpType.signup, email: email);
     } else {
       await _auth.resetPasswordForEmail(email, redirectTo: redirectUrl);
     }
@@ -141,6 +171,7 @@ class SupabaseAuthRepository implements AuthRepository {
         'invalid_credentials' => const InvalidCredentialsException(),
         'email_not_confirmed' => const EmailNotConfirmedException(),
         'user_already_exists' || 'email_exists' => const EmailTakenException(),
+        'email_address_invalid' => const InvalidEmailException(),
         'weak_password' => const WeakPasswordException(),
         'over_email_send_rate_limit' ||
         'over_request_rate_limit' => const TooManyRequestsException(),

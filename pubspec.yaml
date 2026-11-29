@@ -38,10 +38,12 @@ dependencies:
   flutter_riverpod: ^3.5.0
   flutter_svg: ^2.5.1
   go_router: ^18.1.4
+  http: ^1.6.0
   intl: ^0.20.2
   lucide_icons_flutter: ^4.0.5
   shared_preferences: ^2.5.6
   supabase_flutter: ^2.18.3
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +68,8 @@ flutter:
 
   assets:
     - assets/brand/social/
+    - assets/data/communes.json
+    - assets/data/LICENSE-communes.txt
 
   fonts:
     - family: Manrope

@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/round_icon_button.dart';
-import '../../../core/widgets/status_banner.dart';
+import '../../../core/widgets/page_notice.dart';
 import '../../mascot/jobby.dart';
 
 /// Page frame shared by the sign-in screens, in the A4 style: optional back
@@ -33,7 +33,6 @@ class AuthLayout extends StatelessWidget {
 
   // Measured on the A4 mockup (pt).
   static const _backPadding = EdgeInsetsDirectional.fromSTEB(16, 16, 0, 0);
-  static const _bannerPadding = EdgeInsetsDirectional.fromSTEB(16, 16, 16, 0);
   static const _jobby = 74.0;
   static const _jobbyIndent = 4.0;
   static const _backToJobby = 4.0;
@@ -45,7 +44,6 @@ class AuthLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final type = context.type;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,25 +98,7 @@ class AuthLayout extends StatelessWidget {
         child: Stack(
           children: [
             SingleChildScrollView(child: content),
-            PositionedDirectional(
-              top: 0,
-              start: 0,
-              end: 0,
-              child: Padding(
-                padding: _bannerPadding,
-                child: AnimatedSwitcher(
-                  duration: reduceMotion
-                      ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  child: offline
-                      ? StatusBanner(
-                          icon: LucideIcons.wifiOff,
-                          message: l.commonNoConnection,
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ),
-            ),
+            PageNoticeSlot(notice: offline ? PageNotice.offline(l) : null),
           ],
         ),
       ),

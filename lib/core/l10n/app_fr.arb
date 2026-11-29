@@ -108,9 +108,18 @@
   "@codeTitle": {
     "description": "A5 title."
   },
-  "codeFieldLabel": "Code à 6 chiffres",
+  "codeTitleSignUp": "Vérifie ton e-mail",
+  "@codeTitleSignUp": {
+    "description": "Title of the code screen after sign-up."
+  },
+  "codeFieldLabel": "Code à {count} chiffres",
   "@codeFieldLabel": {
-    "description": "Screen-reader label of the A5 code boxes."
+    "description": "Screen-reader label of the code boxes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "codeResendIn": "Renvoyer le code dans {time}",
   "@codeResendIn": {
@@ -326,5 +335,1880 @@
   "codeLinkHint": "Tu as reçu un lien plutôt qu’un code ? Ouvre-le sur ce téléphone.",
   "@codeLinkHint": {
     "description": "Code screen hint: the e-mail may contain a link instead of a code."
+  },
+  "commonAmount": "{amount} DA",
+  "@commonAmount": {
+    "description": "An amount of money in dinars; amount is already grouped (1 500).",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtPerUnit": "{unit, select, hour{/ h} day{/ jour} service{/ service} other{/ mois}}",
+  "@fmtPerUnit": {
+    "description": "Pay unit after an amount (1 500 DA / service). service = one shift.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDayShort": "{day, select, mon{lun.} tue{mar.} wed{mer.} thu{jeu.} fri{ven.} sat{sam.} other{dim.}}",
+  "@fmtDayShort": {
+    "description": "Weekday inside a schedule text (Sam. & dim. · 8h–14h). Lower case; the first word is capitalised in code.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDayChip": "{day, select, mon{Lun} tue{Mar} wed{Mer} thu{Jeu} fri{Ven} sat{Sam} other{Dim}}",
+  "@fmtDayChip": {
+    "description": "Weekday on a day chip (C3) and in the availability grid. Short.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtMonth": "{month, select, m1{janv.} m2{févr.} m3{mars} m4{avr.} m5{mai} m6{juin} m7{juil.} m8{août} m9{sept.} m10{oct.} m11{nov.} other{déc.}}",
+  "@fmtMonth": {
+    "description": "Month in a date (12 nov.). Arabic uses the Algerian month names.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtTwo": "{first} & {second}",
+  "@fmtTwo": {
+    "description": "Two items joined (Sam. & dim.).",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtList": "{items} & {last}",
+  "@fmtList": {
+    "description": "Three or more items: the first ones (joined with fmtListSeparator) and the last one.",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtListSeparator": ", ",
+  "@fmtListSeparator": {
+    "description": "Separator between list items (Lun., mer. & ven.)."
+  },
+  "fmtDayRange": "{first}–{last}",
+  "@fmtDayRange": {
+    "description": "Three or more consecutive weekdays (Dim.–jeu.).",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtEveryDay": "Tous les jours",
+  "@fmtEveryDay": {
+    "description": "Schedule that happens on all seven days."
+  },
+  "fmtHour": "{hour}h",
+  "@fmtHour": {
+    "description": "A time on the hour (8h).",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtHourMinute": "{hour}h{minute}",
+  "@fmtHourMinute": {
+    "description": "A time with minutes (8h30); minute has two digits.",
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "minute": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtTimeRange": "{start}–{end}",
+  "@fmtTimeRange": {
+    "description": "Start and end time (8h–14h). The end may be the next morning.",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDate": "{day} {month}",
+  "@fmtDate": {
+    "description": "Day of month and month (12 nov.).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtWeekdayDate": "{weekday} {date}",
+  "@fmtWeekdayDate": {
+    "description": "Weekday then date for a single-date post (Sam. 12 déc.).",
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDateRangeSameMonth": "{from}–{to} {month}",
+  "@fmtDateRangeSameMonth": {
+    "description": "Dates in one month (12–14 nov.).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDateRange": "{from} – {to}",
+  "@fmtDateRange": {
+    "description": "Dates across two months (28 nov. – 2 déc.).",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtKm": "{km} km",
+  "@fmtKm": {
+    "description": "A distance in whole kilometres.",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtUnderOneKm": "< 1 km",
+  "@fmtUnderOneKm": {
+    "description": "A distance under one kilometre."
+  },
+  "fmtAgoNow": "à l’instant",
+  "@fmtAgoNow": {
+    "description": "Time ago: less than a minute."
+  },
+  "fmtAgoMinutes": "il y a {n} min",
+  "@fmtAgoMinutes": {
+    "description": "Time ago in minutes.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fmtAgoHours": "il y a {n} h",
+  "@fmtAgoHours": {
+    "description": "Time ago in hours.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "fmtYesterday": "hier",
+  "@fmtYesterday": {
+    "description": "Time ago: the day before today."
+  },
+  "fmtAgoDays": "il y a {n} j",
+  "@fmtAgoDays": {
+    "description": "Time ago in days (2 to 29).",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "commonStepOf": "Étape {step} sur {total}",
+  "@commonStepOf": {
+    "description": "Setup step indicator (B1–B3).",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "commonSearchHint": "Rechercher…",
+  "@commonSearchHint": {
+    "description": "Placeholder of a search box in a picker."
+  },
+  "commonAddCustom": "Ajouter « {text} »",
+  "@commonAddCustom": {
+    "description": "Picker row that adds what the user typed when the list lacks it.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "commonNoResult": "Aucun résultat",
+  "@commonNoResult": {
+    "description": "A search found nothing."
+  },
+  "commonChoose": "Choisir",
+  "@commonChoose": {
+    "description": "Placeholder of an empty pick-from-a-list field."
+  },
+  "commonCharCount": "{count} / {max} caractères",
+  "@commonCharCount": {
+    "description": "Counter under a text area.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "commonCountOf": "{count} / {max}",
+  "@commonCountOf": {
+    "description": "Small counter pill (5 / 10 skills).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "commonContinue": "Continuer",
+  "@commonContinue": {
+    "description": "Main button that goes to the next step."
+  },
+  "commonSave": "Enregistrer",
+  "@commonSave": {
+    "description": "Main button that saves changes."
+  },
+  "commonLater": "Plus tard",
+  "@commonLater": {
+    "description": "Top-bar action that skips the profile setup (B1)."
+  },
+  "commonRemove": "Retirer {item}",
+  "@commonRemove": {
+    "description": "Screen-reader label of a removable chip.",
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "commonPhoneLabel": "Téléphone",
+  "@commonPhoneLabel": {
+    "description": "Label of the phone field (B1, C1)."
+  },
+  "commonPhoneInvalid": "Numéro invalide : 9 chiffres commençant par 5, 6 ou 7.",
+  "@commonPhoneInvalid": {
+    "description": "Phone field error."
+  },
+  "commonContactNotAllowed": "Pas de numéro, d’e-mail ni de lien ici : les contacts sont partagés après acceptation.",
+  "@commonContactNotAllowed": {
+    "description": "Error when free text contains a phone number, e-mail, link or @handle."
+  },
+  "commonPickRequired": "Choisis une option.",
+  "@commonPickRequired": {
+    "description": "Error under an empty pick-from-a-list field."
+  },
+  "commonSlot": "{slot, select, morning{Matin} afternoon{Après-midi} evening{Soir} other{Nuit}}",
+  "@commonSlot": {
+    "description": "A part of the day: morning 8h–12h, afternoon 12h–17h, evening 17h–22h, night 22h–6h.",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "b1Title": "Ton profil",
+  "@b1Title": {
+    "description": "B1 title."
+  },
+  "b1Name": "Nom complet",
+  "@b1Name": {
+    "description": "B1 name field."
+  },
+  "b1NameError": "Écris ton prénom et ton nom.",
+  "@b1NameError": {
+    "description": "B1 error when the name is empty or too short."
+  },
+  "b1PhoneHelper": "Visible seulement par les employeurs qui t’acceptent.",
+  "@b1PhoneHelper": {
+    "description": "B1 hint under the phone field."
+  },
+  "b1University": "Université",
+  "@b1University": {
+    "description": "B1 university field."
+  },
+  "b1UniversityPick": "Ton université",
+  "@b1UniversityPick": {
+    "description": "B1 university picker title."
+  },
+  "b1UniversityHint": "Rechercher une université…",
+  "@b1UniversityHint": {
+    "description": "B1 university picker search box."
+  },
+  "b1Field": "Filière",
+  "@b1Field": {
+    "description": "B1 field-of-study field."
+  },
+  "b1FieldPick": "Ta filière",
+  "@b1FieldPick": {
+    "description": "B1 field-of-study picker title."
+  },
+  "b1FieldHint": "Rechercher une filière…",
+  "@b1FieldHint": {
+    "description": "B1 field-of-study picker search box."
+  },
+  "b1Year": "Année",
+  "@b1Year": {
+    "description": "B1 study-year field."
+  },
+  "b1YearPick": "Ton année d’études",
+  "@b1YearPick": {
+    "description": "B1 study-year picker title."
+  },
+  "b1City": "Ville",
+  "@b1City": {
+    "description": "B1 commune field (one searchable list of communes)."
+  },
+  "b1CityPick": "Ta commune",
+  "@b1CityPick": {
+    "description": "Commune picker title."
+  },
+  "b1CityHint": "Rechercher une commune…",
+  "@b1CityHint": {
+    "description": "Commune picker search box."
+  },
+  "b1CityEmpty": "Tape le nom de ta commune ou de ta wilaya.",
+  "@b1CityEmpty": {
+    "description": "Commune picker before anything is typed."
+  },
+  "b1Languages": "Langues",
+  "@b1Languages": {
+    "description": "B1 spoken languages chips."
+  },
+  "b1Bio": "Bio courte",
+  "@b1Bio": {
+    "description": "B1 short bio (160 characters)."
+  },
+  "b1BioHint": "Ex. M1 informatique, dispo surtout le week-end.",
+  "@b1BioHint": {
+    "description": "B1 bio placeholder. Neutral French wording."
+  },
+  "b2Title": "Tes compétences",
+  "@b2Title": {
+    "description": "B2 title."
+  },
+  "b2Lead": "Choisis jusqu’à 10 compétences.",
+  "@b2Lead": {
+    "description": "B2 lead next to the counter."
+  },
+  "b2Search": "Rechercher une compétence",
+  "@b2Search": {
+    "description": "B2 search field label."
+  },
+  "b2SearchHint": "Ex. caisse, Excel, animation…",
+  "@b2SearchHint": {
+    "description": "B2 search field placeholder."
+  },
+  "b2AddOwn": "Ajouter ma propre compétence",
+  "@b2AddOwn": {
+    "description": "B2 dashed button that adds a custom skill."
+  },
+  "b2AddOwnTitle": "Ta compétence",
+  "@b2AddOwnTitle": {
+    "description": "B2 custom-skill sheet title and field label."
+  },
+  "b2AddOwnHint": "Ex. Photoshop, couture…",
+  "@b2AddOwnHint": {
+    "description": "B2 custom-skill placeholder."
+  },
+  "b2AddOwnButton": "Ajouter",
+  "@b2AddOwnButton": {
+    "description": "B2 custom-skill sheet button."
+  },
+  "b2Max": "Tu as déjà 10 compétences. Retires-en une pour en choisir une autre.",
+  "@b2Max": {
+    "description": "B2 notice when an 11th skill is picked."
+  },
+  "b2TooShort": "Écris au moins 2 caractères.",
+  "@b2TooShort": {
+    "description": "B2 custom skill too short."
+  },
+  "b2NoMatch": "Aucune compétence ne correspond. Ajoute la tienne ci-dessous.",
+  "@b2NoMatch": {
+    "description": "B2 when the search finds nothing."
+  },
+  "b3Title": "Tes préférences",
+  "@b3Title": {
+    "description": "B3 title."
+  },
+  "b3Lead": "Dis-nous comment tu veux travailler. On met en avant les offres qui te correspondent.",
+  "@b3Lead": {
+    "description": "B3 lead."
+  },
+  "b3WorkType": "Type de travail",
+  "@b3WorkType": {
+    "description": "B3 section label (shown upper case)."
+  },
+  "b3PartTime": "Temps partiel",
+  "@b3PartTime": {
+    "description": "B3 work type."
+  },
+  "b3PartTimeText": "Quelques heures par semaine, compatible avec les cours",
+  "@b3PartTimeText": {
+    "description": "B3 work type description."
+  },
+  "b3FullTime": "Temps plein",
+  "@b3FullTime": {
+    "description": "B3 work type."
+  },
+  "b3FullTimeText": "Pendant les vacances ou après les études",
+  "@b3FullTimeText": {
+    "description": "B3 work type description."
+  },
+  "b3Contract": "Avec contrat",
+  "@b3Contract": {
+    "description": "B3 work type."
+  },
+  "b3ContractText": "CDD ou contrat de mission déclaré",
+  "@b3ContractText": {
+    "description": "B3 work type description."
+  },
+  "b3Moments": "Moments préférés",
+  "@b3Moments": {
+    "description": "B3 section label (shown upper case). The 4 moments fill all 7 days of the availability grid."
+  },
+  "b3AdjustDays": "Ajuster jour par jour",
+  "@b3AdjustDays": {
+    "description": "B3 link to the availability grid."
+  },
+  "b3CustomDays": "horaires ajustés jour par jour",
+  "@b3CustomDays": {
+    "description": "B3 summary when the grid was edited day by day."
+  },
+  "b3Summary": "Ton choix :",
+  "@b3Summary": {
+    "description": "B3 summary box, bold start."
+  },
+  "b3MomentsRequired": "Choisis au moins un moment pour voir des offres « Pour toi ».",
+  "@b3MomentsRequired": {
+    "description": "B3 when no moment is selected."
+  },
+  "b3Finish": "Terminer et voir les offres",
+  "@b3Finish": {
+    "description": "B3 main button (first setup)."
+  },
+  "availTitle": "Mes disponibilités",
+  "@availTitle": {
+    "description": "Weekly availability grid screen title (7 days × 4 moments)."
+  },
+  "availLead": "Touche une case pour dire quand tu es libre. Les offres « Pour toi » en dépendent.",
+  "@availLead": {
+    "description": "Availability grid lead."
+  },
+  "availCell": "{day}, {slot}",
+  "@availCell": {
+    "description": "Screen-reader label of one grid cell.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "availEmpty": "Choisis au moins une case.",
+  "@availEmpty": {
+    "description": "Availability grid saved empty."
+  },
+  "availSaved": "Disponibilités enregistrées.",
+  "@availSaved": {
+    "description": "Availability grid saved."
+  },
+  "commonRetry": "Réessayer",
+  "@commonRetry": {
+    "description": "Button that repeats a failed load."
+  },
+  "c1Title": "Ton entreprise",
+  "@c1Title": {
+    "description": "C1 title: the employer's business profile."
+  },
+  "c1Name": "Nom de l’établissement",
+  "@c1Name": {
+    "description": "C1 field label: business name."
+  },
+  "c1NameError": "Écris le nom de ton établissement (2 caractères au moins).",
+  "@c1NameError": {
+    "description": "C1 error: business name missing or too short."
+  },
+  "c1Activity": "Type d’activité",
+  "@c1Activity": {
+    "description": "C1 field label: kind of business."
+  },
+  "c1ActivityPick": "Choisis ton activité",
+  "@c1ActivityPick": {
+    "description": "C1 activity picker title."
+  },
+  "c1Wilaya": "Wilaya",
+  "@c1Wilaya": {
+    "description": "C1 field label: wilaya (province)."
+  },
+  "c1WilayaPick": "Choisis ta wilaya",
+  "@c1WilayaPick": {
+    "description": "C1 wilaya picker title."
+  },
+  "c1WilayaHint": "Nom ou numéro de la wilaya",
+  "@c1WilayaHint": {
+    "description": "C1 wilaya picker search hint."
+  },
+  "c1Commune": "Commune",
+  "@c1Commune": {
+    "description": "C1 field label: commune (municipality)."
+  },
+  "c1CommunePick": "Choisis ta commune",
+  "@c1CommunePick": {
+    "description": "C1 commune picker title."
+  },
+  "c1CommuneHint": "Rechercher une commune",
+  "@c1CommuneHint": {
+    "description": "C1 commune picker search hint."
+  },
+  "c1CommuneFirst": "Choisis d’abord la wilaya.",
+  "@c1CommuneFirst": {
+    "description": "C1 error: commune tapped before choosing a wilaya."
+  },
+  "c1Address": "Adresse",
+  "@c1Address": {
+    "description": "C1 field label: exact address of the business."
+  },
+  "c1AddressHint": "Ex. 12 rue de la République",
+  "@c1AddressHint": {
+    "description": "C1 address placeholder."
+  },
+  "c1AddressError": "Écris l’adresse où les étudiants viendront travailler.",
+  "@c1AddressError": {
+    "description": "C1 error: address missing or too short."
+  },
+  "c1Phone": "Téléphone de contact",
+  "@c1Phone": {
+    "description": "C1 field label: contact phone."
+  },
+  "c1PhoneHelper": "Partagé seulement avec les candidats acceptés.",
+  "@c1PhoneHelper": {
+    "description": "C1 helper under the phone: who sees it."
+  },
+  "c1Description": "Courte description",
+  "@c1Description": {
+    "description": "C1 field label: short description of the business."
+  },
+  "c1DescriptionHint": "Ce que fait ton établissement, quand tu recrutes…",
+  "@c1DescriptionHint": {
+    "description": "C1 description placeholder."
+  },
+  "geoWilayaCode": "{code} · {name}",
+  "@geoWilayaCode": {
+    "description": "A wilaya with its number, e.g. « 05 · Batna ».",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navPosts": "Annonces",
+  "@navPosts": {
+    "description": "Employer bottom nav: my posts (C4)."
+  },
+  "navCandidates": "Candidats",
+  "@navCandidates": {
+    "description": "Employer bottom nav: applicants (C6)."
+  },
+  "navAlerts": "Alertes",
+  "@navAlerts": {
+    "description": "Employer bottom nav: alerts (coming soon)."
+  },
+  "navCompany": "Entreprise",
+  "@navCompany": {
+    "description": "Employer bottom nav: business & settings."
+  },
+  "navHome": "Accueil",
+  "@navHome": {
+    "description": "Student bottom nav: feed (B4)."
+  },
+  "navApplications": "Candidatures",
+  "@navApplications": {
+    "description": "Student bottom nav: my applications (B10)."
+  },
+  "navCv": "Mon CV",
+  "@navCv": {
+    "description": "Student bottom nav: CV (coming soon)."
+  },
+  "navProfile": "Profil",
+  "@navProfile": {
+    "description": "Student bottom nav: profile & settings."
+  },
+  "soonTitle": "Bientôt disponible",
+  "@soonTitle": {
+    "description": "Title of a tab that is not built yet."
+  },
+  "soonAlerts": "Les alertes arrivent bientôt. En attendant, les nouvelles candidatures s’affichent dans « Mes annonces ».",
+  "@soonAlerts": {
+    "description": "Employer Alertes tab placeholder."
+  },
+  "soonCv": "Ton CV automatique arrive bientôt. Ton profil est déjà joint à chaque candidature.",
+  "@soonCv": {
+    "description": "Student Mon CV tab placeholder."
+  },
+  "commonCancel": "Annuler",
+  "@commonCancel": {
+    "description": "Cancel button."
+  },
+  "postKind": "{kind, select, job{Job} mission{Mission} event{Événement} other{Job}}",
+  "@postKind": {
+    "description": "Kind of post. Glossary: Job → وظيفة, Mission → مهمة, Événement → فعالية.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "postCategory": "{category, select, service{Service · restauration} events{Événements} tutoring{Tutorat · cours} sales{Vente · commerce} other{Autre}}",
+  "@postCategory": {
+    "description": "Post category, long form (C3).",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "postCategoryShort": "{category, select, service{Service} events{Événements} tutoring{Tutorat} sales{Vente} other{Autre}}",
+  "@postCategoryShort": {
+    "description": "Post category, short form (feed chips).",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "postStatus": "{status, select, open{Ouverte} filled{Pourvue} closed{Fermée} other{Ouverte}}",
+  "@postStatus": {
+    "description": "Post status pill.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "postPayUnit": "{unit, select, hour{Heure} day{Jour} service{Service} month{Mois} other{Service}}",
+  "@postPayUnit": {
+    "description": "Pay unit in the C3 « Par » picker.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "postUnpaid": "Non rémunéré",
+  "@postUnpaid": {
+    "description": "Unpaid (volunteering) post. Glossary: Non rémunéré → غير مدفوع."
+  },
+  "postUnpaidTag": "Non rémunéré · Bénévolat",
+  "@postUnpaidTag": {
+    "description": "Tag on unpaid event cards. Glossary: Bénévolat → تطوع."
+  },
+  "postSee": "Voir",
+  "@postSee": {
+    "description": "Button on a feed card that opens the post."
+  },
+  "postVerified": "Vérifié",
+  "@postVerified": {
+    "description": "Accessibility label of the verified badge next to an employer name."
+  },
+  "postMatch": "{match}%",
+  "@postMatch": {
+    "description": "Match pill (« 87% »).",
+    "placeholders": {
+      "match": {
+        "type": "int"
+      }
+    }
+  },
+  "postMatchLabel": "Correspondance {value} %",
+  "@postMatchLabel": {
+    "description": "Accessibility label of the match pill.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "c4Title": "Mes annonces",
+  "@c4Title": {
+    "description": "C4 title."
+  },
+  "c4FilterAll": "Toutes ({count})",
+  "@c4FilterAll": {
+    "description": "C4 filter chip: all posts, with their number.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c4FilterOpen": "Ouvertes",
+  "@c4FilterOpen": {
+    "description": "C4 filter chip: open posts."
+  },
+  "c4FilterFilled": "Pourvues",
+  "@c4FilterFilled": {
+    "description": "C4 filter chip: filled posts."
+  },
+  "c4FilterClosed": "Fermées",
+  "@c4FilterClosed": {
+    "description": "C4 filter chip: closed posts."
+  },
+  "c4Candidates": "{count, plural, =0{Aucun candidat} =1{1 candidat} other{{count} candidats}}",
+  "@c4Candidates": {
+    "description": "C4 card: number of applicants.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c4New": "{count, plural, =1{1 nouvelle} other{{count} nouvelles}}",
+  "@c4New": {
+    "description": "C4 card: applications not seen yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c4Filled": "{accepted}/{places} pourvues",
+  "@c4Filled": {
+    "description": "C4 card: accepted students out of places.",
+    "placeholders": {
+      "accepted": {
+        "type": "int"
+      },
+      "places": {
+        "type": "int"
+      }
+    }
+  },
+  "c4Publish": "Publier",
+  "@c4Publish": {
+    "description": "Button that starts a new post (C4) or publishes it (Aperçu)."
+  },
+  "c4EmptyTitle": "Pas encore d’annonce",
+  "@c4EmptyTitle": {
+    "description": "C4 empty state title."
+  },
+  "c4EmptyText": "Publie ta première annonce : les étudiants disponibles autour de toi la verront tout de suite.",
+  "@c4EmptyText": {
+    "description": "C4 empty state text."
+  },
+  "c4EmptyAction": "Publier une annonce",
+  "@c4EmptyAction": {
+    "description": "C4 empty state button."
+  },
+  "c4NoneInFilter": "Aucune annonce ici pour l’instant.",
+  "@c4NoneInFilter": {
+    "description": "C4 when the chosen filter has no post."
+  },
+  "c4Limit": "Tu as déjà 3 annonces ouvertes. Clôtures-en une pour en publier une autre.",
+  "@c4Limit": {
+    "description": "Free employer limit reached (3 open posts)."
+  },
+  "c3Title": "Nouvelle annonce",
+  "@c3Title": {
+    "description": "C3 title."
+  },
+  "c3Type": "Type",
+  "@c3Type": {
+    "description": "C3 label: Job / Mission / Événement."
+  },
+  "c3TitleLabel": "Titre",
+  "@c3TitleLabel": {
+    "description": "C3 label: post title (Arabic avoids « العنوان », used for addresses)."
+  },
+  "c3TitleHint": "Ex. Serveur·se en café",
+  "@c3TitleHint": {
+    "description": "C3 title placeholder."
+  },
+  "c3TitleError": "Écris un titre (3 caractères au moins).",
+  "@c3TitleError": {
+    "description": "C3 error: title missing or too short."
+  },
+  "c3Category": "Catégorie",
+  "@c3Category": {
+    "description": "C3 label: category."
+  },
+  "c3CategoryPick": "Choisis une catégorie",
+  "@c3CategoryPick": {
+    "description": "C3 category picker title."
+  },
+  "c3Pay": "Rémunération",
+  "@c3Pay": {
+    "description": "C3 label: paid or unpaid."
+  },
+  "c3Paid": "Payé",
+  "@c3Paid": {
+    "description": "C3 segment: paid post."
+  },
+  "c3UnpaidEventsOnly": "« Non rémunéré » est réservé aux événements (bénévolat).",
+  "@c3UnpaidEventsOnly": {
+    "description": "C3 note: unpaid only for events."
+  },
+  "c3UnpaidNeedsVerified": "Le bénévolat est réservé aux organisateurs vérifiés. La vérification arrive bientôt dans l’app.",
+  "@c3UnpaidNeedsVerified": {
+    "description": "C3 note: unpaid events need a verified employer."
+  },
+  "c3Amount": "Montant",
+  "@c3Amount": {
+    "description": "C3 label: pay amount."
+  },
+  "c3AmountError": "Indique le montant.",
+  "@c3AmountError": {
+    "description": "C3 error: pay amount missing."
+  },
+  "c3Per": "Par",
+  "@c3Per": {
+    "description": "C3 label: pay unit."
+  },
+  "c3PerPick": "Payé par…",
+  "@c3PerPick": {
+    "description": "C3 pay unit picker title."
+  },
+  "c3When": "Quand ?",
+  "@c3When": {
+    "description": "C3 label: date(s) and hours."
+  },
+  "c3Once": "Date unique",
+  "@c3Once": {
+    "description": "C3 segment: one date (or a short range)."
+  },
+  "c3Recurring": "Récurrent",
+  "@c3Recurring": {
+    "description": "C3 segment: every week on chosen days."
+  },
+  "c3DaysError": "Choisis au moins un jour.",
+  "@c3DaysError": {
+    "description": "C3 error: recurring with no day."
+  },
+  "c3Date": "Date",
+  "@c3Date": {
+    "description": "C3 label: date of a one-time post."
+  },
+  "c3DateUntil": "Jusqu’au (facultatif)",
+  "@c3DateUntil": {
+    "description": "C3 label: optional last day."
+  },
+  "c3DateError": "Choisis une date à venir.",
+  "@c3DateError": {
+    "description": "C3 error: date missing or past."
+  },
+  "c3DateUntilError": "Choisis une fin après le début, 60 jours au plus.",
+  "@c3DateUntilError": {
+    "description": "C3 error: end date before start or too far."
+  },
+  "c3Start": "Début",
+  "@c3Start": {
+    "description": "C3 label: start time."
+  },
+  "c3End": "Fin",
+  "@c3End": {
+    "description": "C3 label: end time."
+  },
+  "c3TimesError": "La fin doit être différente du début.",
+  "@c3TimesError": {
+    "description": "C3 error: start and end times equal."
+  },
+  "c3Address": "Adresse",
+  "@c3Address": {
+    "description": "C3 label: where the work happens."
+  },
+  "c3AddressHelper": "Pré-remplie depuis ton profil.",
+  "@c3AddressHelper": {
+    "description": "C3 helper under the prefilled address."
+  },
+  "c3CommuneEmpty": "Tape le nom de la commune.",
+  "@c3CommuneEmpty": {
+    "description": "C3 commune picker hint before typing."
+  },
+  "c3Places": "Nombre de personnes",
+  "@c3Places": {
+    "description": "C3 label: how many students are needed."
+  },
+  "c3PlacesHint": "Places à pourvoir",
+  "@c3PlacesHint": {
+    "description": "C3 line under the places label."
+  },
+  "c3Less": "Moins",
+  "@c3Less": {
+    "description": "Accessibility label of the − button."
+  },
+  "c3More": "Plus",
+  "@c3More": {
+    "description": "Accessibility label of the + button."
+  },
+  "c3Skills": "Compétences demandées",
+  "@c3Skills": {
+    "description": "C3 label: required skills."
+  },
+  "c3AddSkill": "Ajouter",
+  "@c3AddSkill": {
+    "description": "C3 chip that opens the skills list."
+  },
+  "c3SkillsPick": "Ajouter une compétence",
+  "@c3SkillsPick": {
+    "description": "C3 skills picker title."
+  },
+  "c3Languages": "Langues",
+  "@c3Languages": {
+    "description": "C3 label: languages needed."
+  },
+  "c3Description": "Description",
+  "@c3Description": {
+    "description": "C3 label: description."
+  },
+  "c3DescriptionHint": "Les tâches, l’ambiance, ce qui est offert (repas, transport…)",
+  "@c3DescriptionHint": {
+    "description": "C3 description placeholder."
+  },
+  "c3DescriptionError": "Décris l’annonce (10 caractères au moins).",
+  "@c3DescriptionError": {
+    "description": "C3 error: description too short."
+  },
+  "c3Preview": "Aperçu",
+  "@c3Preview": {
+    "description": "C3 button and preview screen title."
+  },
+  "previewInfo": "Voici comment les étudiants verront ton annonce.",
+  "@previewInfo": {
+    "description": "Aperçu info box."
+  },
+  "previewInFeed": "Dans le fil",
+  "@previewInFeed": {
+    "description": "Aperçu section: the feed card."
+  },
+  "previewSummary": "Récapitulatif",
+  "@previewSummary": {
+    "description": "Aperçu section: summary rows."
+  },
+  "previewWhen": "Quand",
+  "@previewWhen": {
+    "description": "Aperçu row label: when."
+  },
+  "previewWhere": "Lieu",
+  "@previewWhere": {
+    "description": "Aperçu row label: place."
+  },
+  "previewPlaces": "Places",
+  "@previewPlaces": {
+    "description": "Aperçu row label: places."
+  },
+  "previewSkills": "Compétences",
+  "@previewSkills": {
+    "description": "Aperçu row label: skills."
+  },
+  "previewEdit": "Modifier",
+  "@previewEdit": {
+    "description": "Aperçu: back to the form."
+  },
+  "previewAvailableCount": "{count, plural, =1{1 étudiant} other{{count} étudiants}}",
+  "@previewAvailableCount": {
+    "description": "Aperçu: number of available students (bold part).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewAvailableRest": "{count, plural, =1{à moins de 10 km est disponible sur ces créneaux.} other{à moins de 10 km sont disponibles sur ces créneaux.}}",
+  "@previewAvailableRest": {
+    "description": "Aperçu: rest of the sentence after the count.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previewAvailableNone": "Pas encore d’étudiant disponible à moins de 10 km sur ces créneaux. Ton annonce reste visible dans le fil.",
+  "@previewAvailableNone": {
+    "description": "Aperçu: no available student nearby."
+  },
+  "previewNeedsCompany": "Complète d’abord le profil de ton entreprise.",
+  "@previewNeedsCompany": {
+    "description": "Publishing without a business profile."
+  },
+  "publishedTitle": "C’est fait !",
+  "@publishedTitle": {
+    "description": "Success screen title after publishing."
+  },
+  "publishedText": "Ton annonce est en ligne. Les candidatures arrivent dans tes annonces.",
+  "@publishedText": {
+    "description": "Success screen text."
+  },
+  "publishedView": "Voir mon annonce",
+  "@publishedView": {
+    "description": "Success screen: open the post (C5)."
+  },
+  "publishedHome": "Retour à l’accueil",
+  "@publishedHome": {
+    "description": "Success screen: back to C4."
+  },
+  "c5Title": "Annonce",
+  "@c5Title": {
+    "description": "C5 title."
+  },
+  "c5StatApplications": "{count, plural, =1{candidature} other{candidatures}}",
+  "@c5StatApplications": {
+    "description": "C5 stat label under the number of applications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c5StatNew": "{count, plural, =1{nouvelle} other{nouvelles}}",
+  "@c5StatNew": {
+    "description": "C5 stat label under the number of new applications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c5StatFilled": "pourvues",
+  "@c5StatFilled": {
+    "description": "C5 stat label under « accepted/places »."
+  },
+  "c5SeeCandidates": "Voir les candidats",
+  "@c5SeeCandidates": {
+    "description": "C5 row: open the applicants of this post."
+  },
+  "c5CandidatesCount": "{count, plural, =0{Aucune candidature pour l’instant} =1{1 candidature} other{{count} candidatures}}",
+  "@c5CandidatesCount": {
+    "description": "C5 row subtitle: number of applications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c5CandidatesNew": "{count, plural, =1{, dont 1 nouvelle} other{, dont {count} nouvelles}}",
+  "@c5CandidatesNew": {
+    "description": "C5 row subtitle, appended when some are new.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c5Summary": "Résumé",
+  "@c5Summary": {
+    "description": "C5 section: description and tags."
+  },
+  "c5Close": "Clôturer",
+  "@c5Close": {
+    "description": "C5 button: close the post."
+  },
+  "c5CloseTitle": "Clôturer cette annonce ?",
+  "@c5CloseTitle": {
+    "description": "C5 confirm sheet title."
+  },
+  "c5CloseText": "Elle disparaît du fil et plus personne ne peut postuler. Les candidats déjà acceptés gardent ton contact.",
+  "@c5CloseText": {
+    "description": "C5 confirm sheet text."
+  },
+  "c5CloseConfirm": "Clôturer l’annonce",
+  "@c5CloseConfirm": {
+    "description": "C5 confirm sheet button."
+  },
+  "c5Closed": "Annonce clôturée.",
+  "@c5Closed": {
+    "description": "C5 notice after closing."
+  },
+  "c5NotFound": "Cette annonce n’existe plus.",
+  "@c5NotFound": {
+    "description": "C5 when the post can't be found."
+  },
+  "errorTitle": "Oups, ça n’a pas marché",
+  "@errorTitle": {
+    "description": "Load error state title (F · Erreur avec réessai)."
+  },
+  "errorText": "On n’a pas pu charger cette page. Ce n’est pas de ta faute, réessaie dans un instant.",
+  "@errorText": {
+    "description": "Load error state text."
+  },
+  "offlineTitle": "Pas de connexion",
+  "@offlineTitle": {
+    "description": "Offline state title (F · Pas de connexion)."
+  },
+  "offlineText": "Vérifie ton Wi-Fi ou tes données mobiles, puis réessaie.",
+  "@offlineText": {
+    "description": "Offline state text."
+  },
+  "commonCurrency": "DA",
+  "@commonCurrency": {
+    "description": "Currency after an amount box (Algerian dinar)."
+  },
+  "c3Commune": "Commune",
+  "@c3Commune": {
+    "description": "C3 label: commune of the workplace (prefilled from the business profile)."
+  },
+  "c3CommunePick": "Commune du lieu de travail",
+  "@c3CommunePick": {
+    "description": "C3 commune picker title."
+  },
+  "c3TimePick": "Choisir l’heure",
+  "@c3TimePick": {
+    "description": "C3 time picker hint when empty."
+  },
+  "fmtDayLong": "{day, select, mon{lundi} tue{mardi} wed{mercredi} thu{jeudi} fri{vendredi} sat{samedi} other{dimanche}}",
+  "@fmtDayLong": {
+    "description": "Weekday name inside a sentence (lower case in French).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtSlotInline": "{slot, select, morning{matin} afternoon{après-midi} evening{soir} other{nuit}}",
+  "@fmtSlotInline": {
+    "description": "Moment of the day after a weekday (« samedi matin »).",
+    "placeholders": {
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtDaySlot": "{day} {slot}",
+  "@fmtDaySlot": {
+    "description": "A weekday (or days) and a moment: « samedi matin ».",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "slot": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtListAnd": "{first} et {last}",
+  "@fmtListAnd": {
+    "description": "Joins the last item of a list.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "fmtFreeSlots": "{slots} {count, plural, =1{est libre} other{sont libres}} dans ton calendrier.",
+  "@fmtFreeSlots": {
+    "description": "B7: which of the student's free moments the post uses.",
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "b4Hello": "Bonjour,",
+  "@b4Hello": {
+    "description": "B4 greeting above the first name."
+  },
+  "b4SearchHint": "Rechercher un job, une ville…",
+  "@b4SearchHint": {
+    "description": "B4 search box hint."
+  },
+  "b4SearchClear": "Effacer la recherche",
+  "@b4SearchClear": {
+    "description": "B4: tooltip of the button that empties the search box."
+  },
+  "b4Kind": "{kind, select, job{Jobs} mission{Missions} other{Événements}}",
+  "@b4Kind": {
+    "description": "B4 segmented control: kind of posts (plural).",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "b4ForYou": "Pour toi",
+  "@b4ForYou": {
+    "description": "B4 tab: posts that fit the student's free time, best match first."
+  },
+  "b4All": "Tout",
+  "@b4All": {
+    "description": "B4 tab: every open post, newest first."
+  },
+  "b4Category": "{category, select, all{Tout} service{Service} events{Événements} tutoring{Tutorat} sales{Vente} other{Autre}}",
+  "@b4Category": {
+    "description": "B4 category tiles (short).",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "b4HintForYou": "Selon tes préférences et tes compétences",
+  "@b4HintForYou": {
+    "description": "B4 line under the categories on « Pour toi »."
+  },
+  "b4HintAll": "Toutes les offres, les plus récentes d’abord",
+  "@b4HintAll": {
+    "description": "B4 line under the categories on « Tout »."
+  },
+  "b4See": "Voir",
+  "@b4See": {
+    "description": "B4 card button that opens the post."
+  },
+  "b4Offline": "Hors ligne : voici les dernières offres chargées.",
+  "@b4Offline": {
+    "description": "B4 banner when the feed comes from the cache."
+  },
+  "b4EmptyTitle": "Rien pour l’instant",
+  "@b4EmptyTitle": {
+    "description": "F « Fil vide » title."
+  },
+  "b4EmptyText": "Aucune offre ne tombe dans tes créneaux cette semaine. Élargis tes disponibilités.",
+  "@b4EmptyText": {
+    "description": "F « Fil vide » on « Pour toi »."
+  },
+  "b4EmptyEdit": "Modifier mes disponibilités",
+  "@b4EmptyEdit": {
+    "description": "F « Fil vide » main button (opens the weekly grid)."
+  },
+  "b4EmptySeeAll": "Voir toutes les offres",
+  "@b4EmptySeeAll": {
+    "description": "F « Fil vide » link to the « Tout » tab."
+  },
+  "b4EmptyAllText": "Aucune offre ouverte pour le moment. Reviens un peu plus tard.",
+  "@b4EmptyAllText": {
+    "description": "F « Fil vide » on « Tout »."
+  },
+  "b4NoResultTitle": "Aucun résultat",
+  "@b4NoResultTitle": {
+    "description": "F « Aucun résultat » title."
+  },
+  "b4NoResultSearch": "Pas d’offre pour « {query} ». Essaie un autre mot ou retire un filtre.",
+  "@b4NoResultSearch": {
+    "description": "F « Aucun résultat » after a search.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "b4NoResultCategory": "Pas d’offre dans cette catégorie pour l’instant.",
+  "@b4NoResultCategory": {
+    "description": "F « Aucun résultat » for a category without posts."
+  },
+  "b4Reset": "Réinitialiser les filtres",
+  "@b4Reset": {
+    "description": "F « Aucun résultat » button: clears search and category."
+  },
+  "postPlaceKm": "{place} · {distance}",
+  "@postPlaceKm": {
+    "description": "Place of a post and its distance.",
+    "placeholders": {
+      "place": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "postApplied": "Candidature envoyée",
+  "@postApplied": {
+    "description": "Tag and disabled button once the student has applied."
+  },
+  "b7Dates": "{recurring, select, true{Dates} other{Date}}",
+  "@b7Dates": {
+    "description": "B7 tile label: when the post happens.",
+    "placeholders": {
+      "recurring": {
+        "type": "String"
+      }
+    }
+  },
+  "b7Hours": "Horaires",
+  "@b7Hours": {
+    "description": "B7 tile label."
+  },
+  "b7Places": "Places restantes",
+  "@b7Places": {
+    "description": "B7 tile label."
+  },
+  "b7PlacesValue": "{left} sur {total}",
+  "@b7PlacesValue": {
+    "description": "B7: places left out of the total.",
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "b7Distance": "Distance",
+  "@b7Distance": {
+    "description": "B7 tile label."
+  },
+  "b8Place": "Lieu",
+  "@b8Place": {
+    "description": "B8 tile label: where the event happens."
+  },
+  "b7FitTitle": "Ça colle à tes dispos",
+  "@b7FitTitle": {
+    "description": "B7 green box title."
+  },
+  "b7NoFitTitle": "En dehors de tes dispos",
+  "@b7NoFitTitle": {
+    "description": "B7 box when the hours are outside the student's free time."
+  },
+  "b7NoFitText": "Ces horaires ne tombent pas dans tes créneaux libres. Tu peux quand même postuler.",
+  "@b7NoFitText": {
+    "description": "B7 box text when nothing overlaps."
+  },
+  "b7Address": "Adresse",
+  "@b7Address": {
+    "description": "B7 section label."
+  },
+  "b7Description": "Description",
+  "@b7Description": {
+    "description": "B7 section label."
+  },
+  "b7Requirements": "Prérequis",
+  "@b7Requirements": {
+    "description": "B7 section label: skills and languages asked."
+  },
+  "b7OwnedSkill": "{skill} (tu l’as)",
+  "@b7OwnedSkill": {
+    "description": "B7: screen-reader label of a required skill the student has.",
+    "placeholders": {
+      "skill": {
+        "type": "String"
+      }
+    }
+  },
+  "b7Apply": "Postuler",
+  "@b7Apply": {
+    "description": "B7 main button."
+  },
+  "b8Join": "Participer",
+  "@b8Join": {
+    "description": "B8 main button (unpaid event)."
+  },
+  "b7Closed": "Annonce fermée",
+  "@b7Closed": {
+    "description": "B7 disabled button: the post no longer takes applications."
+  },
+  "b7Full": "Complet",
+  "@b7Full": {
+    "description": "B7 disabled button: every place is taken."
+  },
+  "b7NotFound": "Cette offre n’est plus disponible.",
+  "@b7NotFound": {
+    "description": "B7 when the post was removed or closed."
+  },
+  "b7Unverified": "Non vérifié",
+  "@b7Unverified": {
+    "description": "B7 employer card when the business is not verified."
+  },
+  "b8GainsTitle": "Ce que tu y gagnes",
+  "@b8GainsTitle": {
+    "description": "B8 card title (unpaid volunteering)."
+  },
+  "b8Gain1Title": "Attestation de participation",
+  "@b8Gain1Title": {
+    "description": "B8 gain 1 title."
+  },
+  "b8Gain1Text": "Demande-la à l’organisateur à la fin de l’événement.",
+  "@b8Gain1Text": {
+    "description": "B8 gain 1 text."
+  },
+  "b8Gain2Title": "Expérience terrain",
+  "@b8Gain2Title": {
+    "description": "B8 gain 2 title."
+  },
+  "b8Gain2Text": "Une vraie expérience à mettre en avant sur ton CV.",
+  "@b8Gain2Text": {
+    "description": "B8 gain 2 text."
+  },
+  "b8Gain3Title": "Réseau",
+  "@b8Gain3Title": {
+    "description": "B8 gain 3 title."
+  },
+  "b8Gain3Text": "Rencontre d’autres bénévoles et des partenaires locaux.",
+  "@b8Gain3Text": {
+    "description": "B8 gain 3 text."
+  },
+  "commonLoading": "Chargement…",
+  "@commonLoading": {
+    "description": "Screen-reader text while a list loads."
+  },
+  "appStatus": "{status, select, sent{Envoyée} viewed{Vue} accepted{Acceptée} declined{Refusée} other{Envoyée}}",
+  "@appStatus": {
+    "description": "Status pill of an application (B10, C6, C7). Glossary: Candidature → طلب.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "appSeeContact": "Voir le contact",
+  "@appSeeContact": {
+    "description": "Button on an accepted application (B10, C7) that opens D3."
+  },
+  "appSkillsCount": "{count, plural, =0{Aucune compétence} =1{1 compétence} other{{count} compétences}}",
+  "@appSkillsCount": {
+    "description": "How many skills a profile lists (B9 « Ton profil »).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "b9Title": "Confirmer ta candidature",
+  "@b9Title": {
+    "description": "B9 top bar title."
+  },
+  "b9WhatIsSent": "Ce qui sera envoyé",
+  "@b9WhatIsSent": {
+    "description": "B9 section label above the profile card."
+  },
+  "b9Profile": "Ton profil",
+  "@b9Profile": {
+    "description": "B9: the profile row of « Ce qui sera envoyé »."
+  },
+  "b9Slots": "Dispos correspondantes",
+  "@b9Slots": {
+    "description": "B9: the student's free slots that the post uses."
+  },
+  "b9NoSlots": "Aucune de tes dispos ne correspond à ces horaires.",
+  "@b9NoSlots": {
+    "description": "B9 when the post is outside the student's free slots."
+  },
+  "b9Message": "Petit mot (optionnel)",
+  "@b9Message": {
+    "description": "B9 label of the message box."
+  },
+  "b9MessageHint": "Ex. J’ai déjà travaillé en salle l’été dernier.",
+  "@b9MessageHint": {
+    "description": "B9 hint inside the message box."
+  },
+  "b9MessageContact": "Retire le numéro ou le lien : les contacts sont partagés après acceptation.",
+  "@b9MessageContact": {
+    "description": "B9 error: the message holds a phone number or a link."
+  },
+  "b9Send": "Confirmer et envoyer",
+  "@b9Send": {
+    "description": "B9 bottom button."
+  },
+  "b9NotOpen": "Cette offre n’accepte plus de candidatures.",
+  "@b9NotOpen": {
+    "description": "B9 error: the post was closed meanwhile."
+  },
+  "b9Full": "Toutes les places sont déjà prises.",
+  "@b9Full": {
+    "description": "B9 error: no place left."
+  },
+  "b9Already": "Tu as déjà postulé à cette offre.",
+  "@b9Already": {
+    "description": "B9 error: applied twice."
+  },
+  "b9Incomplete": "Termine ton profil (avec ton numéro) avant de postuler.",
+  "@b9Incomplete": {
+    "description": "B9 error: the profile is not finished."
+  },
+  "b9DoneTitle": "Candidature envoyée !",
+  "@b9DoneTitle": {
+    "description": "B9 « Candidature envoyée » title."
+  },
+  "b9DoneText": "{employer} a reçu ton profil. Suis sa réponse dans « Mes candidatures ».",
+  "@b9DoneText": {
+    "description": "B9 « Candidature envoyée » text; {employer} is the business name.",
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "b9DoneSeeAll": "Voir mes candidatures",
+  "@b9DoneSeeAll": {
+    "description": "B9 « Candidature envoyée » main button → B10."
+  },
+  "b9DoneKeepLooking": "Continuer à chercher",
+  "@b9DoneKeepLooking": {
+    "description": "B9 « Candidature envoyée » link → B4."
+  },
+  "b10Title": "Mes candidatures",
+  "@b10Title": {
+    "description": "B10 title."
+  },
+  "b10Active": "Actives ({count})",
+  "@b10Active": {
+    "description": "B10 tab: applications still in play.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "b10Past": "Passées ({count})",
+  "@b10Past": {
+    "description": "B10 tab: finished applications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "b10EmptyTitle": "Pas encore de candidature",
+  "@b10EmptyTitle": {
+    "description": "B10 empty « Actives » title."
+  },
+  "b10EmptyText": "Postule à une offre : elle apparaîtra ici avec la réponse de l’employeur.",
+  "@b10EmptyText": {
+    "description": "B10 empty « Actives » text."
+  },
+  "b10EmptyAction": "Voir les offres",
+  "@b10EmptyAction": {
+    "description": "B10 empty « Actives » button → B4."
+  },
+  "b10EmptyPast": "Tes candidatures terminées apparaîtront ici.",
+  "@b10EmptyPast": {
+    "description": "B10 empty « Passées » text."
+  },
+  "b10Offline": "Hors ligne : voici tes candidatures déjà chargées.",
+  "@b10Offline": {
+    "description": "B10 banner when showing the saved list offline."
+  },
+  "c6Title": "Candidats",
+  "@c6Title": {
+    "description": "C6 title."
+  },
+  "c6Count": "{count, plural, =0{Aucune candidature} =1{1 candidature} other{{count} candidatures}}",
+  "@c6Count": {
+    "description": "C6 subtitle: number of applications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c6SortMatch": "Meilleure correspondance",
+  "@c6SortMatch": {
+    "description": "C6 sort: best match first."
+  },
+  "c6SortRecent": "Plus récents",
+  "@c6SortRecent": {
+    "description": "C6 sort: newest first."
+  },
+  "c6New": "Nouveau",
+  "@c6New": {
+    "description": "C6 pill on an application the employer hasn't opened."
+  },
+  "c6SeeProfile": "Voir le profil complet",
+  "@c6SeeProfile": {
+    "description": "C6 card button → C7."
+  },
+  "c6EmptyTitle": "Pas encore de candidat",
+  "@c6EmptyTitle": {
+    "description": "C6 empty title."
+  },
+  "c6EmptyText": "Les étudiants qui postulent à tes annonces apparaîtront ici.",
+  "@c6EmptyText": {
+    "description": "C6 empty text."
+  },
+  "c7Title": "Candidat",
+  "@c7Title": {
+    "description": "C7 top bar title."
+  },
+  "c7For": "Pour « {post} »",
+  "@c7For": {
+    "description": "C7: which post the application is for.",
+    "placeholders": {
+      "post": {
+        "type": "String"
+      }
+    }
+  },
+  "c7Skills": "Compétences",
+  "@c7Skills": {
+    "description": "C7 section label."
+  },
+  "c7About": "À propos",
+  "@c7About": {
+    "description": "C7 section label above the student's bio."
+  },
+  "c7Accept": "Accepter",
+  "@c7Accept": {
+    "description": "C7 button."
+  },
+  "c7Decline": "Refuser",
+  "@c7Decline": {
+    "description": "C7 button."
+  },
+  "c7AcceptTitle": "Accepter {name} ?",
+  "@c7AcceptTitle": {
+    "description": "C7 confirmation sheet title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "c7AcceptText": "Vos numéros seront partagés pour vous mettre d’accord sur les détails.",
+  "@c7AcceptText": {
+    "description": "C7 confirmation sheet text (acceptance reveals both phones)."
+  },
+  "c7DeclineTitle": "Refuser cette candidature ?",
+  "@c7DeclineTitle": {
+    "description": "C7 confirmation sheet title."
+  },
+  "c7DeclineText": "Elle passera en « Refusée ». Ce choix est définitif.",
+  "@c7DeclineText": {
+    "description": "C7 confirmation sheet text."
+  },
+  "c7Full": "Toutes les places de cette annonce sont prises.",
+  "@c7Full": {
+    "description": "C7 error: accepting when the post is full."
+  },
+  "c7NotOpen": "Cette annonce est pourvue ou fermée : tu ne peux plus accepter.",
+  "@c7NotOpen": {
+    "description": "C7 error: accepting on a filled or closed post."
+  },
+  "c7NotFound": "Cette candidature n’existe plus.",
+  "@c7NotFound": {
+    "description": "C7 when the application can't be found."
+  },
+  "c7Declined": "Candidature refusée.",
+  "@c7Declined": {
+    "description": "C7 notice after refusing."
+  },
+  "d3Title": "Candidature acceptée !",
+  "@d3Title": {
+    "description": "D3 title (both sides)."
+  },
+  "d3TextStudent": "Contacte l’employeur pour confirmer les détails.",
+  "@d3TextStudent": {
+    "description": "D3 text for the student."
+  },
+  "d3TextEmployer": "Contacte {name} pour convenir des détails.",
+  "@d3TextEmployer": {
+    "description": "D3 text for the employer; {name} is the student.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "d3Phone": "Téléphone",
+  "@d3Phone": {
+    "description": "D3 label above the phone number."
+  },
+  "d3WhatsApp": "WhatsApp",
+  "@d3WhatsApp": {
+    "description": "D3 button that opens WhatsApp."
+  },
+  "d3Call": "Appeler",
+  "@d3Call": {
+    "description": "D3 button that starts a call."
+  },
+  "d3Safety": "Ne paie jamais pour obtenir un job.",
+  "@d3Safety": {
+    "description": "D3 safety note for students."
+  },
+  "d3Hidden": "Le numéro n’est visible qu’après acceptation.",
+  "@d3Hidden": {
+    "description": "D3 when the application isn't accepted (no contact)."
+  },
+  "d3OpenFailed": "Impossible d’ouvrir l’application.",
+  "@d3OpenFailed": {
+    "description": "D3 notice when WhatsApp or the dialer can't be opened."
+  },
+  "appStudies": "{year} {field}",
+  "@appStudies": {
+    "description": "Studies in one line: « M1 Informatique » (B9, C6, C7). {year} is short (L3, M1).",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      },
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "appYearShort": "{year, select, l1{L1} l2{L2} l3{L3} m1{M1} m2{M2} phd{Doctorat} other{}}",
+  "@appYearShort": {
+    "description": "Short study year before the field (« M1 Informatique »). Arabic keeps the full words.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "c7Quote": "« {message} »",
+  "@c7Quote": {
+    "description": "C7: the student's message in quotes (no-break spaces in French).",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "c7AcceptConfirm": "Oui, accepter",
+  "@c7AcceptConfirm": {
+    "description": "C7 confirmation sheet: accept button."
+  },
+  "c7DeclineConfirm": "Oui, refuser",
+  "@c7DeclineConfirm": {
+    "description": "C7 confirmation sheet: decline button."
+  },
+  "c6PostCount": "{post} · {count}",
+  "@c6PostCount": {
+    "description": "C6 subtitle for one post: « Serveur·se en café · 12 candidatures ».",
+    "placeholders": {
+      "post": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "c6ForPost": "{post} · {ago}",
+  "@c6ForPost": {
+    "description": "C6 card (all posts): which post, and when.",
+    "placeholders": {
+      "post": {
+        "type": "String"
+      },
+      "ago": {
+        "type": "String"
+      }
+    }
+  },
+  "d2Title": "Réglages",
+  "@d2Title": {
+    "description": "D2 title (Profil / Entreprise tab)."
+  },
+  "d2Edit": "Modifier",
+  "@d2Edit": {
+    "description": "D2 profile card button: edit the profile."
+  },
+  "d2Preferences": "Préférences",
+  "@d2Preferences": {
+    "description": "D2 section label above Langue / Modifier le profil / Mes disponibilités (shown in capitals)."
+  },
+  "d2Language": "Langue",
+  "@d2Language": {
+    "description": "D2 row opening the language choice (A3); its value is the current language's name."
+  },
+  "d2EditProfile": "Modifier le profil",
+  "@d2EditProfile": {
+    "description": "D2 row: edit the profile (student B1–B3, employer C1)."
+  },
+  "d2Delete": "Supprimer mon compte",
+  "@d2Delete": {
+    "description": "D2 danger row: delete the account and all its data (Law 18-07)."
+  },
+  "d2DeleteTitle": "Supprimer ton compte ?",
+  "@d2DeleteTitle": {
+    "description": "D2 delete confirmation sheet title."
+  },
+  "d2DeleteTextStudent": "Ton profil et tes candidatures seront effacés définitivement. C’est irréversible.",
+  "@d2DeleteTextStudent": {
+    "description": "D2 delete confirmation text, student account."
+  },
+  "d2DeleteTextEmployer": "Ton entreprise, tes annonces et leurs candidatures seront effacées définitivement. C’est irréversible.",
+  "@d2DeleteTextEmployer": {
+    "description": "D2 delete confirmation text, employer account."
+  },
+  "d2DeleteConfirm": "Oui, supprimer",
+  "@d2DeleteConfirm": {
+    "description": "D2 delete confirmation button."
+  },
+  "d2ProfileIncomplete": "Profil à compléter",
+  "@d2ProfileIncomplete": {
+    "description": "D2 profile card, second line when the profile isn't set up yet (the e-mail stands in for the name)."
+  },
+  "d2ProfileUnavailable": "Profil indisponible pour le moment",
+  "@d2ProfileUnavailable": {
+    "description": "D2 profile card, second line when the profile can't be loaded (offline)."
+  },
+  "d2Version": "DebrJournya · version {version}",
+  "@d2Version": {
+    "description": "D2 footer with the app version (brand name stays Latin).",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "linkExpired": "Ce lien a expiré ou a déjà servi. Demandes-en un nouveau ou connecte-toi.",
+  "@linkExpired": {
+    "description": "Banner: an e-mailed sign-in link that is too old or already used opened the app."
+  },
+  "linkCancelled": "Connexion annulée.",
+  "@linkCancelled": {
+    "description": "Banner: the user refused or left the Google sign-in page."
   }
 }
