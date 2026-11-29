@@ -47,6 +47,18 @@ database (rolled back); the student side was walked through on an Android 10 emu
 the feed and applications against the real server. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
+**Live problems (auth logs, 2026-11-29 02:25 UTC)** — recheck the logs before relying on this; delete a line
+once its fix is seen in them. Nobody has signed in to the live project yet (2 accounts, 0 sessions).
+1. **Sign-up by e-mail: not proven.** At 01:44 Gmail refused the SMTP login (`535 5.7.8`), so every `/signup`
+   answered 500. No e-mail has been attempted since, so whether it is fixed is unknown. Fix = dashboard only
+   (`Docs/setup/auth_providers.md` §1). Proof needed: a new address, then `/signup` 200, an e-mail sent,
+   `/verify` 200 and a first sign-in.
+2. **A `/signup` 200 alone proves nothing:** an address that already has an account also gets 200, with no
+   e-mail (`user_repeated_signup` in the logs). The app then shows « Un compte existe déjà… ». Test with a new one.
+3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
+   the right deep link, but the app never exchanged it (no `/token` request): no session. Cause unknown, and
+   so is the device used: reproduce on an Android phone first (the Linux window can't receive the link).
+
 ## 1. What the app is
 
 DebrJournya (*« Le job qui s'adapte à ton emploi du temps »*) is an **Android-first Flutter app** that
