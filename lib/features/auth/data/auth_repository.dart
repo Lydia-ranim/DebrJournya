@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/errors.dart';
+import '../../../core/backend/fake_store.dart';
 import '../domain/credentials.dart';
 import '../../../core/supabase/supabase_config.dart';
 import 'supabase_auth_repository.dart';
@@ -109,6 +110,7 @@ abstract interface class AuthRepository {
 /// Every code is [validCode]. [offline] simulates no network, [expired]
 /// makes every code expired. [confirmEmail] mirrors the dashboard switch:
 /// off (the default, as on the live project), sign-up signs in at once.
+/// With a [store], accounts and the session survive the app closing.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     this.offline = false,
@@ -118,10 +120,13 @@ class FakeAuthRepository implements AuthRepository {
     this.delay = const Duration(milliseconds: 600),
     Map<String, String>? accounts,
     AuthUser? signedIn,
+    this._store,
   }) : validCode = validCode ?? code,
        _user = signedIn,
        _passwords = {...?accounts},
-       _confirmed = {...?accounts?.keys};
+       _confirmed = {...?accounts?.keys} {
+    _restore();
+  }
 
   /// The code that works unless a test sets another: 1234…
   static final code = '1234567890'.substring(0, Credentials.codeLength);
@@ -135,6 +140,30 @@ class FakeAuthRepository implements AuthRepository {
   AuthUser? _user;
   final Map<String, String> _passwords;
   final Set<String> _confirmed;
+  final FakeStore? _store;
+
+  void _restore() {
+    final saved = _store?.load();
+    if (saved == null) return;
+    try {
+      _passwords.addAll(Map<String, String>.from(saved['passwords'] as Map));
+      _confirmed.addAll(List<String>.from(saved['confirmed'] as List));
+      if (saved['user'] case {
+        'id': final String id,
+        'email': final String? e,
+      }) {
+        _user ??= AuthUser(id: id, email: e);
+      }
+    } on Object {
+      // Unreadable: start without the saved accounts.
+    }
+  }
+
+  void _save() => _store?.save({
+    'passwords': _passwords,
+    'confirmed': _confirmed.toList(),
+    'user': _user == null ? null : {'id': _user!.id, 'email': _user!.email},
+  });
   final _changes = StreamController<AuthUser?>.broadcast();
   final _recoveries = StreamController<void>.broadcast();
 
@@ -164,6 +193,7 @@ class FakeAuthRepository implements AuthRepository {
   /// The session ran out without a sign-out (for tests).
   void expireSession() {
     _user = null;
+    _save();
     _changes.add(null);
   }
 
@@ -175,6 +205,7 @@ class FakeAuthRepository implements AuthRepository {
   AuthUser _signInAs(String email, {bool recovery = false}) {
     final user = AuthUser(id: 'fake-$email', email: email);
     _user = user;
+    _save();
     recovery ? _recoveries.add(null) : _changes.add(user);
     return user;
   }
@@ -185,6 +216,7 @@ class FakeAuthRepository implements AuthRepository {
     if (_confirmed.contains(email)) throw const EmailTakenException();
     if (password.length < 8) throw const WeakPasswordException();
     _passwords[email] = password;
+    _save();
     if (!confirmEmail) {
       _confirmed.add(email);
       return _signInAs(email);
@@ -228,6 +260,7 @@ class FakeAuthRepository implements AuthRepository {
     if (password.length < 8) throw const WeakPasswordException();
     final email = _user?.email;
     if (email != null) _passwords[email] = password;
+    _save();
   }
 
   @override
@@ -241,6 +274,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async {
     _user = null;
+    _save();
     _changes.add(null);
     if (offline) throw const NoConnectionException();
   }
@@ -249,5 +283,5 @@ class FakeAuthRepository implements AuthRepository {
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => SupabaseConfig.isConfigured
       ? SupabaseAuthRepository.fromInstance()
-      : FakeAuthRepository(),
+      : FakeAuthRepository(store: fakeStoreOf(ref, 'auth')),
 );

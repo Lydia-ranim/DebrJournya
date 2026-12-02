@@ -12,6 +12,7 @@ import '../text/contact_guard.dart';
 import '../text/fold.dart';
 import 'clock.dart';
 import 'errors.dart';
+import 'fake_store.dart';
 
 part 'fake_seed.dart';
 
@@ -57,6 +58,46 @@ class FakeBackend {
   /// Number of calls that reached the backend (for tests).
   int calls = 0;
 
+  FakeStore? _store;
+
+  /// Keeps the profiles (and phones) in [store] from now on, after loading
+  /// the ones saved there. Posts and applications stay in memory: the
+  /// preview starts from the sample ones at each launch.
+  void remember(FakeStore store) {
+    _store = store;
+    final saved = store.load();
+    if (saved == null) return;
+    try {
+      final phones = Map<String, String>.from(saved['phones'] as Map);
+      final students = Map<String, dynamic>.from(saved['students'] as Map);
+      final employers = Map<String, dynamic>.from(saved['employers'] as Map);
+      _phones.addAll(phones);
+      students.forEach((uid, row) {
+        _students[uid] = StudentProfile.fromRow(
+          Map<String, dynamic>.from(row as Map),
+          phone: '',
+        );
+      });
+      employers.forEach((uid, row) {
+        _employers[uid] = EmployerProfile.fromRow(
+          Map<String, dynamic>.from(row as Map),
+          phone: '',
+        );
+      });
+    } on Object {
+      // Unreadable: the sample data only.
+    }
+  }
+
+  void _saved() => _store?.save({
+    'phones': _phones,
+    'students': {for (final e in _students.entries) e.key: e.value.toRow()},
+    'employers': {
+      for (final e in _employers.entries)
+        e.key: {...e.value.toRow(), 'verified': e.value.verified},
+    },
+  });
+
   static final _phoneFormat = RegExp(r'^\+213[567]\d{8}$');
 
   Future<void> _step() async {
@@ -88,6 +129,7 @@ class FakeBackend {
     }
     _setPhone(uid, p.phone);
     _students[uid] = p;
+    _saved();
   }
 
   Future<EmployerProfile?> employer(String uid) async {
@@ -105,6 +147,7 @@ class FakeBackend {
     }
     _setPhone(uid, p.phone);
     _employers[uid] = p.copyWith(verified: _employers[uid]?.verified ?? false);
+    _saved();
   }
 
   void _setPhone(String uid, String phone) {
@@ -118,6 +161,7 @@ class FakeBackend {
   void verify(String uid) {
     final e = _employers[uid];
     if (e != null) _employers[uid] = e.copyWith(verified: true);
+    _saved();
   }
 
   // ------------------------------------------------------------------- posts
@@ -474,6 +518,7 @@ class FakeBackend {
     _students.remove(uid);
     _employers.remove(uid);
     _phones.remove(uid);
+    _saved();
   }
 }
 
@@ -511,9 +556,12 @@ class _AppRow {
 
 /// The backend every fake repository shares. Tests override it with their
 /// own instance (`fakeBackendProvider.overrideWithValue(…)`).
-final fakeBackendProvider = Provider<FakeBackend>(
-  (ref) => FakeBackend.seeded(
+final fakeBackendProvider = Provider<FakeBackend>((ref) {
+  final backend = FakeBackend.seeded(
     geo: ref.watch(geoProvider),
     clock: ref.watch(clockProvider),
-  ),
-);
+  );
+  final store = fakeStoreOf(ref, 'backend');
+  if (store != null) backend.remember(store);
+  return backend;
+});

@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/bottom_nav.dart';
+import 'brand_frame.dart';
 
 /// Student tabs: Accueil · Candidatures · Mon CV · Profil.
 class StudentShell extends StatelessWidget {
@@ -21,7 +22,7 @@ class StudentShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      body: child,
+      body: BrandFrame(child: child),
       bottomNavigationBar: AppNavBar(
         index: index,
         onTap: onTab,

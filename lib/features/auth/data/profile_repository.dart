@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../../../core/backend/fake_store.dart';
 import '../../../core/supabase/supabase_config.dart';
 import 'auth_repository.dart';
 
@@ -41,14 +42,28 @@ class SupabaseProfileRepository implements ProfileRepository {
 /// Roles kept per account, like the `profiles` table: a new account on the
 /// same phone has no role until it answers A6. [role] is the role every
 /// account starts with (tests); [userId] says who is signed in (one
-/// account when null).
+/// account when null). With a [store], roles survive the app closing.
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({UserRole? role, String? Function()? userId})
-    : _initial = role,
-      _userId = userId ?? (() => null);
+  FakeProfileRepository({
+    UserRole? role,
+    String? Function()? userId,
+    FakeStore? store,
+  }) : _initial = role,
+       _userId = userId ?? (() => null),
+       _store = store {
+    try {
+      final saved = store?.load() ?? const {};
+      saved.forEach(
+        (id, r) => _roles[id] = UserRole.values.byName(r as String),
+      );
+    } on Object {
+      // Unreadable: no saved roles.
+    }
+  }
 
   final UserRole? _initial;
   final String? Function() _userId;
+  final FakeStore? _store;
   final _roles = <String, UserRole>{};
 
   String get _me => _userId() ?? '';
@@ -61,7 +76,9 @@ class FakeProfileRepository implements ProfileRepository {
 
   @override
   Future<void> setRole(UserRole r) async {
-    if (role == null) _roles[_me] = r;
+    if (role != null) return;
+    _roles[_me] = r;
+    _store?.save({for (final e in _roles.entries) e.key: e.value.name});
   }
 }
 
@@ -70,5 +87,6 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
       ? SupabaseProfileRepository(sb.Supabase.instance.client)
       : FakeProfileRepository(
           userId: () => ref.read(authRepositoryProvider).currentUser?.id,
+          store: fakeStoreOf(ref, 'roles'),
         ),
 );
