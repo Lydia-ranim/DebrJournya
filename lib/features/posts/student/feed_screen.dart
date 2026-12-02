@@ -31,9 +31,13 @@ class FeedScreen extends ConsumerStatefulWidget {
     super.key,
     required this.onOpenPost,
     required this.onEditAvailability,
+    this.onOpenProfile,
   });
 
   final ValueChanged<Post> onOpenPost;
+
+  /// The avatar in the greeting opens the « Profil » tab.
+  final VoidCallback? onOpenProfile;
 
   /// « Modifier mes disponibilités » from an empty « Pour toi ».
   final VoidCallback onEditAvailability;
@@ -107,12 +111,23 @@ class _FeedScreenState extends ConsumerState<FeedScreen> {
       const SizedBox(height: _top),
       Row(
         children: [
-          InitialsTile(
-            name: name,
-            color: c.blueTile,
-            size: _avatar,
-            circle: true,
-            style: type.optionTitle,
+          Semantics(
+            button: true,
+            label: l.navProfile,
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: widget.onOpenProfile,
+                customBorder: const CircleBorder(),
+                child: InitialsTile(
+                  name: name,
+                  color: c.blueTile,
+                  size: _avatar,
+                  circle: true,
+                  style: type.optionTitle,
+                ),
+              ),
+            ),
           ),
           const SizedBox(width: _avatarGap),
           Expanded(

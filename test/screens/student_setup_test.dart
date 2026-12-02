@@ -135,6 +135,25 @@ void main() {
       expect(draft.languages, {'en'});
     });
 
+    testWidgets('a picker opens its keyboard only once the sheet is up', (
+      tester,
+    ) async {
+      await tester.pumpWidget(harness(b1(), overrides: draftOf(null)));
+      await tester.tap(selectBoxOf('Filière'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      EditableText search() =>
+          tester.widget<EditableText>(find.byType(EditableText).last);
+      expect(search().focusNode.hasFocus, isFalse);
+
+      await tester.pumpAndSettle();
+      expect(search().focusNode.hasFocus, isTrue);
+      await tester.enterText(find.byType(TextField).last, 'infor');
+      await tester.pump();
+      expect(find.text('Informatique'), findsOneWidget);
+      expect(find.text('Droit'), findsNothing);
+    });
+
     testWidgets('a university that is not listed can be typed', (tester) async {
       await tester.pumpWidget(harness(b1(), overrides: draftOf(null)));
       await tester.tap(selectBoxOf('Université'));

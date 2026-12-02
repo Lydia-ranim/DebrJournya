@@ -37,8 +37,29 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('creating an account sends a code', (tester) async {
+  testWidgets('creating an account signs in at once, without a code', (
+    tester,
+  ) async {
     final repo = FakeAuthRepository(delay: Duration.zero);
+    String? sent;
+    await tester.pumpWidget(
+      harness(
+        SignUpScreen(onCodeSent: (e) => sent = e),
+        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      ),
+    );
+    await fill(tester, 'amina@exemple.com', 'motdepasse');
+    await tester.tap(find.byType(AppButton));
+    await _wait(tester, 300);
+    expect(repo.currentUser?.email, 'amina@exemple.com');
+    expect(sent, isNull);
+    expect(repo.codesSent, isEmpty);
+  });
+
+  testWidgets('when the server asks to confirm the address, a code is sent', (
+    tester,
+  ) async {
+    final repo = FakeAuthRepository(delay: Duration.zero, confirmEmail: true);
     String? sent;
     await tester.pumpWidget(
       harness(
@@ -129,5 +150,5 @@ class _Failing extends FakeAuthRepository {
   final Object error;
 
   @override
-  Future<void> signUp(String email, String password) async => throw error;
+  Future<AuthUser?> signUp(String email, String password) async => throw error;
 }

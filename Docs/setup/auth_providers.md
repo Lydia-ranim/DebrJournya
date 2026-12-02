@@ -17,8 +17,9 @@ repo or a chat.
 
 ## 1. E-mail + password with a code (Supabase only)
 
-1. **Authentication → Sign In / Providers → Email**: Enable Email provider ✅, Confirm email ✅,
-   Email OTP length = `Credentials.codeLength` in the app (**8** today; change both together). Save.
+1. **Authentication → Sign In / Providers → Email**: Enable Email provider ✅, **Confirm email ❌ (off)** —
+   since 2026-12-02 a new account is signed in straight away, without a code. (Switched back on, the app shows
+   the code screen again; then set Email OTP length = `Credentials.codeLength` in the app, **8**.) Save.
 2. **Authentication → Emails → Templates → "Confirm signup"**: replace the body with a code
    (the app asks for the code, it doesn't open links):
    ```html
@@ -33,7 +34,7 @@ repo or a chat.
 4. **Authentication → URL Configuration → Redirect URLs**: add
    `com.debrjournya.debrjournya://login-callback`.
 
-**Sign-up** asks for the code only. **Reset password** still sends a link until its template shows
+Step 2 only matters if « Confirm email » is switched back on. **Sign-up** asks for no code while it is off. **Reset password** still sends a link until its template shows
 `{{ .Token }}`: opened on the phone, it returns to the app → « Nouveau mot de passe ».
 
 **SMTP (Gmail):** host `smtp.gmail.com`, port 465, username = the full Gmail address, password = a Google

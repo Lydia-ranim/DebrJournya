@@ -11,6 +11,7 @@ import 'package:debrjournya/core/matching/schedule.dart';
 import 'package:debrjournya/core/router/app_router.dart';
 import 'package:debrjournya/core/storage/preferences.dart';
 import 'package:debrjournya/core/widgets/app_button.dart';
+import 'package:debrjournya/core/widgets/initials_tile.dart';
 import 'package:debrjournya/core/widgets/password_field.dart';
 import 'package:debrjournya/core/widgets/underline_tabs.dart';
 import 'package:debrjournya/features/applications/contact_screen.dart';
@@ -100,8 +101,7 @@ Future<void> _back(WidgetTester tester) async {
   await _settle(tester);
 }
 
-/// Roles of the sample accounts (the fake profile repository holds one
-/// role for everybody).
+/// Roles of the sample accounts (seeded in the backend, not chosen on A6).
 class _SeedRoles implements ProfileRepository {
   _SeedRoles(this._auth);
 
@@ -172,11 +172,8 @@ void main() {
       await tester.ensureVisible(find.byType(AppButton));
       await tester.tap(find.byType(AppButton));
       await _settle(tester);
-      expect(find.byType(CodeScreen), findsOneWidget);
-
-      // The e-mailed code (fake: FakeAuthRepository.code) confirms the account → A6.
-      await tester.enterText(find.byType(TextField), FakeAuthRepository.code);
-      await _settle(tester);
+      // No code to type: the new account goes straight to A6.
+      expect(find.byType(CodeScreen), findsNothing);
       expect(find.byType(RoleScreen), findsOneWidget);
 
       await tester.tap(find.text('أبحث عن عمل'));
@@ -209,6 +206,50 @@ void main() {
       expect(find.byType(StudentProfileScreen), findsOneWidget);
     },
   );
+
+  testWidgets('an employer signs out, a new account signs up on the same '
+      'phone: it gets A6 (not the employer\'s C1)', (tester) async {
+    await resetPrefs({
+      PrefKeys.languageCode: 'fr',
+      PrefKeys.onboardingSeen: true,
+    });
+    final auth = FakeAuthRepository(delay: Duration.zero);
+    await tester.pumpWidget(
+      _app(
+        auth: auth,
+        profiles: FakeProfileRepository(userId: () => auth.currentUser?.id),
+      ),
+    );
+    await _passSplash(tester);
+
+    Future<void> signUp(String email) async {
+      await tester.ensureVisible(find.textContaining('Pas encore de compte'));
+      await tester.tapOnText(find.textRange.ofSubstring('Créer un compte'));
+      await _settle(tester);
+      await tester.enterText(_email, email);
+      await tester.enterText(_password, 'motdepasse');
+      await tester.ensureVisible(find.textContaining('J’accepte'));
+      await tester.tapOnText(find.textRange.ofSubstring('J’accepte les'));
+      await tester.pump();
+      await tester.ensureVisible(find.byType(AppButton));
+      await tester.tap(find.byType(AppButton));
+      await _settle(tester);
+    }
+
+    await signUp('cafe@exemple.com');
+    expect(find.byType(RoleScreen), findsOneWidget);
+    await tester.tap(find.text('Je recrute'));
+    await _settle(tester);
+    expect(find.byType(CompanyScreen), findsOneWidget);
+
+    auth.expireSession();
+    await _settle(tester);
+    expect(find.byType(SignInScreen), findsOneWidget);
+
+    await signUp('amina@exemple.com');
+    expect(find.byType(CompanyScreen), findsNothing);
+    expect(find.byType(RoleScreen), findsOneWidget);
+  });
 
   testWidgets('student setup B1 → B2 → B3 saves the profile; the next launch '
       'opens the home', (tester) async {
@@ -880,6 +921,18 @@ void main() {
     await _settle(tester);
     return auth;
   }
+
+  testWidgets('B4: the avatar in the greeting opens the « Profil » tab', (
+    tester,
+  ) async {
+    await signedInSample(tester, 'yasmine@example.com');
+    expect(find.byType(FeedScreen), findsOneWidget);
+    // The first initials on B4 are the student's own, in the greeting.
+    await tester.tap(find.byType(InitialsTile).first);
+    await _settle(tester);
+    expect(_route(tester), Routes.studentProfile);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
 
   testWidgets('D2 (student): « Modifier » → B1 → B2 → B3 « Enregistrer » → D2; '
       '« Langue » → A3 → back / Arabic; « Mes disponibilités »', (

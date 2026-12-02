@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/supabase/supabase_config.dart';
+import 'auth_repository.dart';
 
 /// What the user came for, chosen once on A6 (fixed for v1).
 enum UserRole { student, employer }
@@ -37,20 +38,37 @@ class SupabaseProfileRepository implements ProfileRepository {
       _db.from('profiles').update({'role': role.name}).eq('id', _uid);
 }
 
+/// Roles kept per account, like the `profiles` table: a new account on the
+/// same phone has no role until it answers A6. [role] is the role every
+/// account starts with (tests); [userId] says who is signed in (one
+/// account when null).
 class FakeProfileRepository implements ProfileRepository {
-  FakeProfileRepository({this.role});
+  FakeProfileRepository({UserRole? role, String? Function()? userId})
+    : _initial = role,
+      _userId = userId ?? (() => null);
 
-  UserRole? role;
+  final UserRole? _initial;
+  final String? Function() _userId;
+  final _roles = <String, UserRole>{};
+
+  String get _me => _userId() ?? '';
+
+  /// The signed-in account's role (for tests).
+  UserRole? get role => _roles[_me] ?? _initial;
 
   @override
   Future<UserRole?> myRole() async => role;
 
   @override
-  Future<void> setRole(UserRole r) async => role ??= r;
+  Future<void> setRole(UserRole r) async {
+    if (role == null) _roles[_me] = r;
+  }
 }
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
   (ref) => SupabaseConfig.isConfigured
       ? SupabaseProfileRepository(sb.Supabase.instance.client)
-      : FakeProfileRepository(),
+      : FakeProfileRepository(
+          userId: () => ref.read(authRepositoryProvider).currentUser?.id,
+        ),
 );
