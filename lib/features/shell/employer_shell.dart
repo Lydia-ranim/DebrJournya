@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/l10n/app_localizations.dart';
 import '../../core/widgets/bottom_nav.dart';
+import 'brand_frame.dart';
 
 /// The employer's home: [child] (the current tab) above the bottom
 /// navigation Annonces · Candidats · Alertes · Entreprise.
@@ -22,7 +23,7 @@ class EmployerShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     return Scaffold(
-      body: child,
+      body: BrandFrame(child: child),
       bottomNavigationBar: AppNavBar(
         index: index,
         onTap: onTab,

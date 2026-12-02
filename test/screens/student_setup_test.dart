@@ -135,18 +135,17 @@ void main() {
       expect(draft.languages, {'en'});
     });
 
-    testWidgets('a picker opens its keyboard only once the sheet is up', (
-      tester,
-    ) async {
+    testWidgets('a picker opens without the keyboard; tapping the search '
+        'box opens it and filters', (tester) async {
       await tester.pumpWidget(harness(b1(), overrides: draftOf(null)));
       await tester.tap(selectBoxOf('Filière'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
       EditableText search() =>
           tester.widget<EditableText>(find.byType(EditableText).last);
       expect(search().focusNode.hasFocus, isFalse);
 
-      await tester.pumpAndSettle();
+      await tester.tap(find.byType(EditableText).last);
+      await tester.pump();
       expect(search().focusNode.hasFocus, isTrue);
       await tester.enterText(find.byType(TextField).last, 'infor');
       await tester.pump();

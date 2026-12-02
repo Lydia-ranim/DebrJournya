@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:debrjournya/app.dart';
 import 'package:debrjournya/core/backend/clock.dart';
 import 'package:debrjournya/core/backend/fake_backend.dart';
+import 'package:debrjournya/core/backend/fake_store.dart';
 import 'package:debrjournya/core/geo/geo.dart';
 import 'package:debrjournya/core/l10n/app_localizations.dart';
 import 'package:debrjournya/core/matching/schedule.dart';
@@ -249,6 +250,60 @@ void main() {
     await signUp('amina@exemple.com');
     expect(find.byType(CompanyScreen), findsNothing);
     expect(find.byType(RoleScreen), findsOneWidget);
+  });
+
+  testWidgets('without env/dev.json, closing and opening the app keeps the '
+      'user signed in (home, not A4)', (tester) async {
+    await resetPrefs({
+      PrefKeys.languageCode: 'fr',
+      PrefKeys.onboardingSeen: true,
+    });
+
+    /// One launch of the app: new fakes on the phone's saved data.
+    Future<FakeAuthRepository> launch() async {
+      final auth = FakeAuthRepository(
+        delay: Duration.zero,
+        store: FakeStore(testPrefs!, 'auth'),
+      );
+      await tester.pumpWidget(
+        _app(
+          auth: auth,
+          profiles: FakeProfileRepository(
+            userId: () => auth.currentUser?.id,
+            store: FakeStore(testPrefs!, 'roles'),
+          ),
+          backend: testBackend()..remember(FakeStore(testPrefs!, 'backend')),
+        ),
+      );
+      await _passSplash(tester);
+      return auth;
+    }
+
+    await launch();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    await tester.ensureVisible(find.textContaining('Pas encore de compte'));
+    await tester.tapOnText(find.textRange.ofSubstring('Créer un compte'));
+    await _settle(tester);
+    await tester.enterText(_email, 'amina@exemple.com');
+    await tester.enterText(_password, 'motdepasse');
+    await tester.ensureVisible(find.textContaining('J’accepte'));
+    await tester.tapOnText(find.textRange.ofSubstring('J’accepte les'));
+    await tester.pump();
+    await tester.ensureVisible(find.byType(AppButton));
+    await tester.tap(find.byType(AppButton));
+    await _settle(tester);
+    await tester.tap(find.text('Je cherche du travail'));
+    await _settle(tester);
+    await tester.tap(find.text('Plus tard'));
+    await _settle(tester);
+    expect(_route(tester), Routes.studentHome);
+
+    // The app is closed, then opened again.
+    await tester.pumpWidget(const SizedBox());
+    final auth = await launch();
+    expect(auth.currentUser?.email, 'amina@exemple.com');
+    expect(find.byType(SignInScreen), findsNothing);
+    expect(_route(tester), Routes.studentHome);
   });
 
   testWidgets('student setup B1 → B2 → B3 saves the profile; the next launch '

@@ -77,8 +77,6 @@ class _PickerSheet<T> extends StatefulWidget {
 
 class _PickerSheetState<T> extends State<_PickerSheet<T>> {
   final _query = TextEditingController();
-  final _focus = FocusNode();
-  Animation<double>? _opening;
 
   /// The list for the current search, worked out when the search changes
   /// (not on every frame: the sheet rebuilds at each step of the keyboard
@@ -98,31 +96,6 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
     _search();
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Keyboard only once the sheet is up: both animating at once stutters.
-    if (widget.searchHint == null || _opening != null) return;
-    final opening = ModalRoute.of(context)?.animation;
-    _opening = opening ?? kAlwaysCompleteAnimation;
-    if (opening == null || opening.isCompleted) {
-      _focusSearch();
-    } else {
-      opening.addStatusListener(_onOpening);
-    }
-  }
-
-  void _onOpening(AnimationStatus status) {
-    if (status.isCompleted) {
-      _opening?.removeStatusListener(_onOpening);
-      _focusSearch();
-    }
-  }
-
-  void _focusSearch() {
-    if (mounted) _focus.requestFocus();
-  }
-
   void _search() {
     final query = _query.text.trim();
     _items = widget.options(query);
@@ -135,8 +108,6 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
 
   @override
   void dispose() {
-    _opening?.removeStatusListener(_onOpening);
-    _focus.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -243,8 +214,9 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
                       const SizedBox(width: Space.md),
                       Expanded(
                         child: TextField(
+                          // No keyboard until the search box is tapped:
+                          // opening it with the sheet made the sheet lag.
                           controller: _query,
-                          focusNode: _focus,
                           style: type.input,
                           cursorColor: c.textPrimary,
                           textInputAction: TextInputAction.search,

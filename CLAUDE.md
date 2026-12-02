@@ -383,12 +383,19 @@ No metal parts. Pad on the left.
 - Kept per account, also in the fakes: a new account on the same phone never inherits the previous one's role
   (`FakeProfileRepository` keys roles by user id; it used to hold one role for everybody, so after an employer
   signed out a new sign-up landed on C1).
-- Pickers (`showPickerSheet`) work out their list only when the search changes and open the keyboard after
-  the sheet is up (both at once lagged on B1 « Université » / « Filière »).
+- Pickers (`showPickerSheet`) work out their list only when the search changes and never open the keyboard
+  by themselves: it opens when the search box is tapped (opening with the sheet lagged on B1 « Université » /
+  « Ville »).
 - B4: the avatar in the greeting opens the « Profil » tab.
+- **Logo after setup (user, 2026-12-02):** every tab of both shells has the logo row (still Jobby + wordmark,
+  `BrandHeader`) at the top, via `features/shell/brand_frame.dart`; pushed screens keep their own top bar.
+  **To do on Linux:** look at the new B4, B10, C4 and C6 (tab) renders, then `--update-goldens` those tests.
+- **The preview keeps you signed in:** without `env/dev.json` the fakes save accounts, the session, roles and
+  profiles in prefs (`FakeStore`, keys `fake.*`, not cleared on sign-out); posts and applications still start
+  from the sample data at each launch. With Supabase the session is kept by `supabase_flutter` itself.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
-  logo (Storage + image picker, design first); where the logo shows after sign-in (decide with that redesign).
+  logo upload (Storage + image picker, design first).
 - `profiles` (id = auth user, phone, role, locale) created by a trigger at sign-up; users read/update only
   their row; `role` is set once (guard trigger). Signed-in routing: cached role (prefs) → home; none → A6.
   A finished sign-in on a sign-in screen (password or social) is picked up by the router from the auth
