@@ -83,8 +83,10 @@ abstract interface class AuthRepository {
   /// Fires when a link opened the app but couldn't sign the user in.
   Stream<LinkProblem> get linkProblems;
 
-  /// Creates the account and e-mails a code to confirm it.
-  Future<void> signUp(String email, String password);
+  /// Creates the account. Returns the signed-in user when the server needs
+  /// no confirmation (dashboard « Confirm email » off); null when it
+  /// e-mailed a code to confirm the address first.
+  Future<AuthUser?> signUp(String email, String password);
 
   Future<AuthUser> signIn(String email, String password);
 
@@ -105,11 +107,13 @@ abstract interface class AuthRepository {
 
 /// In-memory accounts for tests and previews without Supabase.
 /// Every code is [validCode]. [offline] simulates no network, [expired]
-/// makes every code expired.
+/// makes every code expired. [confirmEmail] mirrors the dashboard switch:
+/// off (the default, as on the live project), sign-up signs in at once.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     this.offline = false,
     this.expired = false,
+    this.confirmEmail = false,
     String? validCode,
     this.delay = const Duration(milliseconds: 600),
     Map<String, String>? accounts,
@@ -124,6 +128,7 @@ class FakeAuthRepository implements AuthRepository {
 
   bool offline;
   bool expired;
+  final bool confirmEmail;
   final String validCode;
   final Duration delay;
 
@@ -175,12 +180,17 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp(String email, String password) async {
+  Future<AuthUser?> signUp(String email, String password) async {
     await _step();
     if (_confirmed.contains(email)) throw const EmailTakenException();
     if (password.length < 8) throw const WeakPasswordException();
     _passwords[email] = password;
+    if (!confirmEmail) {
+      _confirmed.add(email);
+      return _signInAs(email);
+    }
     codesSent.add((email, CodePurpose.signUp));
+    return null;
   }
 
   @override

@@ -43,6 +43,17 @@ void main() {
     expect(json(), containsPair('email', email));
   });
 
+  test('« Confirm email » off: the answer holds a session, the user is '
+      'signed in without a code', () async {
+    final user = await repo().signUp(email, 'motdepasse1');
+    expect(user?.email, email);
+  });
+
+  test('« Confirm email » on: no session, a code was sent', () async {
+    final user = await repo(200, _user).signUp(email, 'motdepasse1');
+    expect(user, isNull);
+  });
+
   test('the code is verified as a sign-up and signs the user in', () async {
     final user = await repo().verifyCode(email, code, CodePurpose.signUp);
     expect(sent.single.url.path, '/auth/v1/verify');

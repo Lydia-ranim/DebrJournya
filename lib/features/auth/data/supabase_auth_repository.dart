@@ -83,14 +83,17 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signUp(String email, String password) => _guard(() async {
+  Future<AuthUser?> signUp(String email, String password) => _guard(() async {
     final res = await _auth.signUp(email: email, password: password);
+    // « Confirm email » off: the account is signed in at once.
+    if (res.session != null) return _map(res.user);
     // An already-confirmed e-mail comes back without identities (Supabase
     // hides whether the account exists from the API).
     if (res.user != null && (res.user!.identities ?? const []).isEmpty) {
       throw const EmailTakenException();
     }
     _sentAt[email] = DateTime.now();
+    return null;
   });
 
   @override

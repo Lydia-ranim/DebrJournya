@@ -77,6 +77,14 @@ class _PickerSheet<T> extends StatefulWidget {
 
 class _PickerSheetState<T> extends State<_PickerSheet<T>> {
   final _query = TextEditingController();
+  final _focus = FocusNode();
+  Animation<double>? _opening;
+
+  /// The list for the current search, worked out when the search changes
+  /// (not on every frame: the sheet rebuilds at each step of the keyboard
+  /// animation, which made long lists lag on small phones).
+  late List<PickerOption<T>> _items;
+  bool _offerCustom = false;
 
   static const _handle = Size(40, 4);
   static const _rowPadding = EdgeInsetsDirectional.symmetric(
@@ -85,7 +93,50 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    _search();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Keyboard only once the sheet is up: both animating at once stutters.
+    if (widget.searchHint == null || _opening != null) return;
+    final opening = ModalRoute.of(context)?.animation;
+    _opening = opening ?? kAlwaysCompleteAnimation;
+    if (opening == null || opening.isCompleted) {
+      _focusSearch();
+    } else {
+      opening.addStatusListener(_onOpening);
+    }
+  }
+
+  void _onOpening(AnimationStatus status) {
+    if (status.isCompleted) {
+      _opening?.removeStatusListener(_onOpening);
+      _focusSearch();
+    }
+  }
+
+  void _focusSearch() {
+    if (mounted) _focus.requestFocus();
+  }
+
+  void _search() {
+    final query = _query.text.trim();
+    _items = widget.options(query);
+    final folded = foldText(query);
+    _offerCustom =
+        widget.custom != null &&
+        query.isNotEmpty &&
+        !_items.any((o) => foldText(o.label) == folded);
+  }
+
+  @override
   void dispose() {
+    _opening?.removeStatusListener(_onOpening);
+    _focus.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -96,9 +147,8 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
     final c = context.colors;
     final type = context.type;
     final query = _query.text.trim();
-    final items = widget.options(query);
-    final exact = items.any((o) => foldText(o.label) == foldText(query));
-    final offerCustom = widget.custom != null && query.isNotEmpty && !exact;
+    final items = _items;
+    final offerCustom = _offerCustom;
     final height = MediaQuery.sizeOf(context).height * 0.85;
 
     Widget row({
@@ -194,11 +244,11 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
                       Expanded(
                         child: TextField(
                           controller: _query,
-                          autofocus: true,
+                          focusNode: _focus,
                           style: type.input,
                           cursorColor: c.textPrimary,
                           textInputAction: TextInputAction.search,
-                          onChanged: (_) => setState(() {}),
+                          onChanged: (_) => setState(_search),
                           decoration: InputDecoration(
                             isCollapsed: true,
                             border: InputBorder.none,

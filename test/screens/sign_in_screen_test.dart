@@ -71,7 +71,7 @@ void main() {
   });
 
   testWidgets('an unconfirmed account gets a new code', (tester) async {
-    final repo = FakeAuthRepository(delay: Duration.zero);
+    final repo = FakeAuthRepository(delay: Duration.zero, confirmEmail: true);
     // Real async: the fake's delay would never fire inside the test clock.
     await tester.runAsync(() => repo.signUp('new@exemple.com', 'motdepasse'));
     repo.codesSent.clear();
@@ -174,7 +174,7 @@ void main() {
 }
 
 class _NoCode extends FakeAuthRepository {
-  _NoCode(this.error) : super(delay: Duration.zero);
+  _NoCode(this.error) : super(delay: Duration.zero, confirmEmail: true);
 
   final Exception error;
 

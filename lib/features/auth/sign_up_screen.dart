@@ -13,9 +13,10 @@ import 'domain/credentials.dart';
 import 'widgets/auth_layout.dart';
 import 'widgets/social_buttons.dart';
 
-/// Inscription: e-mail + password + consent → a code is e-mailed
-/// and [onCodeSent] opens the code screen. Google / Facebook create the
-/// account directly (consent required too).
+/// Inscription: e-mail + password + consent → signed in at once (the
+/// router moves on), or, if the server asks to confirm the address, a code
+/// is e-mailed and [onCodeSent] opens the code screen. Google / Facebook
+/// create the account directly (consent required too).
 class SignUpScreen extends ConsumerStatefulWidget {
   const SignUpScreen({
     super.key,
@@ -83,8 +84,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      await ref.read(authRepositoryProvider).signUp(email, _password.text);
-      if (mounted) widget.onCodeSent?.call(email);
+      final user = await ref
+          .read(authRepositoryProvider)
+          .signUp(email, _password.text);
+      // Signed in at once: the router moves on by itself (auth changes).
+      if (user == null && mounted) widget.onCodeSent?.call(email);
     } on EmailTakenException {
       _fail(() => _emailError = l.authEmailTaken);
     } on InvalidEmailException {

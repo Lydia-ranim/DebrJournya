@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-11-29)** — 499 tests green, analyze clean, Android build 23–26 MB per ABI.
+**Where we are (2026-12-02)** — 505 tests (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI.
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | Terms, privacy, help pages (D5) — sign-up links to them |
@@ -50,11 +50,12 @@ midnight after its shift; an employer can accept someone on a past post.
 **Live problems (auth logs, 2026-11-29 02:25 UTC)** — recheck the logs before relying on this; delete a line
 once its fix is seen in them. Nobody has signed in to the live project yet (2 accounts, 0 sessions).
 1. **Sign-up by e-mail: not proven.** At 01:44 Gmail refused the SMTP login (`535 5.7.8`), so every `/signup`
-   answered 500. No e-mail has been attempted since, so whether it is fixed is unknown. Fix = dashboard only
-   (`Docs/setup/auth_providers.md` §1). Proof needed: a new address, then `/signup` 200, an e-mail sent,
-   `/verify` 200 and a first sign-in.
-2. **A `/signup` 200 alone proves nothing:** an address that already has an account also gets 200, with no
-   e-mail (`user_repeated_signup` in the logs). The app then shows « Un compte existe déjà… ». Test with a new one.
+   answered 500. Since 2026-12-02 sign-up sends no code (§9), so it no longer needs SMTP — **once « Confirm email »
+   is switched off in the dashboard** (`Docs/setup/auth_providers.md` §1; until then the code screen still shows).
+   Password reset still e-mails, so SMTP must work for it. Proof needed: a new address, `/signup` 200 with a
+   session, and the app on A6.
+2. **A `/signup` 200 alone proves nothing** while « Confirm email » is on: an address that already has an account
+   also gets 200, with no e-mail (`user_repeated_signup` in the logs). Test with a new one.
 3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
    the right deep link, but the app never exchanged it (no `/token` request): no session. Cause unknown, and
    so is the device used: reproduce on an Android phone first (the Linux window can't receive the link).
@@ -138,6 +139,9 @@ Android: the SDK, JDK and two AVDs live in `~/Android` (`debr` = Android 14, `de
 budget phone). `export JAVA_HOME=~/Android/jdk ANDROID_HOME=~/Android/Sdk` before `flutter build apk`. Run
 headless emulators with `-gpu host` (swiftshader crashes on our screens) and always pass `adb -s <serial>`.
 Release builds are still signed with the debug key.
+Goldens are rendered on Linux: on macOS the ~140 golden variants fail by 1–3 % of pixels (font rendering) while
+every other test passes. Don't update them from a Mac; compare a change's pixel count with the same run before it.
+If `flutter test` hangs, another `pub get` (VS Code) may hold Flutter's lock: `flutter test --no-pub`.
 Desktop preview on that machine: `tool/run_linux.sh` (phone-sized 390×844 window; works around a GTK/GNOME
 settings-schema crash). `flutter run -d chrome` fails there (Chrome won't launch from Flutter).
 
@@ -151,7 +155,7 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 
 | Rule | Value | Where |
 |---|---|---|
-| Sign-in | E-mail + password confirmed by an e-mailed code, or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
+| Sign-in | E-mail + password (no code at sign-up since 2026-12-02), or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
 | Code errors | "Code incorrect, il te reste N essais" (3 per code), "Code expiré", "Trop de demandes". Resend after 60 s | A5, server |
 | Contact reveal | Phone returned by the API **only** for an `accepted` application. Block phone numbers & links in all free text before acceptance | D3, server |
 | Paid posts | Pay amount mandatory. Unpaid posts show "Non rémunéré" everywhere | C3, all cards |
@@ -371,6 +375,20 @@ No metal parts. Pad on the left.
   together. The **reset-password** e-mail still holds a link, so it keeps its redirect, the deep link and the
   router's `passwordRecovery` listener (Google needs the deep link too). Sign-up answering 500 = SMTP refused:
   look for `535` in the auth logs (Gmail wants an *app password*).
+- **No sign-up code (user, 2026-12-02, replaces the item above for sign-up):** a new account is signed in at
+  once and goes to A6. Needs « Confirm email » **off** in the dashboard; `signUp` returns the user when the server
+  sends a session, else null and the code screen opens as before (so the app works with either setting). Known
+  cost: an account can be made with an address its owner doesn't control. Reset password still uses the
+  e-mailed link/code. `FakeAuthRepository(confirmEmail: true)` tests the code path.
+- Kept per account, also in the fakes: a new account on the same phone never inherits the previous one's role
+  (`FakeProfileRepository` keys roles by user id; it used to hold one role for everybody, so after an employer
+  signed out a new sign-up landed on C1).
+- Pickers (`showPickerSheet`) work out their list only when the search changes and open the keyboard after
+  the sheet is up (both at once lagged on B1 « Université » / « Filière »).
+- B4: the avatar in the greeting opens the « Profil » tab.
+- **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
+  column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
+  logo (Storage + image picker, design first); where the logo shows after sign-in (decide with that redesign).
 - `profiles` (id = auth user, phone, role, locale) created by a trigger at sign-up; users read/update only
   their row; `role` is set once (guard trigger). Signed-in routing: cached role (prefs) → home; none → A6.
   A finished sign-in on a sign-in screen (password or social) is picked up by the router from the auth

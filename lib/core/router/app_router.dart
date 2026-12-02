@@ -619,6 +619,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   onOpenPost: (post) =>
                       router.push(Routes.studentPost(post.id), extra: post),
                   onEditAvailability: () => editAvailability(router),
+                  onOpenProfile: () => router.go(Routes.studentProfile),
                 ),
                 routes: [
                   GoRoute(
