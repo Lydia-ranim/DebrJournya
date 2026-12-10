@@ -2254,4 +2254,49 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cvRetry => 'إعادة المحاولة';
+
+  @override
+  String get cvAttached => 'السيرة الذاتية المرفقة';
+
+  @override
+  String get cvNameFr => 'سيرة ذاتية · بالفرنسية';
+
+  @override
+  String get cvNameAr => 'سيرة ذاتية · بالعربية';
+
+  @override
+  String get b9CvText => 'دون رقمك وبريدك · افتراضي';
+
+  @override
+  String get b9CvTextPlain => 'دون رقمك وبريدك';
+
+  @override
+  String get b9CvNone => 'دون سيرة ذاتية';
+
+  @override
+  String get b9CvNoneText => 'سيرى صاحب العمل ملفك فقط.';
+
+  @override
+  String get c7CvInfo => 'تُشارك بيانات الاتصال بعد القبول';
+
+  @override
+  String get c7CvView => 'عرض';
+
+  @override
+  String c7CvTitle(String name) {
+    return 'السيرة الذاتية لـ $name';
+  }
+
+  @override
+  String navApplicationsNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ردًّا جديدًا',
+      few: '$count ردود جديدة',
+      two: 'ردّان جديدان',
+      one: 'ردّ جديد',
+    );
+    return '$_temp0';
+  }
 }

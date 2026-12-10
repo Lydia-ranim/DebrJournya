@@ -212,9 +212,9 @@ begin
         values ((select id from public.posts where title = 'Serveur week-end'), auth.uid()) returning 'ok'$q$,
      'error:profile_incomplete'),
     (51, 'stu1', 'student applies',
-     $q$insert into public.applications (post_id, student_id, message)
+     $q$insert into public.applications (post_id, student_id, message, cv_language)
         values ((select id from public.posts where title = 'Serveur week-end'), auth.uid(),
-                'Disponible tout le week-end.') returning status$q$, 'sent'),
+                'Disponible tout le week-end.', 'fr') returning status$q$, 'sent'),
     (52, 'stu1', 'match is stored on the application',
      $q$select (a.match = f.match)::text from public.applications a
         join public.feed() f on f.id = a.post_id where a.student_id = auth.uid()$q$, 'true'),
@@ -226,6 +226,13 @@ begin
      $q$insert into public.applications (post_id, student_id, message)
         values ((select id from public.posts where title = 'Caisse samedi'), auth.uid(),
                 'Mon numéro : 0661234567') returning 'ok'$q$, 'error:safe_text_no_contact'),
+    (54.1, 'stu2', 'a CV in another language is refused',
+     $q$insert into public.applications (post_id, student_id, cv_language)
+        values ((select id from public.posts where title = 'Caisse samedi'), auth.uid(), 'en') returning 'ok'$q$,
+     'error:applications_cv_language'),
+    (54.2, 'stu1', 'the joined CV cannot be changed afterwards',
+     $q$update public.applications set cv_language = 'ar' where student_id = auth.uid() returning 'ok'$q$,
+     'error:permission denied'),
     (55, 'stu1', 'student cannot accept own application',
      $q$update public.applications set status = 'accepted' where student_id = auth.uid() returning 'ok'$q$,
      'null'),
@@ -365,6 +372,9 @@ begin
      '2/0'),
     (87, 'emp1', 'applicants of all my posts',
      $q$select count(*)::text from public.post_applicants()$q$, '3'),
+    (87.1, 'emp1', 'the employer sees which applications have a CV (F6)',
+     $q$select string_agg(coalesce(cv_language, '-'), ' ' order by cv_language nulls last)
+          from public.post_applicants() where post_title = 'Serveur week-end'$q$, 'fr -'),
     (87.5, 'emp1', 'decline (post closed meanwhile)',
      $q$update public.applications set status = 'declined'
         where student_id = '{stu2}' and post_id = (select id from public.posts where title = 'Caisse samedi')

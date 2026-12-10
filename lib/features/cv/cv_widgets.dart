@@ -22,12 +22,13 @@ enum CvSection {
 
 /// E3: the CV as it will print, on white paper in both themes (like the A2
 /// CV sheet). Each part is a button ([onSection]); parts with nothing in them
-/// still show, so they can be filled in.
+/// still show, so they can be filled in. Without [onSection] (an employer
+/// reading a joined CV, F6) nothing is tappable and empty parts are left out.
 class CvSheet extends StatelessWidget {
-  const CvSheet({super.key, required this.cv, required this.onSection});
+  const CvSheet({super.key, required this.cv, this.onSection});
 
   final CvContent cv;
-  final ValueChanged<CvSection> onSection;
+  final ValueChanged<CvSection>? onSection;
 
   static const _headerPadding = EdgeInsetsDirectional.fromSTEB(16, 16, 16, 16);
   static const _bodyPadding = EdgeInsetsDirectional.fromSTEB(8, 10, 8, 14);
@@ -42,6 +43,10 @@ class CvSheet extends StatelessWidget {
     final l = lookupAppLocalizations(Locale(cv.language));
     final white = type.body.copyWith(color: c.onPrimary);
     final page = cv.rtl ? TextDirection.rtl : TextDirection.ltr;
+    final edit = onSection;
+    final readOnly = edit == null;
+    VoidCallback? tap(CvSection section) =>
+        edit == null ? null : () => edit(section);
     // Text the student wrote keeps its own direction but lines up with the
     // CV's start side (a French summary on an Arabic CV hugs the right).
     TextAlign own(String text) => (textDirectionOf(text) ?? page) == page
@@ -89,7 +94,7 @@ class CvSheet extends StatelessWidget {
               Material(
                 color: c.primary,
                 child: InkWell(
-                  onTap: () => onSection(CvSection.header),
+                  onTap: tap(CvSection.header),
                   child: Padding(
                     padding: _headerPadding,
                     child: Row(
@@ -137,38 +142,40 @@ class CvSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Section(
-                      title: l.cvSectionProfile,
-                      onTap: () => onSection(CvSection.profile),
-                      child: Text(
-                        cv.summary.isEmpty ? l.cvEmptySection : cv.summary,
-                        textDirection: textDirectionOf(cv.summary),
-                        textAlign: own(cv.summary),
-                        style: cv.summary.isEmpty ? type.meta : type.body,
+                    if (!readOnly || cv.summary.isNotEmpty)
+                      _Section(
+                        title: l.cvSectionProfile,
+                        onTap: tap(CvSection.profile),
+                        child: Text(
+                          cv.summary.isEmpty ? l.cvEmptySection : cv.summary,
+                          textDirection: textDirectionOf(cv.summary),
+                          textAlign: own(cv.summary),
+                          style: cv.summary.isEmpty ? type.meta : type.body,
+                        ),
                       ),
-                    ),
                     _Section(
                       title: l.cvSectionEducation,
-                      onTap: () => onSection(CvSection.education),
+                      onTap: tap(CvSection.education),
                       child: _Line(
                         title: cv.educationTitle,
                         detail: cv.educationDetail,
                       ),
                     ),
-                    _Section(
-                      title: l.cvSectionExperience,
-                      onTap: () => onSection(CvSection.experience),
-                      child: experiences(cv.experiences),
-                    ),
+                    if (!readOnly || cv.experiences.isNotEmpty)
+                      _Section(
+                        title: l.cvSectionExperience,
+                        onTap: tap(CvSection.experience),
+                        child: experiences(cv.experiences),
+                      ),
                     if (cv.volunteering.isNotEmpty)
                       _Section(
                         title: l.cvSectionVolunteering,
-                        onTap: () => onSection(CvSection.volunteering),
+                        onTap: tap(CvSection.volunteering),
                         child: experiences(cv.volunteering),
                       ),
                     _Section(
                       title: l.cvSectionSkills,
-                      onTap: () => onSection(CvSection.skills),
+                      onTap: tap(CvSection.skills),
                       child: Text(
                         [
                           cv.skills,
@@ -177,16 +184,19 @@ class CvSheet extends StatelessWidget {
                         style: type.body,
                       ),
                     ),
-                    _Section(
-                      title: l.cvItemInterests,
-                      onTap: () => onSection(CvSection.interests),
-                      child: Text(
-                        cv.interests.isEmpty ? l.cvEmptySection : cv.interests,
-                        textDirection: textDirectionOf(cv.interests),
-                        textAlign: own(cv.interests),
-                        style: cv.interests.isEmpty ? type.meta : type.body,
+                    if (!readOnly || cv.interests.isNotEmpty)
+                      _Section(
+                        title: l.cvItemInterests,
+                        onTap: tap(CvSection.interests),
+                        child: Text(
+                          cv.interests.isEmpty
+                              ? l.cvEmptySection
+                              : cv.interests,
+                          textDirection: textDirectionOf(cv.interests),
+                          textAlign: own(cv.interests),
+                          style: cv.interests.isEmpty ? type.meta : type.body,
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -206,7 +216,7 @@ class _Section extends StatelessWidget {
   });
 
   final String title;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget child;
 
   static const _padding = EdgeInsetsDirectional.fromSTEB(8, 10, 8, 8);
@@ -218,7 +228,7 @@ class _Section extends StatelessWidget {
     final type = AppTypography(c);
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Semantics(
-      button: true,
+      button: onTap != null,
       child: InkWell(
         onTap: onTap,
         borderRadius: const BorderRadius.all(Radius.circular(Radii.rowTile)),

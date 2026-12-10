@@ -11,9 +11,11 @@ import '../../../core/text/formatters.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/bottom_action_bar.dart';
 import '../../../core/widgets/confirm_sheet.dart';
 import '../../../core/widgets/form_page.dart';
+import '../../../core/widgets/icon_tile.dart';
 import '../../../core/widgets/initials_tile.dart';
 import '../../../core/widgets/labels.dart';
 import '../../../core/widgets/load_failure.dart';
@@ -30,8 +32,10 @@ import '../widgets/application_widgets.dart';
 /// languages; « Refuser » / « Accepter ». Opening it marks the application
 /// « Vue ». Once accepted, « Voir le contact » (D3).
 ///
-/// Not in v1 (hidden): the ⋯ menu and « Signaler ou bloquer » (D4), the
-/// attached CV (E), reviews (C9/B13).
+/// « CV joint » (F6) when the student joined one: « Voir » opens it.
+///
+/// Not in v1 (hidden): the ⋯ menu and « Signaler ou bloquer » (D4), reviews
+/// (C9/B13).
 class ApplicantScreen extends ConsumerStatefulWidget {
   const ApplicantScreen({
     super.key,
@@ -39,6 +43,7 @@ class ApplicantScreen extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onAccepted,
     required this.onSeeContact,
+    this.onOpenCv,
   });
 
   final String applicationId;
@@ -49,6 +54,9 @@ class ApplicantScreen extends ConsumerStatefulWidget {
 
   /// « Voir le contact » on an application accepted earlier.
   final ValueChanged<Applicant> onSeeContact;
+
+  /// « CV joint » → « Voir » (F6).
+  final ValueChanged<Applicant>? onOpenCv;
 
   @override
   ConsumerState<ApplicantScreen> createState() => _ApplicantScreenState();
@@ -247,6 +255,12 @@ class _ApplicantScreenState extends ConsumerState<ApplicantScreen>
         SectionLabel(l.c7Skills),
         const SizedBox(height: _labelGap),
         _Chips(applicant: a, lang: lang),
+        if (a.cvLanguage != null && widget.onOpenCv != null) ...[
+          const SizedBox(height: _sectionGap),
+          SectionLabel(l.cvAttached),
+          const SizedBox(height: _labelGap),
+          _CvCard(applicant: a, onOpen: () => widget.onOpenCv!(a)),
+        ],
         if (a.bio.isNotEmpty) ...[
           const SizedBox(height: _sectionGap),
           SectionLabel(l.c7About),
@@ -259,6 +273,71 @@ class _ApplicantScreenState extends ConsumerState<ApplicantScreen>
           ),
         ],
       ],
+    );
+  }
+}
+
+/// The joined CV: its language, « Coordonnées partagées après
+/// acceptation », « Voir ».
+class _CvCard extends StatelessWidget {
+  const _CvCard({required this.applicant, required this.onOpen});
+
+  final Applicant applicant;
+  final VoidCallback onOpen;
+
+  static const _padding = EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12);
+  static const _tile = 44.0;
+  static const _icon = 19.0;
+  static const _gap = 12.0;
+  static const _button = 44.0;
+  static const _buttonWidth = 96.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final type = context.type;
+    return AppCard(
+      radius: Radii.box,
+      padding: _padding,
+      child: Row(
+        children: [
+          IconTile(
+            color: c.segmentTrack,
+            size: _tile,
+            radius: Radii.rowTile,
+            child: Icon(
+              LucideIcons.fileText,
+              size: _icon,
+              color: c.textPrimary,
+            ),
+          ),
+          const SizedBox(width: _gap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  applicant.cvLanguage == 'ar' ? l.cvNameAr : l.cvNameFr,
+                  style: type.optionTitle,
+                ),
+                Text(l.c7CvInfo, style: type.optionText),
+              ],
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          AppButton(
+            key: const ValueKey('c7-cv'),
+            label: l.c7CvView,
+            icon: LucideIcons.eye,
+            variant: AppButtonVariant.outline,
+            width: _buttonWidth,
+            height: _button,
+            textStyle: type.buttonSmall,
+            onPressed: onOpen,
+          ),
+        ],
+      ),
     );
   }
 }

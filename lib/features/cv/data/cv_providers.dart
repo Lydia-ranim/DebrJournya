@@ -33,9 +33,11 @@ final cvSourceProvider = FutureProvider<CvSource>((ref) async {
   return CvSource(profile != null && profile.onboarded ? profile : null, apps);
 });
 
-/// The CV's language: the one picked on E3, else the app's.
-String cvLanguage(WidgetRef ref, BuildContext context) =>
-    ref.watch(cvExtrasProvider).language ??
+/// The CV's language: the one picked on E3, else the app's. [listen]
+/// false reads it once (in a tap handler, outside `build`).
+String cvLanguage(WidgetRef ref, BuildContext context, {bool listen = true}) =>
+    (listen ? ref.watch(cvExtrasProvider) : ref.read(cvExtrasProvider))
+        .language ??
     (Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'fr');
 
 /// The student's own CV (with phone and e-mail) in [language].

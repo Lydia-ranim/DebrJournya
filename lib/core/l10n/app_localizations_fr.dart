@@ -2230,4 +2230,47 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get cvRetry => 'Réessayer';
+
+  @override
+  String get cvAttached => 'CV joint';
+
+  @override
+  String get cvNameFr => 'CV · Français';
+
+  @override
+  String get cvNameAr => 'CV · Arabe';
+
+  @override
+  String get b9CvText => 'Sans ton numéro ni ton e-mail · par défaut';
+
+  @override
+  String get b9CvTextPlain => 'Sans ton numéro ni ton e-mail';
+
+  @override
+  String get b9CvNone => 'Ne pas joindre de CV';
+
+  @override
+  String get b9CvNoneText => 'L’employeur verra seulement ton profil.';
+
+  @override
+  String get c7CvInfo => 'Coordonnées partagées après acceptation';
+
+  @override
+  String get c7CvView => 'Voir';
+
+  @override
+  String c7CvTitle(String name) {
+    return 'CV de $name';
+  }
+
+  @override
+  String navApplicationsNew(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouvelles réponses',
+      one: '1 nouvelle réponse',
+    );
+    return '$_temp0';
+  }
 }

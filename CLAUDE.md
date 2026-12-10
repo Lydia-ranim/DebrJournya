@@ -30,14 +30,14 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 652 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 659 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
 | Student profile, skills, weekly grid (F2, F3) | Exam / holiday exceptions (F3) |
 | Company, create / preview / close / edit a post, 3-post limit (F4) | — |
 | Feed, match %, search, categories, details (F5) | Filters B5, more than 50 posts (F5) |
-| Apply, statuses, applicants sorted, accept / refuse (F6) | CV attached, in-app status alerts (F6) |
+| Apply, statuses, applicants sorted, accept / refuse, CV attached, in-app status count (F6) | — |
 | Phone revealed only after acceptance, WhatsApp / call (F7) | Shift completion, no-shows, history (F8) |
 | Settings, account deletion, offline lists, FR/AR, dark, D5 help / privacy / terms, CV E1/E3/E4 (F9) | D1 + reminder (F10), D4 (F11), C2 (F12) |
 
@@ -457,6 +457,12 @@ No metal parts. Pad on the left.
   « Télécharger » (the share sheet saves to Files), no E2, photo or reordering yet. « CV par défaut » (`cv.attach`,
   on by default) is read by F6. E1 « Mes infos » edits the profile and comes back to E1 (`editReturn`).
   **To do on Linux:** the `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens.
+- **F6 CV joint (2026-12-10, decided by Claude, confirm):** no CV file is uploaded. The application stores only the CV
+  language (`applications.cv_language`, null = none, set once); C7 « Voir » (`/candidate/:id/cv`) draws the CV on the
+  employer's phone from `post_applicants` (profile fields, no phone / e-mail; the student's phone-only parts and
+  « via DebrJournya » experiences are not included yet). B9 offers the CV or « Ne pas joindre de CV », preset from
+  « CV par défaut ». Status alerts = a count on « Candidatures » (decisions newer than `decisionsSeen`, phone only;
+  the first list loaded counts as seen). **To do on Linux:** `b9_confirm` goldens.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

@@ -3595,6 +3595,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Réessayer'**
   String get cvRetry;
+
+  /// F6: section label on B9 and C7 above the joined CV.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV joint'**
+  String get cvAttached;
+
+  /// F6: name of a CV written in French (B9 option, C7 card).
+  ///
+  /// In fr, this message translates to:
+  /// **'CV · Français'**
+  String get cvNameFr;
+
+  /// F6: name of a CV written in Arabic (B9 option, C7 card).
+  ///
+  /// In fr, this message translates to:
+  /// **'CV · Arabe'**
+  String get cvNameAr;
+
+  /// B9: under the CV option when « CV par défaut » is on: what the employer gets.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans ton numéro ni ton e-mail · par défaut'**
+  String get b9CvText;
+
+  /// B9: under the CV option when « CV par défaut » is off.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans ton numéro ni ton e-mail'**
+  String get b9CvTextPlain;
+
+  /// B9: the option that sends the application without a CV.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne pas joindre de CV'**
+  String get b9CvNone;
+
+  /// B9: under « Ne pas joindre de CV ».
+  ///
+  /// In fr, this message translates to:
+  /// **'L’employeur verra seulement ton profil.'**
+  String get b9CvNoneText;
+
+  /// C7: under the joined CV: it has no phone or e-mail before acceptance.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coordonnées partagées après acceptation'**
+  String get c7CvInfo;
+
+  /// C7: button opening the joined CV.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir'**
+  String get c7CvView;
+
+  /// C7 → CV: title of the read-only CV an employer opens.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV de {name}'**
+  String c7CvTitle(String name);
+
+  /// F6: spoken label of the badge on « Candidatures »: decisions not seen yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 nouvelle réponse} other{{count} nouvelles réponses}}'**
+  String navApplicationsNew(int count);
 }
 
 class _AppLocalizationsDelegate
