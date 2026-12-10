@@ -373,9 +373,17 @@ class FakeBackend {
 
   // ------------------------------------------------------------ applications
 
-  Future<void> apply(String uid, String postId, String message) async {
+  Future<void> apply(
+    String uid,
+    String postId,
+    String message, {
+    String? cvLanguage,
+  }) async {
     await _step();
     _guard([message]);
+    if (cvLanguage != null && cvLanguage != 'fr' && cvLanguage != 'ar') {
+      throw const ServerException('check_violation');
+    }
     if (message.length > 300) throw const ServerException('check_violation');
     final p = _posts[postId];
     if (p == null || p.status != PostStatus.open || _past(p)) {
@@ -401,7 +409,7 @@ class FakeBackend {
       message.trim(),
       _score(p.draft, me, km),
       now(),
-    );
+    )..cvLanguage = cvLanguage;
   }
 
   /// `my_applications()`, newest first.
@@ -472,6 +480,7 @@ class FakeBackend {
             createdAt: a.createdAt,
             matchingCells: matchingCells(p.draft.schedule, s.availability),
             postSkills: p.draft.skills,
+            cvLanguage: a.cvLanguage,
           ),
     ];
   }
@@ -614,6 +623,9 @@ class _AppRow {
   ApplicationStatus status = ApplicationStatus.sent;
   DateTime? viewedAt;
   DateTime? decidedAt;
+
+  /// F6: the joined CV's language; null = no CV.
+  String? cvLanguage;
 }
 
 /// The backend every fake repository shares. Tests override it with their

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../features/cv/applicant_cv_screen.dart';
 import '../../features/cv/cv_edit_screen.dart';
 import '../../features/cv/cv_export_screen.dart';
 import '../../features/cv/cv_screen.dart';
@@ -145,6 +146,10 @@ abstract final class Routes {
 
   /// C7, from either C6.
   static String candidate(String applicationId) => '/candidate/$applicationId';
+
+  /// F6: the CV joined to that application.
+  static String candidateCv(String applicationId) =>
+      '${candidate(applicationId)}/cv';
 
   /// D3, for both sides (the role on the phone says which).
   static String contact(String applicationId, String postId) =>
@@ -889,7 +894,19 @@ final routerProvider = Provider<GoRouter>((ref) {
               : router.go(Routes.employerCandidates),
           onAccepted: (a) => router.push(Routes.contact(a.id, a.postId)),
           onSeeContact: (a) => router.push(Routes.contact(a.id, a.postId)),
+          onOpenCv: (a) => router.push(Routes.candidateCv(a.id)),
         ),
+        routes: [
+          GoRoute(
+            path: 'cv',
+            builder: (context, state) => ApplicantCvScreen(
+              applicationId: state.pathParameters['id']!,
+              onBack: () => router.canPop()
+                  ? router.pop()
+                  : router.go(Routes.candidate(state.pathParameters['id']!)),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: '/contact/:id',

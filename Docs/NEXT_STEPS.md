@@ -29,10 +29,17 @@ pushed with analyze + tests green (so the branch always works).
       photo, reordering, a separate « Télécharger » (the share sheet has « Enregistrer dans Fichiers »).
       **To do on Linux:** the new `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens. **To check on a phone:** the
       share sheet opens with the PDF (WhatsApp, Gmail, Files) and the PDF opens in a reader, FR and AR.
-- [ ] **F6 CV joint + alertes de statut**: B9 attaches the CV; the employer opens it from C7; status changes show in
-      the app (badge / banner on « Candidatures »).
+- [x] **F6 CV joint + alertes de statut** (2026-12-10): B9 « CV joint » (CV or « Ne pas joindre de CV », default from
+      E4 « CV par défaut »); the application stores the CV's language (`applications.cv_language`, migration
+      `20261210150000_cv_attached.sql`, rules cases 51, 54.1, 54.2, 87.1); C7 shows « CV joint » → « Voir » opens it,
+      drawn on the employer's phone from what C7 already reads (no phone / e-mail, no student-only parts). Status
+      alerts: a count on « Candidatures » for decisions not seen yet (kept on the phone, `decisionsSeen`), cleared on
+      that tab; the push banner (already built) shows them live. **Not done:** the employer's copy has no
+      « via DebrJournya » experiences (needs an RPC returning the student's past accepted posts for an application
+      with a CV; plan it with B12/F8 history); no badge for « Vue ». **To do on Linux:** `b9_confirm` goldens (new
+      section). **Apply the migration** with the others in §2.
 
-Anything not ticked here when the session ended was not finished: start from the last commit and redo it.
+All four are done. Anything not ticked here when a session ends was not finished: start from the last commit.
 
 ---
 
@@ -73,7 +80,7 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 2. Firebase → Project settings → Service accounts → Generate new private key.
 3. Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = the JSON content, `PUSH_SECRET` = a long random
    string. Delete the JSON file.
-4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql` (and every
+4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql`, `20261210150000_cv_attached.sql` (and every
    later migration of this batch, in date order), run
    `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
 5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.

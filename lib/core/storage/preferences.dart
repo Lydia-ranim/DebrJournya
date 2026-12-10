@@ -32,6 +32,10 @@ abstract final class PrefKeys {
   /// E4 « CV par défaut »: attach the CV to applications (F6). Default on.
   static const cvAttach = 'cvAttach';
 
+  /// F6: the latest decision (accepted / refused) the student has seen on
+  /// B10; later ones put a count on the « Candidatures » tab (ISO date).
+  static const decisionsSeen = 'decisionsSeen';
+
   /// Everything tied to the signed-in account (cleared on sign-out).
   static const account = [
     accountId,
@@ -40,5 +44,6 @@ abstract final class PrefKeys {
     setupSkipped,
     cvExtras,
     cvAttach,
+    decisionsSeen,
   ];
 }

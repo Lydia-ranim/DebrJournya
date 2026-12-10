@@ -2845,5 +2845,59 @@
   "cvRetry": "Réessayer",
   "@cvRetry": {
     "description": "E4 retry button."
+  },
+  "cvAttached": "CV joint",
+  "@cvAttached": {
+    "description": "F6: section label on B9 and C7 above the joined CV."
+  },
+  "cvNameFr": "CV · Français",
+  "@cvNameFr": {
+    "description": "F6: name of a CV written in French (B9 option, C7 card)."
+  },
+  "cvNameAr": "CV · Arabe",
+  "@cvNameAr": {
+    "description": "F6: name of a CV written in Arabic (B9 option, C7 card)."
+  },
+  "b9CvText": "Sans ton numéro ni ton e-mail · par défaut",
+  "@b9CvText": {
+    "description": "B9: under the CV option when « CV par défaut » is on: what the employer gets."
+  },
+  "b9CvTextPlain": "Sans ton numéro ni ton e-mail",
+  "@b9CvTextPlain": {
+    "description": "B9: under the CV option when « CV par défaut » is off."
+  },
+  "b9CvNone": "Ne pas joindre de CV",
+  "@b9CvNone": {
+    "description": "B9: the option that sends the application without a CV."
+  },
+  "b9CvNoneText": "L’employeur verra seulement ton profil.",
+  "@b9CvNoneText": {
+    "description": "B9: under « Ne pas joindre de CV »."
+  },
+  "c7CvInfo": "Coordonnées partagées après acceptation",
+  "@c7CvInfo": {
+    "description": "C7: under the joined CV: it has no phone or e-mail before acceptance."
+  },
+  "c7CvView": "Voir",
+  "@c7CvView": {
+    "description": "C7: button opening the joined CV."
+  },
+  "c7CvTitle": "CV de {name}",
+  "@c7CvTitle": {
+    "description": "C7 → CV: title of the read-only CV an employer opens.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "navApplicationsNew": "{count, plural, =1{1 nouvelle réponse} other{{count} nouvelles réponses}}",
+  "@navApplicationsNew": {
+    "description": "F6: spoken label of the badge on « Candidatures »: decisions not seen yet.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -135,6 +135,7 @@ class Applicant {
     required this.createdAt,
     this.matchingCells = 0,
     this.postSkills = const [],
+    this.cvLanguage,
   });
 
   final String id;
@@ -158,6 +159,10 @@ class Applicant {
   final int matchingCells;
   final List<String> postSkills;
 
+  /// F6: the language of the CV the student joined (`fr` / `ar`); null when
+  /// none was joined.
+  final String? cvLanguage;
+
   factory Applicant.fromRow(Map<String, dynamic> r) => Applicant(
     id: r['id'] as String,
     postId: r['post_id'] as String,
@@ -177,6 +182,7 @@ class Applicant {
     createdAt: DateTime.parse(r['created_at'] as String),
     matchingCells: r['matching_cells'] as int? ?? 0,
     postSkills: Rows.strings(r['post_skills']),
+    cvLanguage: r['cv_language'] as String?,
   );
 }
 

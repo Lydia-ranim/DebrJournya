@@ -19,9 +19,12 @@ import '../../../core/widgets/initials_tile.dart';
 import '../../../core/widgets/labels.dart';
 import '../../../core/widgets/load_failure.dart';
 import '../../../core/widgets/loading_dots.dart';
+import '../../../core/widgets/option_card.dart';
 import '../../../core/widgets/page_notice.dart';
 import '../../../core/widgets/text_area.dart';
 import '../../../core/widgets/top_bar.dart';
+import '../../cv/data/cv_providers.dart';
+import '../../cv/data/cv_store.dart';
 import '../../posts/data/post_repository.dart';
 import '../../posts/domain/post.dart';
 import '../../student/domain/student_profile.dart';
@@ -56,6 +59,9 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     with PageNotices<ApplyScreen> {
   final _message = TextEditingController();
   String? _messageError;
+
+  /// F6: the student's choice on this application; null = « CV par défaut ».
+  bool? _joinCv;
   var _sending = false;
 
   static const maxMessage = 300;
@@ -63,6 +69,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
   static const _cardToLabel = 19.5;
   static const _labelGap = 10.5;
   static const _sectionGap = 22.5;
+  static const _optionGap = 10.0;
 
   @override
   void dispose() {
@@ -83,7 +90,14 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     });
     String? refusal;
     try {
-      await ref.read(applicationRepositoryProvider).apply(post.id, text);
+      final bool joinCv = _joinCv ?? ref.read(cvAttachProvider);
+      await ref
+          .read(applicationRepositoryProvider)
+          .apply(
+            post.id,
+            text,
+            cvLanguage: joinCv ? cvLanguage(ref, context, listen: false) : null,
+          );
       ref
         ..invalidate(feedProvider)
         ..invalidate(postDetailsProvider)
@@ -147,6 +161,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     }
 
     final profile = ref.watch(myStudentProfileProvider).value;
+    final bool joinCv = _joinCv ?? ref.watch(cvAttachProvider);
     return FormPage(
       topGap: _topGap,
       notice: notice,
@@ -165,6 +180,28 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
         SectionLabel(l.b9WhatIsSent),
         const SizedBox(height: _labelGap),
         _WhatIsSent(profile: profile, cells: post.matchingCells),
+        const SizedBox(height: _sectionGap),
+        SectionLabel(l.cvAttached),
+        const SizedBox(height: _labelGap),
+        OptionCard(
+          key: const ValueKey('b9-cv'),
+          icon: LucideIcons.fileText,
+          title: cvLanguage(ref, context) == 'ar' ? l.cvNameAr : l.cvNameFr,
+          description: ref.watch(cvAttachProvider)
+              ? l.b9CvText
+              : l.b9CvTextPlain,
+          selected: joinCv,
+          onTap: () => setState(() => _joinCv = true),
+        ),
+        const SizedBox(height: _optionGap),
+        OptionCard(
+          key: const ValueKey('b9-no-cv'),
+          icon: LucideIcons.fileX,
+          title: l.b9CvNone,
+          description: l.b9CvNoneText,
+          selected: !joinCv,
+          onTap: () => setState(() => _joinCv = false),
+        ),
         const SizedBox(height: _sectionGap),
         TextArea(
           label: l.b9Message,
