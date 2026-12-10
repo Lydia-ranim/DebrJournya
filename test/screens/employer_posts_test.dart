@@ -225,11 +225,39 @@ void main() {
   });
 
   group('C5 Annonce', () {
-    Widget c5(String id, {VoidCallback? onSeeCandidates}) => PostAdminScreen(
+    Widget c5(
+      String id, {
+      VoidCallback? onSeeCandidates,
+      Future<bool> Function(Post)? onEdit,
+    }) => PostAdminScreen(
       postId: id,
       onBack: () {},
       onSeeCandidates: onSeeCandidates ?? () {},
+      onEdit: onEdit ?? (_) async => false,
     );
+
+    testWidgets('« Modifier » opens the editor on this post; saved → notice', (
+      tester,
+    ) async {
+      final edited = <String>[];
+      await tester.pumpWidget(
+        harness(
+          c5(
+            'p1',
+            onEdit: (post) async {
+              edited.add(post.title);
+              return true;
+            },
+          ),
+          overrides: signedInAs(cafe),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Modifier'));
+      await tester.pump();
+      expect(edited, ['Serveur·se en café']);
+      expect(find.text('Annonce mise à jour.'), findsOneWidget);
+    });
 
     screenGoldens(
       'c5_post',

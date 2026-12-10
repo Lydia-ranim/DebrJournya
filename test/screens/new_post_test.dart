@@ -402,6 +402,57 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
   });
+  group('F4 Modifier l’annonce', () {
+    Future<Post> serveurPost(WidgetTester tester, FakeBackend backend) async =>
+        (await tester.runAsync(() => backend.myPosts(cafe)))!
+            .firstWhere((p) => p.title == 'Serveur·se en café');
+
+    testWidgets('filled in, type fixed, « Enregistrer » saves at once', (
+      tester,
+    ) async {
+      tester.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(390, 1400);
+      addTearDown(tester.view.reset);
+      final backend = testBackend();
+      final post = await serveurPost(tester, backend);
+      var saved = 0;
+      await tester.pumpWidget(
+        harness(
+          NewPostScreen(editing: post, onBack: () {}, onSaved: () => saved++),
+          overrides: signedInAs(cafe, backend: backend),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Modifier l’annonce'), findsOneWidget);
+      expect(find.text('Enregistrer'), findsOneWidget);
+      expect(find.text('Aperçu'), findsNothing);
+      expect(
+        find.widgetWithText(AppTextField, 'Serveur·se en café'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Job'));
+      await tester.pump();
+      expect(
+        find.text('Le type d’une annonce publiée ne change pas.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(AppTextField, 'Serveur·se en café'),
+        'Serveur·se en terrasse',
+      );
+      await tester.tap(find.text('Enregistrer'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(saved, 1);
+      final after = (await tester.runAsync(() => backend.post(cafe, post.id)))!;
+      expect(after.title, 'Serveur·se en terrasse');
+      expect(after.kind, PostKind.mission);
+    });
+  });
 }
 
 /// The last post handed to the preview by a C3 under test.

@@ -187,6 +187,48 @@ class FakeBackend {
     return id;
   }
 
+  /// Same rules as `private.guard_post_update` (F4).
+  Future<void> updatePost(String uid, String id, PostDraft d) async {
+    await _step();
+    final p = _posts[id];
+    if (p == null || p.employerId != uid) return; // RLS: no row updated
+    _guard([d.title, d.address, d.description, ...d.skills]);
+    if (p.status == PostStatus.closed) throw const PostNotOpenException();
+    final old = p.draft;
+    if (p.accepted > 0 &&
+        (d.paid != old.paid ||
+            d.payAmount != old.payAmount ||
+            d.payUnit != old.payUnit ||
+            d.schedule != old.schedule)) {
+      throw const PostHasAcceptedException();
+    }
+    if (d.places < p.accepted) throw const PlacesBelowAcceptedException();
+    if (!d.paid && old.paid && !(_employers[uid]?.verified ?? false)) {
+      throw const UnpaidNeedsVerificationException();
+    }
+    if (d.schedule.isPast(now())) throw const PostInPastException();
+    if (!d.paid && d.kind != PostKind.event) {
+      throw const ServerException('posts_unpaid_events_only');
+    }
+    p
+      ..draft = PostDraft(
+        kind: old.kind,
+        title: d.title.trim(),
+        category: d.category,
+        paid: d.paid,
+        payAmount: d.paid ? d.payAmount : null,
+        payUnit: d.paid ? d.payUnit : null,
+        schedule: d.schedule,
+        communeId: d.communeId,
+        address: d.address.trim(),
+        places: d.places,
+        skills: d.skills,
+        languages: d.languages,
+        description: d.description.trim(),
+      )
+      ..status = p.accepted >= d.places ? PostStatus.filled : PostStatus.open;
+  }
+
   Future<void> closePost(String uid, String id) async {
     await _step();
     final p = _posts[id];
@@ -547,7 +589,7 @@ class _PostRow {
 
   final String id;
   final String employerId;
-  final PostDraft draft;
+  PostDraft draft;
   final DateTime createdAt;
   PostStatus status = PostStatus.open;
   int accepted = 0;

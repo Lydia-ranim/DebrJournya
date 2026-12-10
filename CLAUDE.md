@@ -35,7 +35,7 @@ decision is made or an open question is answered, update the relevant section in
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
 | Student profile, skills, weekly grid (F2, F3) | Exam / holiday exceptions (F3) |
-| Company, create / preview / close a post, 3-post limit (F4) | Edit a post (F4) |
+| Company, create / preview / close / edit a post, 3-post limit (F4) | — |
 | Feed, match %, search, categories, details (F5) | Filters B5, more than 50 posts (F5) |
 | Apply, statuses, applicants sorted, accept / refuse (F6) | CV attached, in-app status alerts (F6) |
 | Phone revealed only after acceptance, WhatsApp / call (F7) | Shift completion, no-shows, history (F8) |
@@ -442,6 +442,11 @@ No metal parts. Pad on the left.
   someone who knows Law 18-07 before launch**). « Nous écrire » saves to `support_messages` (no read access for
   users, 5 a day, read in the dashboard); before sign-in the form is replaced by « Connecte-toi pour nous écrire ».
   D2 has an « À propos » group with the three rows. **To do on Linux:** the new `d5_help`, `d5_privacy` goldens.
+- **F4 edit a post (2026-12-10, decided by Claude, confirm):** C5 « Modifier » → C3 in edit mode (`editing:`), saved
+  directly (no preview). The type never changes; once someone is accepted the dates, hours and pay are locked (they
+  agreed to them); places can't go below the accepted count and set « Pourvue » / « Ouverte »; a closed post can't
+  change. SQL: `private.guard_post_update` (depth 1 only, so accepting still works). Applicants' stored match is not
+  recomputed. **To do on Linux:** `c5_post` goldens now show « Modifier » next to « Clôturer » (as in the mockup).
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

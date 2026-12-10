@@ -3187,6 +3187,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'À propos'**
   String get d2About;
+
+  /// F4: C3 title when editing a published post.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l’annonce'**
+  String get c3EditTitle;
+
+  /// F4: tapping another type while editing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le type d’une annonce publiée ne change pas.'**
+  String get c3KindLocked;
+
+  /// F4: save refused, an applicant is already accepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quelqu’un est déjà accepté : les dates, les horaires et la rémunération ne changent plus.'**
+  String get c3LockedAfterAccept;
+
+  /// F4: save refused, fewer places than accepted people.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà {count} acceptés : garde au moins {count} places.'**
+  String c3PlacesBelowAccepted(int count);
+
+  /// F4: save refused, the post was closed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette annonce est clôturée : elle ne peut plus changer.'**
+  String get c3EditClosed;
+
+  /// C5 bottom button: edit the post (F4).
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier'**
+  String get c5Edit;
+
+  /// C5 notice after F4 save.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annonce mise à jour.'**
+  String get c5Saved;
 }
 
 class _AppLocalizationsDelegate

@@ -31,11 +31,15 @@ class PostAdminScreen extends ConsumerStatefulWidget {
     required this.postId,
     required this.onBack,
     required this.onSeeCandidates,
+    this.onEdit,
   });
 
   final String postId;
   final VoidCallback onBack;
   final VoidCallback onSeeCandidates;
+
+  /// F4 « Modifier » (C3 on this post); true once saved.
+  final Future<bool> Function(Post post)? onEdit;
 
   @override
   ConsumerState<PostAdminScreen> createState() => _PostAdminScreenState();
@@ -139,12 +143,38 @@ class _PostAdminScreenState extends ConsumerState<PostAdminScreen>
       header: header,
       bottom: canClose
           ? BottomActionBar(
-              child: AppButton(
-                label: l.c5Close,
-                icon: LucideIcons.lock,
-                variant: AppButtonVariant.dangerOutline,
-                loading: _closing,
-                onPressed: _closing ? null : _close,
+              child: Row(
+                children: [
+                  if (widget.onEdit case final edit?) ...[
+                    Expanded(
+                      child: AppButton(
+                        label: l.c5Edit,
+                        icon: LucideIcons.pencil,
+                        variant: AppButtonVariant.outline,
+                        onPressed: _closing
+                            ? null
+                            : () async {
+                                if (await edit(post) && mounted) {
+                                  showMessage(
+                                    l.c5Saved,
+                                    icon: LucideIcons.circleCheck,
+                                  );
+                                }
+                              },
+                      ),
+                    ),
+                    const SizedBox(width: Space.md),
+                  ],
+                  Expanded(
+                    child: AppButton(
+                      label: l.c5Close,
+                      icon: LucideIcons.lock,
+                      variant: AppButtonVariant.dangerOutline,
+                      loading: _closing,
+                      onPressed: _closing ? null : _close,
+                    ),
+                  ),
+                ],
               ),
             )
           : null,

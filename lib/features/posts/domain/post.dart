@@ -126,6 +126,23 @@ class Post {
   final int applicants;
   final int newApplicants;
 
+  /// What the C3 form edits (F4 « Modifier »).
+  PostDraft toDraft() => PostDraft(
+    kind: kind,
+    title: title,
+    category: category,
+    paid: paid,
+    payAmount: payAmount,
+    payUnit: payUnit,
+    schedule: schedule,
+    communeId: communeId,
+    address: address,
+    places: places,
+    skills: skills,
+    languages: languages,
+    description: description,
+  );
+
   /// Open, not over and with a place left: a student can apply.
   bool get acceptsApplications =>
       status == PostStatus.open && !isPast && acceptedCount < places;

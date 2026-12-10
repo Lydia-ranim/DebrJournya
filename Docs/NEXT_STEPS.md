@@ -18,7 +18,9 @@ pushed with analyze + tests green (so the branch always works).
       5 a day, read in the dashboard), privacy policy and terms; sign-up links and the D2 « À propos » rows open it.
       **To do by a person:** have the privacy and terms texts (`d5Privacy…`, `d5Terms…` in the ARB files) read by
       someone who knows Law 18-07 before the public launch (hosting in the EU may need an ANPDP declaration).
-- [ ] **F4 Modifier une annonce**: C5 « Modifier » opens C3 filled in; saves the post (server checks the same rules).
+- [x] **F4 Modifier une annonce** (2026-12-10): C5 « Modifier » opens C3 filled in, « Enregistrer » saves. Type
+      fixed; once someone is accepted, dates / hours / pay are locked; places ≥ accepted; closed posts can't change.
+      Migration `20261210140000_edit_post.sql` + rules cases 35.x, 79.x, 83.1.
 - [ ] **F9 Mon CV (E1 / E3 / E4)**: CV built from the profile, preview, PDF made on the phone, share.
 - [ ] **F6 CV joint + alertes de statut**: B9 attaches the CV; the employer opens it from C7; status changes show in
       the app (badge / banner on « Candidatures »).
@@ -64,7 +66,7 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 2. Firebase → Project settings → Service accounts → Generate new private key.
 3. Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = the JSON content, `PUSH_SECRET` = a long random
    string. Delete the JSON file.
-4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql` (and every
+4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql` (and every
    later migration of this batch, in date order), run
    `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
 5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.

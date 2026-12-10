@@ -132,6 +132,9 @@ abstract final class Routes {
   /// C6 for one post, from C5.
   static String postCandidates(String id) => '${employerPost(id)}/candidates';
 
+  /// F4: C3 on a published post (extra: the [Post]).
+  static String editPost(String id) => '${employerPost(id)}/edit';
+
   /// C7, from either C6.
   static String candidate(String applicationId) => '/candidate/$applicationId';
 
@@ -572,8 +575,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                       onSeeCandidates: () => router.push(
                         Routes.postCandidates(state.pathParameters['id']!),
                       ),
+                      onEdit: (post) async =>
+                          await router.push<bool>(
+                            Routes.editPost(post.id),
+                            extra: post,
+                          ) ??
+                          false,
                     ),
                     routes: [
+                      GoRoute(
+                        path: 'edit',
+                        parentNavigatorKey: rootKey,
+                        redirect: (context, state) => state.extra is Post
+                            ? null
+                            : Routes.employerPost(state.pathParameters['id']!),
+                        builder: (context, state) => NewPostScreen(
+                          editing: state.extra! as Post,
+                          onBack: () => router.pop(false),
+                          onSaved: () => router.pop(true),
+                        ),
+                      ),
                       GoRoute(
                         path: 'candidates',
                         parentNavigatorKey: rootKey,

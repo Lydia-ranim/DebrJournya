@@ -314,4 +314,98 @@ void main() {
       expect((after.acceptedCount, after.status), (0, PostStatus.open));
     },
   );
+  group('F4 edit a post (parity: rules.sql 35.x, 79.x, 83.1)', () {
+    Future<String> fresh({int places = 2}) async {
+      for (final p in await db.myPosts(cafe)) {
+        if (p.status != PostStatus.closed) await db.closePost(cafe, p.id);
+      }
+      return db.createPost(cafe, draft(places: places));
+    }
+
+    PostDraft edited({
+      Schedule? schedule,
+      int places = 2,
+      String description = 'Aider en salle, service du soir et du week-end.',
+      PostKind kind = PostKind.mission,
+    }) => draft(
+      schedule: schedule,
+      places: places,
+      description: description,
+      kind: kind,
+    );
+
+    test('text and places change; the type never does', () async {
+      final id = await fresh();
+      await db.updatePost(cafe, id, edited(places: 3, kind: PostKind.job));
+      final p = (await db.post(cafe, id))!;
+      expect(p.description, 'Aider en salle, service du soir et du week-end.');
+      expect(p.places, 3);
+      expect(p.kind, PostKind.mission);
+    });
+
+    test('nobody else edits it; no phone number; no past date', () async {
+      final id = await fresh();
+      await db.updatePost('someone-else', id, edited(places: 9));
+      expect((await db.post(cafe, id))!.places, 2);
+      await expectLater(
+        db.updatePost(
+          cafe,
+          id,
+          edited(description: 'Appelle le 0661 23 45 67'),
+        ),
+        throwsA(isA<ContactInfoException>()),
+      );
+      await expectLater(
+        db.updatePost(
+          cafe,
+          id,
+          edited(
+            schedule: Schedule.once(
+              date: now.subtract(const Duration(days: 3)),
+              start: 480,
+              end: 600,
+            ),
+          ),
+        ),
+        throwsA(isA<PostInPastException>()),
+      );
+    });
+
+    test('someone accepted: hours and pay stay, places >= accepted; '
+        'the status follows the places', () async {
+      final id = await fresh(places: 1);
+      await db.apply(me, id, '');
+      final app = (await db.applicants(cafe, postId: id)).single;
+      await db.decide(cafe, app.id, accept: true);
+      expect((await db.post(cafe, id))!.status, PostStatus.filled);
+      await expectLater(
+        db.updatePost(
+          cafe,
+          id,
+          edited(
+            places: 1,
+            schedule: const Schedule.recurring(days: 96, start: 540, end: 840),
+          ),
+        ),
+        throwsA(isA<PostHasAcceptedException>()),
+      );
+      await expectLater(
+        db.updatePost(cafe, id, edited(places: 0)),
+        throwsA(isA<PlacesBelowAcceptedException>()),
+      );
+      await db.updatePost(cafe, id, edited(places: 2));
+      expect((await db.post(cafe, id))!.status, PostStatus.open);
+      await db.updatePost(cafe, id, edited(places: 1));
+      expect((await db.post(cafe, id))!.status, PostStatus.filled);
+    });
+
+    test('a closed post cannot change', () async {
+      final id = await fresh();
+      await db.closePost(cafe, id);
+      await expectLater(
+        db.updatePost(cafe, id, edited()),
+        throwsA(isA<PostNotOpenException>()),
+      );
+    });
+  });
 }
