@@ -27,8 +27,8 @@ import 'data/account_repository.dart';
 enum _Busy { none, editing, signingOut, deleting }
 
 /// D2 « Réglages », the « Profil » (student) and « Entreprise » (employer)
-/// tab: who is signed in and « Modifier », the language, editing the
-/// profile, the free slots (students), signing out, deleting the account
+/// tab: who is signed in and « Modifier », the account (its e-mail and
+/// password, to change), the language, editing the profile, the free slots (students), signing out, deleting the account
 /// (Law 18-07).
 ///
 /// Not in v1 (hidden): the notification toggles and « Aide »,
@@ -41,6 +41,8 @@ class SettingsScreen extends ConsumerStatefulWidget {
     required this.onLanguage,
     required this.onSignOut,
     this.onAvailability,
+    this.onChangeEmail,
+    this.onChangePassword,
   });
 
   final UserRole role;
@@ -57,6 +59,11 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
   /// « Mes disponibilités » (students; no row without it).
   final VoidCallback? onAvailability;
+
+  /// « Compte » rows: change the e-mail / the password. Each returns true
+  /// once the change is made. No « Compte » group without [onChangeEmail].
+  final Future<bool> Function()? onChangeEmail;
+  final Future<bool> Function()? onChangePassword;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -86,6 +93,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     }
   }
 
+  Future<void> _change(Future<bool> Function() open, String done) async {
+    if (await open() && mounted) {
+      showMessage(done, icon: LucideIcons.circleCheck);
+    }
+  }
+
   Future<void> _delete() async {
     final l = AppLocalizations.of(context);
     final ok = await showConfirmSheet(
@@ -108,6 +121,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final l = AppLocalizations.of(context);
     final type = context.type;
     final idle = _busy == _Busy.none;
+    final user = ref.watch(authRepositoryProvider).currentUser;
+    final changeEmail = widget.onChangeEmail;
+    final changePassword = widget.onChangePassword;
+    final ownPassword = user?.hasPassword ?? false;
     return FormPage(
       topGap: _topGap,
       header: TopBar(title: l.d2Title),
@@ -118,7 +135,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
           editing: _busy == _Busy.editing,
           onEdit: idle ? () => _run(_Busy.editing, widget.onEditProfile) : null,
         ),
-        const SizedBox(height: _cardToSection),
+        if (user != null && changeEmail != null) ...[
+          const SizedBox(height: _cardToSection),
+          SectionLabel(l.d2Account),
+          const SizedBox(height: _sectionToGroup),
+          SettingsGroup(
+            children: [
+              // A Google account's address belongs to Google.
+              SettingsTile(
+                icon: LucideIcons.mail,
+                label: l.d2Email,
+                detail: user.email ?? '',
+                value: ownPassword ? null : l.d2SignedInWithGoogle,
+                chevron: ownPassword,
+                onTap: idle && ownPassword
+                    ? () => _change(changeEmail, l.d2EmailChanged)
+                    : null,
+              ),
+              if (ownPassword && changePassword != null)
+                SettingsTile(
+                  icon: LucideIcons.keyRound,
+                  label: l.d2Password,
+                  onTap: idle
+                      ? () => _change(changePassword, l.d2PasswordChanged)
+                      : null,
+                ),
+            ],
+          ),
+          const SizedBox(height: _groupGap),
+        ] else
+          const SizedBox(height: _cardToSection),
         SectionLabel(l.d2Preferences),
         const SizedBox(height: _sectionToGroup),
         SettingsGroup(

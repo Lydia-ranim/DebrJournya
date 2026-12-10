@@ -22,6 +22,8 @@ import '../../features/employer/company_screen.dart';
 import '../../features/employer/data/employer_repository.dart';
 import '../../features/employer/domain/employer_profile.dart';
 import '../../features/language/language_screen.dart';
+import '../../features/notifications/push_controller.dart';
+import '../../features/notifications/push_scope.dart';
 import '../../features/onboarding/onboarding_screen.dart';
 import '../../features/posts/data/post_repository.dart';
 import '../../features/posts/domain/post.dart';
@@ -33,6 +35,8 @@ import '../../features/posts/employer/post_published_screen.dart';
 import '../../features/posts/student/feed_screen.dart';
 import '../../features/posts/student/post_details_screen.dart';
 import '../../features/role/role_screen.dart';
+import '../../features/settings/change_email_screen.dart';
+import '../../features/settings/change_password_screen.dart';
 import '../../features/settings/settings_screen.dart';
 import '../../features/shell/employer_shell.dart';
 import '../../features/shell/soon_tab.dart';
@@ -49,7 +53,9 @@ import '../matching/week_grid.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/locale_provider.dart';
 import '../storage/cache.dart';
+import '../push/push_service.dart';
 import '../storage/preferences.dart';
+import '../supabase/supabase_config.dart';
 import '../widgets/coming_soon_screen.dart';
 
 /// Every route path, in one place. Screens navigate with `context.go(Routes.x)`.
@@ -105,6 +111,10 @@ abstract final class Routes {
   /// D2 « Langue »: A3, back to D2.
   static const settingsLanguage = '/settings/language';
 
+  /// D2 « Compte »: change the e-mail / the password; pop true once done.
+  static const accountEmail = '/settings/email';
+  static const accountPassword = '/settings/password';
+
   /// « Mes disponibilités » for a student who finished setup.
   static const availability = '/availability';
 
@@ -150,6 +160,15 @@ abstract final class Routes {
       role == UserRole.student ? studentHome : employerHome;
 }
 
+/// Where a tapped notification leads: the post's applicants (employer) or
+/// « Mes candidatures » (student).
+String pushDestination(PushTarget target) => switch (target) {
+  PushTarget(kind: PushKind.applicationReceived, :final postId?) =>
+    Routes.postCandidates(postId),
+  PushTarget(kind: PushKind.applicationReceived) => Routes.employerCandidates,
+  _ => Routes.studentApplications,
+};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authRepositoryProvider);
   final prefs = ref.watch(sharedPreferencesProvider);
@@ -165,7 +184,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     for (final key in PrefKeys.account) {
       await prefs.remove(key);
     }
-    await ref.read(jsonCacheProvider).clear();
+    await ref.read(listCacheProvider).clear();
     ref.invalidate(studentDraftProvider);
   }
 
@@ -227,6 +246,8 @@ final routerProvider = Provider<GoRouter>((ref) {
   String? setupReturn;
 
   Future<void> signOut(GoRouter router) async {
+    // While the session still allows it: no more pushes to this phone.
+    await ref.read(pushControllerProvider).deactivate();
     await forgetAccount();
     setupReturn = null;
     try {
@@ -296,6 +317,10 @@ final routerProvider = Provider<GoRouter>((ref) {
     router.go(Routes.studentProfile);
   }
 
+  /// Opens a D2 « Compte » screen; true once the change is made.
+  Future<bool> changeAccount(GoRouter router, String path) async =>
+      await router.push<bool>(path) ?? false;
+
   /// D2 « Modifier » (employer): C1 on the saved business. Throws offline.
   Future<void> editCompany(GoRouter router) async {
     final company = await ref.refresh(myEmployerProfileProvider.future);
@@ -306,7 +331,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     );
   }
 
-  final refresh = _StreamListenable(auth.changes);
+  // The redirect only depends on who is signed in. Other auth events (the
+  // e-mail changed, the session renewed) must not rebuild the pushed screens:
+  // they would lose their arguments (the code screen its address).
+  final refresh = _StreamListenable(
+    auth.changes.map((user) => user?.id).distinct(),
+  );
   ref.onDispose(refresh.dispose);
 
   // Screens above a tab bar (C3, C5…) go on the root navigator.
@@ -420,12 +450,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           return CodeScreen(
             email: args.email,
             purpose: args.purpose,
+            previewCode: SupabaseConfig.isConfigured
+                ? null
+                : FakeAuthRepository.code,
             onChangeEmail: () => router.pop(),
             // A recovery sign-in opens the new-password screen through the
             // passwordRecovery stream; a sign-up moves on here.
-            onVerified: args.purpose == CodePurpose.recovery
-                ? null
-                : () async => router.go(await signedInDestination()),
+            onVerified: switch (args.purpose) {
+              CodePurpose.recovery => null,
+              // Back to « Changer d’e-mail », which closes too.
+              CodePurpose.emailChange => () => router.pop(true),
+              CodePurpose.signUp => () async => router.go(
+                await signedInDestination(),
+              ),
+            },
           );
         },
       ),
@@ -469,11 +507,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             CompanyScreen(onDone: () => router.go(Routes.employerHome)),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => EmployerShell(
-          index: shell.currentIndex,
-          onTab: (i) =>
-              shell.goBranch(i, initialLocation: i == shell.currentIndex),
-          child: shell,
+        builder: (context, state, shell) => PushScope(
+          onOpen: (target) => router.go(pushDestination(target)),
+          child: EmployerShell(
+            index: shell.currentIndex,
+            onTab: (i) =>
+                shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            child: shell,
+          ),
         ),
         branches: [
           StatefulShellBranch(
@@ -581,6 +622,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   role: UserRole.employer,
                   onEditProfile: () => editCompany(router),
                   onLanguage: () => router.push(Routes.settingsLanguage),
+                  onChangeEmail: () =>
+                      changeAccount(router, Routes.accountEmail),
+                  onChangePassword: () =>
+                      changeAccount(router, Routes.accountPassword),
                   onSignOut: () => signOut(router),
                 ),
                 routes: [
@@ -604,11 +649,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => StudentShell(
-          index: shell.currentIndex,
-          onTab: (i) =>
-              shell.goBranch(i, initialLocation: i == shell.currentIndex),
-          child: shell,
+        builder: (context, state, shell) => PushScope(
+          onOpen: (target) => router.go(pushDestination(target)),
+          child: StudentShell(
+            index: shell.currentIndex,
+            onTab: (i) =>
+                shell.goBranch(i, initialLocation: i == shell.currentIndex),
+            child: shell,
+          ),
         ),
         branches: [
           StatefulShellBranch(
@@ -729,6 +777,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                   role: UserRole.student,
                   onEditProfile: () => editStudentProfile(router),
                   onLanguage: () => router.push(Routes.settingsLanguage),
+                  onChangeEmail: () =>
+                      changeAccount(router, Routes.accountEmail),
+                  onChangePassword: () =>
+                      changeAccount(router, Routes.accountPassword),
                   onAvailability: () =>
                       editAvailability(router, from: Routes.studentProfile),
                   onSignOut: () => signOut(router),
@@ -778,6 +830,26 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => LanguageScreen(
           onBack: () => router.pop(),
           onChosen: () => router.pop(),
+        ),
+      ),
+      GoRoute(
+        path: Routes.accountEmail,
+        builder: (context, state) => ChangeEmailScreen(
+          onBack: () => router.pop(),
+          onCodeSent: (email) async =>
+              await router.push<bool>(
+                Routes.verify,
+                extra: VerifyArgs(email, CodePurpose.emailChange),
+              ) ??
+              false,
+          onDone: () => router.pop(true),
+        ),
+      ),
+      GoRoute(
+        path: Routes.accountPassword,
+        builder: (context, state) => ChangePasswordScreen(
+          onBack: () => router.pop(),
+          onDone: () => router.pop(true),
         ),
       ),
       GoRoute(

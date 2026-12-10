@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -16,11 +17,12 @@ import '../../core/widgets/status_banner.dart';
 import '../../core/widgets/text_action.dart';
 import 'data/auth_repository.dart';
 import 'domain/credentials.dart';
+import 'logic/code_bloc.dart';
 
 /// A5 · Code: the code e-mailed to [email], to confirm a new
 /// account or to reset a password ([purpose]). Verifies through
-/// [authRepositoryProvider] (which signs the user in); 3 tries per code,
-/// resend after 60 s.
+/// [authRepositoryProvider] (which signs the user in) in [CodeBloc]; 3 tries
+/// per code, resend after 60 s.
 class CodeScreen extends ConsumerStatefulWidget {
   const CodeScreen({
     super.key,
@@ -30,6 +32,7 @@ class CodeScreen extends ConsumerStatefulWidget {
     this.onChangeEmail,
     this.initialCode = '',
     this.resendAfter = const Duration(seconds: 60),
+    this.previewCode,
   });
 
   final String email;
@@ -43,11 +46,13 @@ class CodeScreen extends ConsumerStatefulWidget {
   final String initialCode;
   final Duration resendAfter;
 
+  /// The code that works when the app runs without a server (fake data, no
+  /// e-mail is sent): shown so the preview can go on. Null with Supabase.
+  final String? previewCode;
+
   @override
   ConsumerState<CodeScreen> createState() => _CodeScreenState();
 }
-
-enum _Problem { wrong, noTriesLeft, expired, tooMany, failed }
 
 class _CodeScreenState extends ConsumerState<CodeScreen> {
   // Measured on the mockups (pt).
@@ -62,48 +67,27 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   static const _timerGap = 9.0;
   static const _buttonPadding = EdgeInsetsDirectional.fromSTEB(20, 12, 20, 40);
   static const _codeLength = Credentials.codeLength;
-  static const _triesPerCode = 3;
   static const _offlineFor = Duration(seconds: 4);
 
   late final _code = TextEditingController(text: widget.initialCode);
-  late Duration _left = widget.resendAfter;
-  Timer? _ticker;
+  late final _bloc = CodeBloc(
+    auth: ref.read(authRepositoryProvider),
+    email: widget.email,
+    purpose: widget.purpose,
+    resendAfter: widget.resendAfter,
+    initialCode: widget.initialCode,
+  );
+  late CodeState _seen = _bloc.state;
   Timer? _offlineTimer;
-  int _wrongTries = 0;
-  _Problem? _problem;
-  bool _busy = false;
   bool _offline = false;
 
   @override
-  void initState() {
-    super.initState();
-    _startCountdown();
-  }
-
-  @override
   void dispose() {
-    _ticker?.cancel();
     _offlineTimer?.cancel();
+    _bloc.close();
     _code.dispose();
     super.dispose();
   }
-
-  void _startCountdown() {
-    _ticker?.cancel();
-    _left = widget.resendAfter;
-    _ticker = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() => _left -= const Duration(seconds: 1));
-      if (_left <= Duration.zero) t.cancel();
-    });
-  }
-
-  bool get _signUp => widget.purpose == CodePurpose.signUp;
-
-  bool get _locked =>
-      _problem == _Problem.noTriesLeft || _problem == _Problem.expired;
-
-  bool get _canVerify => _code.text.length == _codeLength && !_busy && !_locked;
 
   void _showOffline() {
     _offlineTimer?.cancel();
@@ -113,97 +97,38 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     setState(() => _offline = true);
   }
 
-  Future<void> _verify() async {
-    if (!_canVerify) return;
+  // Reads the boxes, not the bloc: the last digit may not have reached it.
+  void _verify() {
+    final s = _bloc.state;
+    if (_code.text.length != _codeLength || s.busy || s.locked) return;
     FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    try {
-      await ref
-          .read(authRepositoryProvider)
-          .verifyCode(widget.email, _code.text, widget.purpose);
-      if (!mounted) return;
-      setState(() => _busy = false);
-      widget.onVerified?.call();
-    } on InvalidCodeException {
-      if (!mounted) return;
-      _wrongTries++;
-      setState(() {
-        _busy = false;
-        _problem = _wrongTries >= _triesPerCode
-            ? _Problem.noTriesLeft
-            : _Problem.wrong;
-        _code.clear();
-      });
-    } on CodeExpiredException {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = _Problem.expired;
-      });
-    } on NoConnectionException {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _showOffline();
-    } on TooManyRequestsException {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = _Problem.tooMany;
-      });
-    } catch (e) {
-      debugPrint('auth failed: $e');
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = _Problem.failed;
-      });
-    }
+    _bloc.add(const CodeSubmitted());
   }
 
-  Future<void> _resend() async {
-    setState(() => _busy = true);
-    try {
-      await ref
-          .read(authRepositoryProvider)
-          .sendCode(widget.email, widget.purpose);
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _wrongTries = 0;
-        _problem = null;
-        _code.clear();
-      });
-      _startCountdown();
-    } on NoConnectionException {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      _showOffline();
-    } on TooManyRequestsException {
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = _Problem.tooMany;
-      });
-    } catch (e) {
-      debugPrint('auth failed: $e');
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _problem = _Problem.failed;
-      });
-    }
+  void _changed(BuildContext context, CodeState now) {
+    final before = _seen;
+    _seen = now;
+    if (now.code.isEmpty && _code.text.isNotEmpty) _code.clear();
+    if (now.offline != before.offline) _showOffline();
+    if (now.verified && !before.verified) widget.onVerified?.call();
   }
 
-  String _message(AppLocalizations l) => switch (_problem!) {
-    _Problem.wrong => l.codeWrong(_triesPerCode - _wrongTries),
-    _Problem.noTriesLeft => l.codeNoTriesLeft,
-    _Problem.expired => l.codeExpired,
-    _Problem.tooMany => l.commonTooManyRequests,
-    _Problem.failed => l.commonUnexpectedError,
+  String _message(AppLocalizations l, CodeState s) => switch (s.problem!) {
+    CodeProblem.wrong => l.codeWrong(s.triesLeft),
+    CodeProblem.noTriesLeft => l.codeNoTriesLeft,
+    CodeProblem.expired => l.codeExpired,
+    CodeProblem.tooMany => l.commonTooManyRequests,
+    CodeProblem.failed => l.commonUnexpectedError,
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => BlocConsumer<CodeBloc, CodeState>(
+    bloc: _bloc,
+    listener: _changed,
+    builder: _page,
+  );
+
+  Widget _page(BuildContext context, CodeState state) {
     final l = AppLocalizations.of(context);
     final type = context.type;
     final c = context.colors;
@@ -211,11 +136,11 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
 
     // The address stays left to right inside Arabic text.
     final shown = '\u2066${widget.email}\u2069';
-    final m = _left.inSeconds ~/ 60;
-    final s = (_left.inSeconds % 60).toString().padLeft(2, '0');
+    final m = state.left.inSeconds ~/ 60;
+    final s = (state.left.inSeconds % 60).toString().padLeft(2, '0');
     final time = '$m:$s';
 
-    final timer = _left > Duration.zero
+    final timer = state.left > Duration.zero
         ? Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -237,7 +162,9 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
         : Center(
             child: TextAction(
               label: l.codeResend,
-              onTap: _busy ? null : _resend,
+              onTap: state.canResend
+                  ? () => _bloc.add(const CodeResendRequested())
+                  : null,
             ),
           );
 
@@ -260,10 +187,11 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
               const SizedBox(height: _backToTitle),
               Semantics(
                 header: true,
-                child: Text(
-                  _signUp ? l.codeTitleSignUp : l.codeTitle,
-                  style: type.display,
-                ),
+                child: Text(switch (widget.purpose) {
+                  CodePurpose.signUp => l.codeTitleSignUp,
+                  CodePurpose.recovery => l.codeTitle,
+                  CodePurpose.emailChange => l.codeTitleEmailChange,
+                }, style: type.display),
               ),
               const SizedBox(height: _titleToLead),
               LinkedText(
@@ -277,18 +205,16 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                 controller: _code,
                 length: _codeLength,
                 autofocus: widget.initialCode.isEmpty,
-                enabled: !_locked,
-                error: _problem == _Problem.wrong,
+                enabled: !state.locked,
+                error: state.problem == CodeProblem.wrong,
                 semanticsLabel: l.codeFieldLabel(_codeLength),
-                onChanged: (_) => setState(() {
-                  if (_problem == _Problem.wrong) _problem = null;
-                }),
+                onChanged: (code) => _bloc.add(CodeEdited(code)),
                 onCompleted: (_) => _verify(),
               ),
               const SizedBox(height: _codeToTimer),
               timer,
               // The reset e-mail still holds a link, not a code.
-              if (!_signUp) ...[
+              if (widget.purpose == CodePurpose.recovery) ...[
                 const SizedBox(height: Space.md),
                 Center(
                   child: Text(
@@ -298,9 +224,19 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                   ),
                 ),
               ],
-              if (_problem != null) ...[
+              if (widget.previewCode case final code?) ...[
+                const SizedBox(height: Space.md),
+                Center(
+                  child: Text(
+                    l.codePreviewHint(code),
+                    textAlign: TextAlign.center,
+                    style: type.caption,
+                  ),
+                ),
+              ],
+              if (state.problem != null) ...[
                 const SizedBox(height: _timerToNotice),
-                NoticeBox(message: _message(l)),
+                NoticeBox(message: _message(l, state)),
               ],
               const SizedBox(height: Space.xxl),
             ],
@@ -320,8 +256,8 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                   padding: _buttonPadding,
                   child: AppButton(
                     label: l.codeVerify,
-                    loading: _busy,
-                    onPressed: _canVerify ? _verify : null,
+                    loading: state.busy,
+                    onPressed: state.canVerify ? _verify : null,
                   ),
                 ),
               ],

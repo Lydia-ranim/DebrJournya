@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
@@ -11,7 +12,9 @@ import '../../core/widgets/password_field.dart';
 import '../../core/widgets/text_action.dart';
 import 'data/auth_repository.dart';
 import 'domain/credentials.dart';
+import 'logic/auth_cubits.dart';
 import 'widgets/auth_layout.dart';
+import 'widgets/auth_form_view.dart';
 import 'widgets/social_buttons.dart';
 
 /// Connexion: e-mail + password, or Google / Facebook. A successful
@@ -35,89 +38,35 @@ class SignInScreen extends ConsumerStatefulWidget {
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen>
-    with OfflineBanner {
+    with OfflineBanner, AuthFormEffects {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String? _emailError;
-  String? _passwordError;
-  String? _notice;
-  bool _busy = false;
+  late final _cubit = SignInCubit(ref.read(authRepositoryProvider));
 
   @override
   void dispose() {
+    _cubit.close();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  void _clearErrors() => setState(() {
-    _emailError = null;
-    _passwordError = null;
-    _notice = null;
-  });
-
-  Future<void> _submit() async {
-    final l = AppLocalizations.of(context);
-    final email = Credentials.normalizeEmail(_email.text);
-    _clearErrors();
-    if (!Credentials.isEmail(email)) {
-      setState(() => _emailError = l.authInvalidEmail);
-      return;
-    }
-    if (_password.text.isEmpty) {
-      setState(() => _passwordError = l.authWrongCredentials);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    final auth = ref.read(authRepositoryProvider);
-    try {
-      await auth.signIn(email, _password.text);
-    } on InvalidCredentialsException {
-      _fail(() => _passwordError = l.authWrongCredentials);
-    } on EmailNotConfirmedException {
-      try {
-        await auth.sendCode(email, CodePurpose.signUp);
-        if (mounted) widget.onNeedsCode?.call(email);
-      } on NoConnectionException {
-        _fail(showOffline);
-      } on TooManyRequestsException {
-        _fail(() => _notice = l.commonTooManyRequests);
-      } on Exception {
-        _fail(() => _notice = l.commonUnexpectedError);
-      }
-    } on NoConnectionException {
-      _fail(showOffline);
-    } on TooManyRequestsException {
-      _fail(() => _notice = l.commonTooManyRequests);
-    } on Exception catch (e) {
-      debugPrint('signIn failed: $e');
-      _fail(() => _notice = l.commonUnexpectedError);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _fail(VoidCallback update) {
-    if (mounted) setState(update);
-  }
-
-  Future<void> _social(SocialProvider provider) async {
-    final l = AppLocalizations.of(context);
-    _clearErrors();
-    try {
-      await ref.read(authRepositoryProvider).signInWith(provider);
-    } on NoConnectionException {
-      _fail(showOffline);
-    } on Exception catch (e) {
-      debugPrint('social sign-in failed: $e');
-      _fail(() => _notice = l.commonUnexpectedError);
-    }
-  }
+  void _submit() => _cubit.submit(_email.text, _password.text);
 
   @override
-  Widget build(BuildContext context) {
+  void onCodeSent(String email) => widget.onNeedsCode?.call(email);
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocConsumer<SignInCubit, AuthFormState>(
+        bloc: _cubit,
+        listener: authFormChanged,
+        builder: _page,
+      );
+
+  Widget _page(BuildContext context, AuthFormState state) {
     final l = AppLocalizations.of(context);
+    final notice = authProblemText(l, state.notice);
     return AuthLayout(
       title: l.signInTitle,
       lead: AuthLead(l.signInLead),
@@ -134,16 +83,16 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                error: _emailError,
-                onChanged: (_) => _clearErrors(),
+                error: authProblemText(l, state.emailError),
+                onChanged: (_) => _cubit.edited(),
               ),
               const SizedBox(height: AuthGaps.field),
               PasswordField(
                 label: l.authPasswordLabel,
                 controller: _password,
-                error: _passwordError,
+                error: authProblemText(l, state.passwordError),
                 textInputAction: TextInputAction.done,
-                onChanged: (_) => _clearErrors(),
+                onChanged: (_) => _cubit.edited(),
                 onSubmitted: (_) => _submit(),
               ),
             ],
@@ -158,13 +107,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen>
             ),
           ),
         ),
-        if (_notice != null) ...[
-          NoticeBox(message: _notice!),
+        if (notice != null) ...[
+          NoticeBox(message: notice),
           const SizedBox(height: AuthGaps.between),
         ],
         const SizedBox(height: Space.xs),
-        AppButton(label: l.signInButton, loading: _busy, onPressed: _submit),
-        SocialButtons(onPressed: _social, enabled: !_busy),
+        AppButton(
+          label: l.signInButton,
+          loading: state.busy,
+          onPressed: _submit,
+        ),
+        SocialButtons(onPressed: _cubit.social, enabled: !state.busy),
         const SizedBox(height: AuthGaps.beforeButton),
         Center(
           child: LinkedText(

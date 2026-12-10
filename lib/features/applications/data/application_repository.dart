@@ -146,14 +146,14 @@ class MyApplicationsResult {
 final myApplicationsProvider = FutureProvider<MyApplicationsResult>((
   ref,
 ) async {
-  final cache = ref.watch(jsonCacheProvider);
+  final cache = ref.watch(listCacheProvider);
   const key = 'applications';
   try {
     final apps = await ref.watch(applicationRepositoryProvider).mine();
     await cache.writeList(key, [for (final a in apps) a.toRow()]);
     return MyApplicationsResult(apps);
   } on NoConnectionException {
-    final rows = cache.readList(key);
+    final rows = await cache.readList(key);
     if (rows == null) rethrow;
     return MyApplicationsResult([
       for (final r in rows) MyApplication.fromRow(r),

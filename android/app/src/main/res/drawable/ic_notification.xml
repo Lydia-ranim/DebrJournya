@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon of the push notifications: Jobby's briefcase and glasses
+     (lib/features/mascot, 0–100 box) as a white silhouette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M37,37 V27 Q37,19 45,19 H55 Q63,19 63,27 V37 H57.5 V28.5 Q57.5,25 54,25 H46 Q42.5,25 42.5,28.5 V37 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M14,34 H86 Q95,34 95,43 V77 Q95,86 86,86 H14 Q5,86 5,77 V43 Q5,34 14,34 Z M31,56 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z M53,56 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z" />
+</vector>

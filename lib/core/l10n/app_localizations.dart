@@ -2731,6 +2731,114 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Connexion annulée.'**
   String get linkCancelled;
+
+  /// D2 section label above E-mail / Mot de passe (shown in capitals).
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get d2Account;
+
+  /// D2 row: the account's e-mail address (shown below), opens « Changer d’e-mail ».
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail'**
+  String get d2Email;
+
+  /// D2 row: opens « Changer le mot de passe ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe'**
+  String get d2Password;
+
+  /// D2 e-mail row, trailing value for a Google account (its address can't be changed here).
+  ///
+  /// In fr, this message translates to:
+  /// **'via Google'**
+  String get d2SignedInWithGoogle;
+
+  /// D2 banner after the e-mail change.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton adresse e-mail a été modifiée.'**
+  String get d2EmailChanged;
+
+  /// D2 banner after the password change.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton mot de passe a été modifié.'**
+  String get d2PasswordChanged;
+
+  /// Change e-mail screen title (top bar).
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer d’e-mail'**
+  String get emailChangeTitle;
+
+  /// Change e-mail screen: the current address; email address.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse actuelle : {email}'**
+  String emailChangeCurrent(String email);
+
+  /// Change e-mail screen lead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre ta nouvelle adresse et ton mot de passe actuel pour confirmer que c’est bien toi.'**
+  String get emailChangeLead;
+
+  /// Change e-mail screen: field label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle adresse e-mail'**
+  String get emailChangeNewLabel;
+
+  /// Change e-mail / password screens: field label for the password in use.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe actuel'**
+  String get authCurrentPasswordLabel;
+
+  /// Error: the new address is the current one.
+  ///
+  /// In fr, this message translates to:
+  /// **'C’est déjà ton adresse.'**
+  String get authSameEmail;
+
+  /// Error: the current password typed is wrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mot de passe incorrect.'**
+  String get authWrongPassword;
+
+  /// Change password screen title (top bar).
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le mot de passe'**
+  String get passwordChangeTitle;
+
+  /// Change password screen lead.
+  ///
+  /// In fr, this message translates to:
+  /// **'Entre ton mot de passe actuel, puis le nouveau.'**
+  String get passwordChangeLead;
+
+  /// Change password screen: field label for the new password.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau mot de passe'**
+  String get passwordChangeNewLabel;
+
+  /// Code screen title when the code confirms a new e-mail address.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirme ta nouvelle adresse'**
+  String get codeTitleEmailChange;
+
+  /// Code screen, only when the app runs on fake data (no e-mail is sent); code is the code that works.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu sans serveur : le code est {code}.'**
+  String codePreviewHint(String code);
 }
 
 class _AppLocalizationsDelegate

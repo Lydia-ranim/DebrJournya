@@ -33,4 +33,36 @@ void main() {
     expect(manifest, contains('android:scheme="${url.scheme}"'));
     expect(manifest, contains('android:host="${url.host}"'));
   });
+  test('pushes show Jobby in moss, not a white square', () {
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'android:name="com.google.firebase.messaging.default_notification_icon"\s+'
+          r'android:resource="@drawable/ic_notification"',
+        ),
+      ),
+    );
+    expect(
+      manifest,
+      matches(
+        RegExp(
+          r'android:name="com.google.firebase.messaging.default_notification_color"\s+'
+          r'android:resource="@color/notification_color"',
+        ),
+      ),
+    );
+    const res = 'android/app/src/main/res';
+    expect(File('$res/drawable/ic_notification.xml').existsSync(), isTrue);
+    expect(
+      File('$res/values/notification.xml').readAsStringSync(),
+      contains('<color name="notification_color">#697C70</color>'),
+    );
+  });
+
+  test('the Firebase keys stay out of Git', () {
+    final ignored = File('.gitignore').readAsLinesSync();
+    expect(ignored, contains('android/app/google-services.json'));
+    expect(ignored, contains('android/app/src/main/res/values/firebase.xml'));
+  });
 }

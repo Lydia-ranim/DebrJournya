@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Push notifications: icon tint (moss, CLAUDE.md §7). Kept apart from
+         colors.xml, which flutter_launcher_icons writes. -->
+    <color name="notification_color">#697C70</color>
+</resources>

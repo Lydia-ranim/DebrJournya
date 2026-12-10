@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-02)** — 505 tests (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI.
+**Where we are (2026-12-10)** — 591 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI.
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | Terms, privacy, help pages (D5) — sign-up links to them |
@@ -44,16 +44,16 @@ decision is made or an open question is answered, update the relevant section in
 How far « tested » goes: every screen has widget + golden tests; the server rules were run on the live
 database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**.
 **Not verified yet:** a real sign-up with a code, Google sign-in on a phone, the employer side on a device,
-the feed and applications against the real server. Known gaps to fix with F8: a one-day post stays open until
+the feed and applications against the real server, push notifications (§9) end to end. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
 **Live problems (auth logs, 2026-11-29 02:25 UTC)** — recheck the logs before relying on this; delete a line
 once its fix is seen in them. Nobody has signed in to the live project yet (2 accounts, 0 sessions).
 1. **Sign-up by e-mail: not proven.** At 01:44 Gmail refused the SMTP login (`535 5.7.8`), so every `/signup`
-   answered 500. Since 2026-12-02 sign-up sends no code (§9), so it no longer needs SMTP — **once « Confirm email »
-   is switched off in the dashboard** (`Docs/setup/auth_providers.md` §1; until then the code screen still shows).
-   Password reset still e-mails, so SMTP must work for it. Proof needed: a new address, `/signup` 200 with a
-   session, and the app on A6.
+   answered 500. Since 2026-12-10 every new address gets a code again (§9), so **SMTP must work**: Gmail app
+   password + « Confirm email » on + the code templates, checklist in `Docs/setup/auth_providers.md` §1 (to do in
+   the dashboard, by whoever holds the Gmail account). Proof needed: a new address, `/signup` 200, the code
+   e-mail, `/verify` 200, and the app on A6.
 2. **A `/signup` 200 alone proves nothing** while « Confirm email » is on: an address that already has an account
    also gets 200, with no e-mail (`user_repeated_signup` in the logs). Test with a new one.
 3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
@@ -95,15 +95,17 @@ Source documents (authoritative, read them when a detail matters):
 │  │                               locale_provider.dart (saved language)
 │  ├─ core/router/app_router.dart  `Routes` paths + `routerProvider` (go_router)
 │  ├─ core/storage/preferences.dart  sharedPreferencesProvider + PrefKeys
+│  ├─ core/storage/cache.dart      local database (sqflite): offline copies of the feed and B10
 │  ├─ core/widgets/                shared UI kit: app_card, icon_tile, choice_card, page_header, wordmark,
 │  │                               loading_dots, app_button, page_dots, text_action, brand_header,
 │  │                               round_icon_button, app_text_field, app_checkbox, linked_text,
 │  │                               status_banner, coming_soon_screen (stand-in for routes not built yet)
 │  └─ features/<feature>/          mascot/ (Jobby), splash/ (A1), language/ (A3), onboarding/ (A2),
 │                                  auth/ (sign-in, sign-up, code, forgot / new password; data/: Auth +
-│                                  Profile repositories, Supabase + fake; domain/: credentials, phone),
-│                                  role/ (A6)
+│                                  Profile repositories, Supabase + fake; domain/: credentials, phone;
+│                                  logic/: CodeBloc + the form Cubits), role/ (A6)
 ├─ supabase/migrations/  SQL applied to the Supabase project (keep in sync with what is applied)
+├─ supabase/functions/push/  Edge Function sending the FCM pushes (tests: push_test.ts, run with node)
 ├─ test/                helpers.dart (fonts, harness, screenGoldens, robustnessTests, resetPrefs),
 │                       screens/<screen>_test.dart + screens/goldens/, lint/ (code rules, ARB parity),
 │                       app_flow_test.dart (real app end to end), goldens/ (A1 + mascot)
@@ -125,6 +127,8 @@ flutter test
 flutter run --dart-define-from-file=env/dev.json   # Supabase URL + publishable key (gitignored;
                                                   # copy env/dev.example.json). Without it: fake repos
 flutter gen-l10n                    # regenerate AppLocalizations after editing .arb files
+node --test supabase/functions/push/push_test.ts   # Edge Function « push » (Node ≥ 23)
+python3 -I tool/firebase_android_values.py         # google-services.json → res/values/firebase.xml
 flutter test --update-goldens test/screens/   # only after visually checking the change (§10)
 python3 -I tool/mockup_compare.py screen A3 test/screens/goldens/a3_language <out_dir>
 python3 -I tool/mockup_compare.py bands "Docs/design/light/A6 · Choix du rôle.png"   # read positions
@@ -155,7 +159,7 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 
 | Rule | Value | Where |
 |---|---|---|
-| Sign-in | E-mail + password (no code at sign-up since 2026-12-02), or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
+| Sign-in | E-mail + password, the address confirmed by an e-mailed code (8 digits), or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
 | Code errors | "Code incorrect, il te reste N essais" (3 per code), "Code expiré", "Trop de demandes". Resend after 60 s | A5, server |
 | Contact reveal | Phone returned by the API **only** for an `accepted` application. Block phone numbers & links in all free text before acceptance | D3, server |
 | Paid posts | Pay amount mandatory. Unpaid posts show "Non rémunéré" everywhere | C3, all cards |
@@ -198,13 +202,24 @@ Feed and the student's own applications must open offline from cache.
       data/ domain/ presentation/
   ```
 - **Packages in use:** `flutter_localizations`, `intl`, `go_router` (routes in `core/router`),
-  `flutter_riverpod` 3 (state; `Notifier`/`NotifierProvider`), `shared_preferences` (device settings),
+  `flutter_riverpod` 3 (app-wide state + dependencies; `Notifier`/`NotifierProvider`), `flutter_bloc` 9
+  (screen logic: `Cubit` / `Bloc`, see below), `shared_preferences` (device settings),
   `lucide_icons_flutter` (icons — the mockups use Lucide; use the `…Dir` variants for arrows/chevrons so
-  they mirror in Arabic); dev: `flutter_launcher_icons`, `flutter_native_splash`.
+  they mirror in Arabic), `sqflite` + `path` (local database, §9), `firebase_core` + `firebase_messaging`
+  (push, §9; configured from string resources, no Gradle plugin); dev: `flutter_launcher_icons`,
+  `flutter_native_splash`, `sqflite_common_ffi` (runs the database tests on a computer).
+- **State (decided 2026-12-10):** **Riverpod** holds what the whole app shares and gives out the repositories
+  (session, language, the B1–B3 draft, the data lists). **Bloc** holds one screen's logic when it is more than a
+  few fields: the screen creates its Cubit/Bloc in `initState` with the repository from `ref.read`, closes it in
+  `dispose`, and draws with `BlocConsumer(bloc: …)`. A `Cubit` for forms (call a method, get a state), a `Bloc`
+  for event-driven flows (timers, several triggers). They live in `features/<feature>/logic/`, never import
+  Flutter's context or l10n (errors are enums the screen turns into text), and have plain unit tests
+  (`test/unit/`). One-off effects (open the next screen, offline banner) go through the `BlocConsumer`
+  listener. Done so far: auth (A5 `CodeBloc`; sign-in, sign-up, forgot / new password Cubits). Good next
+  candidates, one per session: C3 Nouvelle annonce, B9 Postuler, C1 Entreprise.
 - **Data:** each feature has `domain/` models + an abstract repository with two implementations: Supabase, and a
   fake on the shared `FakeBackend` (tests, and the app run without `env/dev.json`).
-- **Still proposed, add when the screen needs it:** `url_launcher` (D3), `supabase_flutter`, `firebase_messaging`,
-  `flutter_local_notifications`, `pdf` + `printing`/`share_plus`, `flutter_map` (B6). Check the size budget
+- **Still proposed, add when the screen needs it:** `url_launcher` (D3), `flutter_local_notifications`, `pdf` + `printing`/`share_plus`, `flutter_map` (B6). Check the size budget
   before adding anything heavy; record choices here.
 - **Backend:** Supabase (Postgres + PostGIS for distance, Auth with phone OTP, Storage for logos/photos/
   verification docs, RLS on every table). Notifications via FCM; shift reminders are local.
@@ -375,11 +390,16 @@ No metal parts. Pad on the left.
   together. The **reset-password** e-mail still holds a link, so it keeps its redirect, the deep link and the
   router's `passwordRecovery` listener (Google needs the deep link too). Sign-up answering 500 = SMTP refused:
   look for `535` in the auth logs (Gmail wants an *app password*).
-- **No sign-up code (user, 2026-12-02, replaces the item above for sign-up):** a new account is signed in at
+- **No sign-up code (user, 2026-12-02; reversed 2026-12-10, see below):** a new account is signed in at
   once and goes to A6. Needs « Confirm email » **off** in the dashboard; `signUp` returns the user when the server
   sends a session, else null and the code screen opens as before (so the app works with either setting). Known
   cost: an account can be made with an address its owner doesn't control. Reset password still uses the
   e-mailed link/code. `FakeAuthRepository(confirmEmail: true)` tests the code path.
+- **Codes again (user, 2026-12-10, replaces the item above):** sign-up, a new e-mail (Réglages) and a forgotten
+  password all use an 8-digit e-mailed code. Gmail SMTP with an app password; « Confirm email » on, « Secure email
+  change » off; steps in `Docs/setup/auth_providers.md` §1. The app needed no change for it (it handles both
+  settings). The preview (no `env/dev.json`) asks for the code too and shows it on the code screen (« Aperçu sans
+  serveur : le code est 12345678 »); tests still pick `confirmEmail` themselves.
 - Kept per account, also in the fakes: a new account on the same phone never inherits the previous one's role
   (`FakeProfileRepository` keys roles by user id; it used to hold one role for everybody, so after an employer
   signed out a new sign-up landed on C1).
@@ -393,6 +413,30 @@ No metal parts. Pad on the left.
 - **The preview keeps you signed in:** without `env/dev.json` the fakes save accounts, the session, roles and
   profiles in prefs (`FakeStore`, keys `fake.*`, not cleared on sign-out); posts and applications still start
   from the sample data at each launch. With Supabase the session is kept by `supabase_flutter` itself.
+- **Local database (user, 2026-12-10):** `sqflite`, minimal: it holds only the offline copies of the feed and
+  « Mes candidatures » (`core/storage/cache.dart`, file `debrjournya.db`, tables `cached_lists` + `cached_rows`,
+  rows as the server's JSON). Opened in `main()`; settings stay in SharedPreferences. Sign-out empties it. The
+  copies once kept in prefs (`cache.…`) are removed at start. Widget tests use `MemoryListCache`;
+  `test/unit/cache_test.dart` runs the SQLite one through `sqflite_common_ffi`.
+- **Account e-mail and password (user, 2026-12-10):** D2 has a « Compte » group: « E-mail » (shows the address,
+  opens « Changer d’e-mail ») and « Mot de passe » (« Changer le mot de passe »), both in `features/settings/`,
+  both ask for the current password (checked by signing in again with it). An e-mail change sends a code to the
+  new address (with « Confirm email » off Supabase would change it at once, `changeEmail` returns true; the app
+  handles both); dashboard steps in `Docs/setup/auth_providers.md` §1. A
+  Google account shows its address « via Google » and nothing to change. Screens designed by Claude in the B1
+  style (no mockup). **To do on Linux:** look at the new D2 renders (`d2_settings`, now with « Compte ») and the
+  new `d2_change_email` / `d2_change_password` goldens, then `--update-goldens` `test/screens/settings_test.dart`
+  and `test/screens/account_test.dart`.
+- **Push notifications (user, 2026-12-10, reverses « no push for the beta »):** FCM, three pushes only:
+  new application → employer; accepted / refused → student. A trigger writes `public.notifications` (the future D1
+  list), which calls the Edge Function `push` through pg_net (URL + shared secret in Vault; without them nothing is
+  sent). Texts: kind + post title, no personal data, in the language of the app on that phone (sent with the token
+  in `device_tokens`, again when the language changes). The app registers the token once a user with a role is home
+  (`PushScope` around both shells, `PushController`), unregisters at sign-out; a push while the app is open shows as
+  a page banner and refreshes the lists; a tap opens C6 for that post or B10. Firebase config comes from
+  `google-services.json` through `tool/firebase_android_values.py` (both files gitignored; no Gradle plugin). iOS:
+  no push yet. Setup and checks: `Docs/setup/push_notifications.md`. **Not verified yet:** the SQL on a database
+  (no local Postgres here), the function against FCM, a push on a phone.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).
@@ -415,8 +459,8 @@ Not exercised yet: see §0.
 
 **Wave 2 decisions (user, 2026-11-29):** Claude designs the screens without mockups (C10, date exceptions,
 edit post, Alertes tab) in the existing style · one CV template, FR or AR; what employers see has no phone or
-e-mail before acceptance, the student's own export keeps them · **no push for the beta**: in-app
-notifications (D1) + local reminders only, no Firebase.
+e-mail before acceptance, the student's own export keeps them · ~~no push for the beta~~ (reversed
+2026-12-10, see « Push notifications » above): in-app notifications (D1) + local reminders.
 
 **MVP plan (decided 2026-11-27):** ship the **core loop** first, UI on fake data, one screen per review:
 - **Wave 1 (now):** foundations ✓ · A3 ✓ · A2 ✓ · sign-in (e-mail/Google/Facebook) ✓ · code ✓ · A6 ✓ · B1 · B2 · B3 · availability grid · student shell + B4 ·
@@ -437,7 +481,7 @@ notifications (D1) + local reminders only, no Firebase.
 7. *Decided:* one role per account in v1.
 8. *Decided:* neutral French wording (no gender asked).
 9. Minor: "Urgent" tag has no field in C3; is "Temps plein / Avec contrat" a real filter; reminder timing
-   (2h vs veille + 2h); Arabic font choice; state-management/routing packages (§4).
+   (2h vs veille + 2h); Arabic font choice.
 10. **Milestone target:** Sprint 1 due Thu 10 Dec 2026 (private beta, F10 notifications, F11 report/block);
     final submission Fri 8 Jan 2027 (all Must features F1–F11).
 

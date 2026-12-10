@@ -1738,4 +1738,64 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get linkCancelled => 'Connexion annulée.';
+
+  @override
+  String get d2Account => 'Compte';
+
+  @override
+  String get d2Email => 'E-mail';
+
+  @override
+  String get d2Password => 'Mot de passe';
+
+  @override
+  String get d2SignedInWithGoogle => 'via Google';
+
+  @override
+  String get d2EmailChanged => 'Ton adresse e-mail a été modifiée.';
+
+  @override
+  String get d2PasswordChanged => 'Ton mot de passe a été modifié.';
+
+  @override
+  String get emailChangeTitle => 'Changer d’e-mail';
+
+  @override
+  String emailChangeCurrent(String email) {
+    return 'Adresse actuelle : $email';
+  }
+
+  @override
+  String get emailChangeLead =>
+      'Entre ta nouvelle adresse et ton mot de passe actuel pour confirmer que c’est bien toi.';
+
+  @override
+  String get emailChangeNewLabel => 'Nouvelle adresse e-mail';
+
+  @override
+  String get authCurrentPasswordLabel => 'Mot de passe actuel';
+
+  @override
+  String get authSameEmail => 'C’est déjà ton adresse.';
+
+  @override
+  String get authWrongPassword => 'Mot de passe incorrect.';
+
+  @override
+  String get passwordChangeTitle => 'Changer le mot de passe';
+
+  @override
+  String get passwordChangeLead =>
+      'Entre ton mot de passe actuel, puis le nouveau.';
+
+  @override
+  String get passwordChangeNewLabel => 'Nouveau mot de passe';
+
+  @override
+  String get codeTitleEmailChange => 'Confirme ta nouvelle adresse';
+
+  @override
+  String codePreviewHint(String code) {
+    return 'Aperçu sans serveur : le code est $code.';
+  }
 }

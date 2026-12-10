@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../text/direction.dart';
 import '../theme/app_colors.dart';
 import '../theme/tokens.dart';
 import 'app_card.dart';
@@ -41,7 +42,8 @@ class SettingsGroup extends StatelessWidget {
 
 /// One row: icon tile, label, then the current [value] and a chevron. A
 /// [danger] row (« Supprimer mon compte ») is red and has no chevron; [busy]
-/// shows the loader in its place. No [onTap]: disabled.
+/// shows the loader in its place. No [onTap]: disabled. A [detail] is a
+/// second line under the label (an e-mail address, kept left to right).
 class SettingsTile extends StatelessWidget {
   const SettingsTile({
     super.key,
@@ -49,6 +51,7 @@ class SettingsTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.value,
+    this.detail,
     this.chevron = true,
     this.danger = false,
     this.busy = false,
@@ -58,6 +61,7 @@ class SettingsTile extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
   final String? value;
+  final String? detail;
   final bool chevron;
   final bool danger;
   final bool busy;
@@ -91,7 +95,21 @@ class SettingsTile extends StatelessWidget {
               ),
               const SizedBox(width: _tileToLabel),
               Expanded(
-                child: Text(label, style: type.action.copyWith(color: ink)),
+                child: detail == null
+                    ? Text(label, style: type.action.copyWith(color: ink))
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(label, style: type.action.copyWith(color: ink)),
+                          Text(
+                            detail!,
+                            style: type.meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textDirection: textDirectionOf(detail!),
+                          ),
+                        ],
+                      ),
               ),
               if (value != null) ...[
                 const SizedBox(width: _labelToValue),

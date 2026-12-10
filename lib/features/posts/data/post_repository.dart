@@ -166,7 +166,7 @@ final feedProvider = FutureProvider.family<FeedResult, FeedQuery>((
   ref,
   query,
 ) async {
-  final cache = ref.watch(jsonCacheProvider);
+  final cache = ref.watch(listCacheProvider);
   final key = 'feed|${query.cacheKey}';
   final keep = query.search.trim().isEmpty;
   try {
@@ -176,7 +176,7 @@ final feedProvider = FutureProvider.family<FeedResult, FeedQuery>((
     }
     return FeedResult(posts);
   } on NoConnectionException {
-    final rows = keep ? cache.readList(key) : null;
+    final rows = keep ? await cache.readList(key) : null;
     if (rows == null) rethrow;
     return FeedResult([for (final r in rows) Post.fromRow(r)], offline: true);
   }

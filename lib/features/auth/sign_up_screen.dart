@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
@@ -9,7 +10,8 @@ import '../../core/widgets/linked_text.dart';
 import '../../core/widgets/notice_box.dart';
 import '../../core/widgets/password_field.dart';
 import 'data/auth_repository.dart';
-import 'domain/credentials.dart';
+import 'logic/auth_cubits.dart';
+import 'widgets/auth_form_view.dart';
 import 'widgets/auth_layout.dart';
 import 'widgets/social_buttons.dart';
 
@@ -38,93 +40,38 @@ class SignUpScreen extends ConsumerStatefulWidget {
 }
 
 class _SignUpScreenState extends ConsumerState<SignUpScreen>
-    with OfflineBanner {
+    with OfflineBanner, AuthFormEffects {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _accepted = false;
-  String? _emailError;
-  String? _passwordError;
-  String? _notice;
-  bool _busy = false;
+  late final _cubit = SignUpCubit(ref.read(authRepositoryProvider));
 
   @override
   void dispose() {
+    _cubit.close();
     _email.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  void _clearErrors() => setState(() {
-    _emailError = null;
-    _passwordError = null;
-    _notice = null;
-  });
+  void _edited() => _cubit.fieldsChanged(_email.text, _password.text);
 
-  void _fail(VoidCallback update) {
-    if (mounted) setState(update);
-  }
+  void _submit() => _cubit.submit(_email.text, _password.text);
 
-  Future<void> _submit() async {
-    final l = AppLocalizations.of(context);
-    final email = Credentials.normalizeEmail(_email.text);
-    _clearErrors();
-    var ok = true;
-    if (!Credentials.isEmail(email)) {
-      _emailError = l.authInvalidEmail;
-      ok = false;
-    }
-    if (!Credentials.isStrongEnough(_password.text)) {
-      _passwordError = l.authPasswordTooShort;
-      ok = false;
-    }
-    if (!ok) {
-      setState(() {});
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    try {
-      final user = await ref
-          .read(authRepositoryProvider)
-          .signUp(email, _password.text);
-      // Signed in at once: the router moves on by itself (auth changes).
-      if (user == null && mounted) widget.onCodeSent?.call(email);
-    } on EmailTakenException {
-      _fail(() => _emailError = l.authEmailTaken);
-    } on InvalidEmailException {
-      _fail(() => _emailError = l.authInvalidEmail);
-    } on WeakPasswordException {
-      _fail(() => _passwordError = l.authPasswordTooShort);
-    } on NoConnectionException {
-      _fail(showOffline);
-    } on TooManyRequestsException {
-      _fail(() => _notice = l.commonTooManyRequests);
-    } on Exception catch (e) {
-      debugPrint('signUp failed: $e');
-      _fail(() => _notice = l.commonUnexpectedError);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _social(SocialProvider provider) async {
-    final l = AppLocalizations.of(context);
-    _clearErrors();
-    try {
-      await ref.read(authRepositoryProvider).signInWith(provider);
-    } on NoConnectionException {
-      _fail(showOffline);
-    } on Exception catch (e) {
-      debugPrint('social sign-in failed: $e');
-      _fail(() => _notice = l.commonUnexpectedError);
-    }
-  }
+  // Signed in at once: the router moves on by itself (auth changes).
+  @override
+  void onCodeSent(String email) => widget.onCodeSent?.call(email);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      BlocConsumer<SignUpCubit, AuthFormState>(
+        bloc: _cubit,
+        listener: authFormChanged,
+        builder: _page,
+      );
+
+  Widget _page(BuildContext context, AuthFormState state) {
     final l = AppLocalizations.of(context);
-    final ready =
-        _accepted && _email.text.isNotEmpty && _password.text.isNotEmpty;
+    final notice = authProblemText(l, state.notice);
     return AuthLayout(
       title: l.signUpTitle,
       lead: AuthLead(l.signUpLead),
@@ -142,8 +89,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
-                error: _emailError,
-                onChanged: (_) => _clearErrors(),
+                error: authProblemText(l, state.emailError),
+                onChanged: (_) => _edited(),
               ),
               const SizedBox(height: AuthGaps.field),
               PasswordField(
@@ -151,17 +98,17 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
                 controller: _password,
                 isNew: true,
                 helper: l.authPasswordHelper,
-                error: _passwordError,
+                error: authProblemText(l, state.passwordError),
                 textInputAction: TextInputAction.done,
-                onChanged: (_) => _clearErrors(),
+                onChanged: (_) => _edited(),
               ),
             ],
           ),
         ),
         const SizedBox(height: AuthGaps.field),
         AppCheckbox(
-          value: _accepted,
-          onChanged: (v) => setState(() => _accepted = v),
+          value: state.accepted,
+          onChanged: _cubit.accept,
           label: LinkedText(
             text: l.authConsent,
             links: {
@@ -171,16 +118,19 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen>
           ),
         ),
         const SizedBox(height: AuthGaps.beforeButton),
-        if (_notice != null) ...[
-          NoticeBox(message: _notice!),
+        if (notice != null) ...[
+          NoticeBox(message: notice),
           const SizedBox(height: AuthGaps.between),
         ],
         AppButton(
           label: l.signUpButton,
-          loading: _busy,
-          onPressed: ready ? _submit : null,
+          loading: state.busy,
+          onPressed: state.ready ? _submit : null,
         ),
-        SocialButtons(onPressed: _social, enabled: _accepted && !_busy),
+        SocialButtons(
+          onPressed: _cubit.social,
+          enabled: state.accepted && !state.busy,
+        ),
         const SizedBox(height: AuthGaps.beforeButton),
         Center(
           child: LinkedText(

@@ -1,5 +1,5 @@
-import 'package:debrjournya/core/backend/errors.dart';
 import 'package:debrjournya/core/backend/fake_backend.dart';
+import 'package:debrjournya/features/auth/data/auth_repository.dart';
 import 'package:debrjournya/features/auth/data/profile_repository.dart';
 import 'package:debrjournya/features/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
@@ -15,10 +15,15 @@ void main() {
   var languages = 0;
   var availability = 0;
   var signOuts = 0;
+  var emailChanges = 0;
+  var passwordChanges = 0;
+  var changed = false;
   Object? editFailure;
 
   void reset() {
     edits = languages = availability = signOuts = 0;
+    emailChanges = passwordChanges = 0;
+    changed = false;
     editFailure = null;
   }
 
@@ -31,6 +36,14 @@ void main() {
     onLanguage: () => languages++,
     onAvailability: role == UserRole.student ? () => availability++ : null,
     onSignOut: () async => signOuts++,
+    onChangeEmail: () async {
+      emailChanges++;
+      return changed;
+    },
+    onChangePassword: () async {
+      passwordChanges++;
+      return changed;
+    },
   );
 
   Future<void> tall(WidgetTester tester) async {
@@ -83,6 +96,62 @@ void main() {
       await tester.tap(find.text('Se déconnecter'));
       await tester.pumpAndSettle();
       expect((languages, edits, availability, signOuts), (1, 2, 1, 1));
+    });
+
+    testWidgets('« Compte »: her e-mail; each row opens its screen; a change '
+        'is confirmed by a banner', (tester) async {
+      await tall(tester);
+      reset();
+      await tester.pumpWidget(
+        harness(d2(UserRole.student), overrides: signedInAs(FakeSeed.student)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('COMPTE'), findsOneWidget);
+      expect(
+        find.text(FakeSeed.student.replaceAll('fake-', '')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('E-mail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ton adresse e-mail a été modifiée.'), findsNothing);
+      changed = true;
+      await tester.tap(find.text('Mot de passe'));
+      await tester.pump();
+      expect(find.text('Ton mot de passe a été modifié.'), findsOneWidget);
+      expect((emailChanges, passwordChanges), (1, 1));
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('a Google account: its address, nothing to change', (
+      tester,
+    ) async {
+      await tall(tester);
+      reset();
+      await tester.pumpWidget(
+        harness(
+          d2(UserRole.student),
+          overrides: [
+            fakeBackendProvider.overrideWithValue(testBackend()),
+            authRepositoryProvider.overrideWithValue(
+              FakeAuthRepository(
+                delay: Duration.zero,
+                signedIn: const AuthUser(
+                  id: FakeSeed.student,
+                  email: 'yasmine@gmail.com',
+                  hasPassword: false,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('yasmine@gmail.com'), findsOneWidget);
+      expect(find.text('via Google'), findsOneWidget);
+      expect(find.text('Mot de passe'), findsNothing);
+      await tester.tap(find.text('E-mail'));
+      await tester.pumpAndSettle();
+      expect(emailChanges, 0);
     });
 
     testWidgets('« Modifier » offline → explained', (tester) async {
@@ -155,8 +224,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      // The profile can't load either: the account's e-mail stands in.
-      expect(find.text('yasmine@example.com'), findsOneWidget);
+      // The profile can't load either: the account's e-mail stands in
+      // (and stays in « Compte »).
+      expect(find.text('yasmine@example.com'), findsNWidgets(2));
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Oui, supprimer'));
@@ -178,7 +248,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('nouveau@example.com'), findsOneWidget);
+      // In the card (no name yet) and in « Compte ».
+      expect(find.text('nouveau@example.com'), findsNWidgets(2));
       expect(find.text('Profil à compléter'), findsOneWidget);
     });
   });
