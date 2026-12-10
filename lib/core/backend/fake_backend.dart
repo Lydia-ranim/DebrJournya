@@ -498,6 +498,24 @@ class FakeBackend {
   // ----------------------------------------------------------------- account
 
   /// `delete_my_account()`: the user and everything that hangs off them.
+  /// D5 « Nous écrire » (`support_messages`): what the team received.
+  final supportMessages = <({String uid, String subject, String message})>[];
+  final _supportTimes = <String, List<DateTime>>{};
+
+  Future<void> sendSupport(String uid, String subject, String message) async {
+    await _step();
+    final text = message.trim();
+    if (text.length < 10 || text.length > 2000) {
+      throw const ServerException('support_messages_message_check');
+    }
+    final day = now().subtract(const Duration(days: 1));
+    final times = (_supportTimes[uid] ?? [])
+      ..removeWhere((t) => t.isBefore(day));
+    if (times.length >= 5) throw const TooManyMessagesException();
+    _supportTimes[uid] = times..add(now());
+    supportMessages.add((uid: uid, subject: subject, message: text));
+  }
+
   Future<void> deleteAccount(String uid) async {
     await _step();
     final posts = _posts.values
@@ -518,6 +536,8 @@ class FakeBackend {
     _students.remove(uid);
     _employers.remove(uid);
     _phones.remove(uid);
+    supportMessages.removeWhere((m) => m.uid == uid);
+    _supportTimes.remove(uid);
     _saved();
   }
 }

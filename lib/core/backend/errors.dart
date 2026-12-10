@@ -50,6 +50,11 @@ class PostInPastException implements Exception {
 }
 
 /// Anything else the server refused or failed with.
+/// More than 5 messages to the team in a day (D5).
+class TooManyMessagesException implements Exception {
+  const TooManyMessagesException();
+}
+
 class ServerException implements Exception {
   const ServerException([this.detail]);
 
@@ -86,6 +91,7 @@ Exception mapDbError(Object error) {
       'profile_incomplete': ProfileIncompleteException(),
       'employer_profile_missing': ProfileIncompleteException(),
       'post_in_past': PostInPastException(),
+      'too_many_messages': TooManyMessagesException(),
     };
     for (final rule in rules.entries) {
       if (text.contains(rule.key)) return rule.value;
@@ -105,6 +111,7 @@ bool _isAppException(Exception e) =>
     e is AlreadyAppliedException ||
     e is ProfileIncompleteException ||
     e is PostInPastException ||
+    e is TooManyMessagesException ||
     e is ServerException;
 
 /// Runs a database call and rethrows its failure as an app exception.

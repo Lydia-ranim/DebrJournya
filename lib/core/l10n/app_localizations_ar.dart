@@ -1821,4 +1821,196 @@ class AppLocalizationsAr extends AppLocalizations {
   String codePreviewHint(String code) {
     return 'نسخة تجريبية بدون خادم: الرمز هو $code.';
   }
+
+  @override
+  String get d5Help => 'مساعدة';
+
+  @override
+  String get d5Privacy => 'الخصوصية';
+
+  @override
+  String get d5Terms => 'الشروط';
+
+  @override
+  String get d5TermsTitle => 'شروط الاستخدام';
+
+  @override
+  String get d5Faq => 'أسئلة شائعة';
+
+  @override
+  String get d5FaqFreeQ => 'هل التطبيق مجاني؟';
+
+  @override
+  String get d5FaqFreeA =>
+      'نعم، البحث وتقديم الطلبات مجانيان للطلبة. ويمكن لأصحاب العمل نشر 3 إعلانات نشطة مجانًا.';
+
+  @override
+  String get d5FaqContactQ => 'كيف يتواصل معي صاحب العمل؟';
+
+  @override
+  String get d5FaqContactA =>
+      'يبقى رقمك مخفيًا. عندما يقبل صاحب العمل طلبك، يرى كلٌّ منكما رقم الآخر وتتواصلان بالهاتف أو واتساب.';
+
+  @override
+  String get d5FaqCvQ => 'هل تُرسَل سيرتي الذاتية إلى خادم؟';
+
+  @override
+  String get d5FaqCvA =>
+      'لا. تُنشأ سيرتك الذاتية على هاتفك انطلاقًا من ملفك. وعند التقديم يرى صاحب العمل المعلومات نفسها، دون رقمك إلى أن يقبلك.';
+
+  @override
+  String get d5FaqDeleteQ => 'كيف أحذف حسابي؟';
+
+  @override
+  String get d5FaqDeleteA =>
+      'من الإعدادات، اضغط «حذف حسابي». يُمحى ملفك وطلباتك وإعلاناتك.';
+
+  @override
+  String get d5FaqMatchQ => 'لماذا لا تظهر بعض الإعلانات في «لك»؟';
+
+  @override
+  String get d5FaqMatchA =>
+      'يعرض «لك» الإعلانات التي تناسب أوقات فراغك فقط. حدّث «أوقات فراغي» أو اطّلع على «الكل».';
+
+  @override
+  String get d5FaqPostsQ => 'كم إعلانًا يمكنني نشره؟';
+
+  @override
+  String get d5FaqPostsA =>
+      'ثلاثة إعلانات نشطة في الوقت نفسه. الإعلان المكتمل أو المغلق يحرّر مكانًا.';
+
+  @override
+  String get d5Write => 'راسلنا';
+
+  @override
+  String get d5Subject => 'الموضوع';
+
+  @override
+  String get d5SubjectApplication => 'مشكلة في طلب';
+
+  @override
+  String get d5SubjectPost => 'مشكلة في إعلان';
+
+  @override
+  String get d5SubjectAccount => 'حسابي';
+
+  @override
+  String get d5SubjectBug => 'التطبيق لا يعمل';
+
+  @override
+  String get d5SubjectOther => 'موضوع آخر';
+
+  @override
+  String get d5Message => 'الرسالة';
+
+  @override
+  String get d5MessageHint => 'صِف مشكلتك…';
+
+  @override
+  String get d5MessageTooShort => 'اكتب 10 أحرف على الأقل.';
+
+  @override
+  String get d5Send => 'إرسال';
+
+  @override
+  String get d5Sent => 'أُرسلت رسالتك. سنردّ عليك عبر البريد الإلكتروني.';
+
+  @override
+  String get d5TooMany => 'أرسلت رسائل كثيرة اليوم. أعد المحاولة غدًا.';
+
+  @override
+  String get d5SignInToWrite => 'سجّل الدخول لمراسلتنا.';
+
+  @override
+  String get d5Updated => 'آخر تحديث: 10 ديسمبر 2026';
+
+  @override
+  String get d5PrivacyCollectT => 'ما نحتفظ به';
+
+  @override
+  String get d5PrivacyCollectB =>
+      'بريدك الإلكتروني، ملفك (الاسم، الجامعة، التخصص، المهارات، أوقات الفراغ، اللغات)، بلديتك، رقم هاتفك، طلباتك، وبالنسبة لأصحاب العمل: المؤسسة وإعلاناتها. لا نحتفظ أبدًا بموقعك الدقيق.';
+
+  @override
+  String get d5PrivacySeeT => 'من يرى ماذا';
+
+  @override
+  String get d5PrivacySeeB =>
+      'لا يرى صاحب العمل ملفك إلا إذا قدّمت على إعلانه. لا يظهر رقمك إلا بعد القبول، ولا يظهر من موقعك سوى البلدية. عناوين أصحاب العمل علنية.';
+
+  @override
+  String get d5PrivacyCvT => 'سيرتك الذاتية';
+
+  @override
+  String get d5PrivacyCvB =>
+      'يُنشأ ملف PDF على هاتفك، ولا يُرسَل إلا إذا اخترت مشاركته.';
+
+  @override
+  String get d5PrivacyWhereT => 'أين وإلى متى';
+
+  @override
+  String get d5PrivacyWhereB =>
+      'تُستضاف البيانات لدى Supabase (الاتحاد الأوروبي) وتُحفظ ما دام حسابك موجودًا. تمرّ الإشعارات عبر Firebase (Google) التي لا تتلقى سوى نوع الإشعار وعنوان الإعلان.';
+
+  @override
+  String get d5PrivacyNoAdsT => 'لا إعلانات موجّهة';
+
+  @override
+  String get d5PrivacyNoAdsB =>
+      'لا نبيع بياناتك. إحصاءاتنا أعداد ومدد فقط، دون أسماء أو أرقام أو محتوى السير الذاتية.';
+
+  @override
+  String get d5PrivacyRightsT => 'حقوقك (القانون 18-07)';
+
+  @override
+  String get d5PrivacyRightsB =>
+      'يمكنك الاطلاع على معلوماتك وتصحيحها في التطبيق، وحذف حسابك في أي وقت من الإعدادات فيُمحى كل شيء. لأي سؤال راسلنا من تبويب المساعدة. ويمكنك أيضًا اللجوء إلى السلطة الوطنية لحماية المعطيات ذات الطابع الشخصي.';
+
+  @override
+  String get d5TermsServiceT => 'الخدمة';
+
+  @override
+  String get d5TermsServiceB =>
+      'يربط DebrJournya بين الطلبة وأصحاب العمل. لسنا صاحب العمل: لا ندفع أي أجر ولا نحدد شروط العمل.';
+
+  @override
+  String get d5TermsAccountT => 'حسابك';
+
+  @override
+  String get d5TermsAccountB =>
+      'حساب واحد لكل شخص، بمعلومات صحيحة. يكون الحساب إما لطالب أو لصاحب عمل. أنت مسؤول عمّا يُفعل بحسابك.';
+
+  @override
+  String get d5TermsPostsT => 'الإعلانات';
+
+  @override
+  String get d5TermsPostsB =>
+      'يصف الإعلان عملًا حقيقيًا مع أجره. التطوع غير المدفوع مخصص لفعاليات أصحاب العمل المُوثَّقين. للحساب المجاني 3 إعلانات نشطة كحد أقصى.';
+
+  @override
+  String get d5TermsRespectT => 'الاحترام';
+
+  @override
+  String get d5TermsRespectB =>
+      'لا أرقام ولا بريد ولا روابط قبل القبول، ولا محتوى مسيئًا أو مضللًا. المحتوى الذي يبلّغ عنه 3 أشخاص يُخفى إلى حين مراجعتنا.';
+
+  @override
+  String get d5TermsShiftsT => 'المهام';
+
+  @override
+  String get d5TermsShiftsB =>
+      'الطلب المقبول التزام. بعد غيابين دون إشعار، تُعلَّق الطلبات لمدة 30 يومًا.';
+
+  @override
+  String get d5TermsLawT => 'المسؤوليات';
+
+  @override
+  String get d5TermsLawB =>
+      'يُبرم اتفاق العمل بين الطالب وصاحب العمل وفق القانون الجزائري. يمكننا تعليق أي حساب لا يحترم هذه الشروط. وإذا تغيّرت، سيُعلمك التطبيق.';
+
+  @override
+  String get d2Help => 'مساعدة';
+
+  @override
+  String get d2About => 'حول التطبيق';
 }

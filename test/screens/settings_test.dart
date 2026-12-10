@@ -1,6 +1,7 @@
 import 'package:debrjournya/core/backend/fake_backend.dart';
 import 'package:debrjournya/features/auth/data/auth_repository.dart';
 import 'package:debrjournya/features/auth/data/profile_repository.dart';
+import 'package:debrjournya/features/help/help_screen.dart';
 import 'package:debrjournya/features/settings/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,12 +20,14 @@ void main() {
   var passwordChanges = 0;
   var changed = false;
   Object? editFailure;
+  final helps = <HelpTab>[];
 
   void reset() {
     edits = languages = availability = signOuts = 0;
     emailChanges = passwordChanges = 0;
     changed = false;
     editFailure = null;
+    helps.clear();
   }
 
   Widget d2(UserRole role) => SettingsScreen(
@@ -44,6 +47,7 @@ void main() {
       passwordChanges++;
       return changed;
     },
+    onHelp: helps.add,
   );
 
   Future<void> tall(WidgetTester tester) async {
@@ -51,6 +55,24 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
   }
+
+  testWidgets('« À propos »: Aide, Confidentialité, CGU open D5 on that tab', (
+    tester,
+  ) async {
+    reset();
+    await tall(tester);
+    await tester.pumpWidget(
+      harness(d2(UserRole.employer), overrides: signedInAs(FakeSeed.employer)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('À PROPOS'), findsOneWidget);
+    for (final row in ['Aide', 'Confidentialité', 'Conditions d’utilisation']) {
+      await tester.ensureVisible(find.text(row));
+      await tester.tap(find.text(row));
+      await tester.pump();
+    }
+    expect(helps, [HelpTab.help, HelpTab.privacy, HelpTab.terms]);
+  });
 
   group('D2 Réglages (student)', () {
     screenGoldens(

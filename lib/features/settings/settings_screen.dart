@@ -21,6 +21,7 @@ import '../applications/widgets/application_widgets.dart';
 import '../auth/data/auth_repository.dart';
 import '../auth/data/profile_repository.dart';
 import '../employer/data/employer_repository.dart';
+import '../help/help_screen.dart';
 import '../student/student_draft.dart';
 import 'data/account_repository.dart';
 
@@ -31,8 +32,8 @@ enum _Busy { none, editing, signingOut, deleting }
 /// password, to change), the language, editing the profile, the free slots (students), signing out, deleting the account
 /// (Law 18-07).
 ///
-/// Not in v1 (hidden): the notification toggles and « Aide »,
-/// « Confidentialité », « Conditions d’utilisation » (D5).
+/// « À propos »: « Aide », « Confidentialité », « Conditions d’utilisation »
+/// (D5). Not in v1 (hidden): the notification toggles.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({
     super.key,
@@ -43,6 +44,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
     this.onAvailability,
     this.onChangeEmail,
     this.onChangePassword,
+    this.onHelp,
   });
 
   final UserRole role;
@@ -64,6 +66,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
   /// once the change is made. No « Compte » group without [onChangeEmail].
   final Future<bool> Function()? onChangeEmail;
   final Future<bool> Function()? onChangePassword;
+
+  /// « À propos » rows: D5 on that tab. No group without it.
+  final ValueChanged<HelpTab>? onHelp;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -190,6 +195,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               ),
           ],
         ),
+        if (widget.onHelp case final help?) ...[
+          const SizedBox(height: _cardToSection),
+          SectionLabel(l.d2About),
+          const SizedBox(height: _sectionToGroup),
+          SettingsGroup(
+            children: [
+              SettingsTile(
+                icon: LucideIcons.circleQuestionMark,
+                label: l.d2Help,
+                onTap: idle ? () => help(HelpTab.help) : null,
+              ),
+              SettingsTile(
+                icon: LucideIcons.shieldCheck,
+                label: l.d5Privacy,
+                onTap: idle ? () => help(HelpTab.privacy) : null,
+              ),
+              SettingsTile(
+                icon: LucideIcons.fileText,
+                label: l.d5TermsTitle,
+                onTap: idle ? () => help(HelpTab.terms) : null,
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: _groupGap),
         SettingsGroup(
           children: [
