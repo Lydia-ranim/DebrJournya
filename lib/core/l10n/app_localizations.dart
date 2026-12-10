@@ -2839,6 +2839,354 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aperçu sans serveur : le code est {code}.'**
   String codePreviewHint(String code);
+
+  /// D5 tab and title: help.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aide'**
+  String get d5Help;
+
+  /// D5 tab and title: privacy policy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confidentialité'**
+  String get d5Privacy;
+
+  /// D5 tab: terms of use (short).
+  ///
+  /// In fr, this message translates to:
+  /// **'CGU'**
+  String get d5Terms;
+
+  /// D5 title and D2 row: terms of use.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions d’utilisation'**
+  String get d5TermsTitle;
+
+  /// D5 Aide: FAQ section label (shown uppercase).
+  ///
+  /// In fr, this message translates to:
+  /// **'Questions fréquentes'**
+  String get d5Faq;
+
+  /// D5 FAQ question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Est-ce que l’application est gratuite ?'**
+  String get d5FaqFreeQ;
+
+  /// D5 FAQ answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oui, chercher et postuler est gratuit pour les étudiants. Les employeurs publient jusqu’à 3 annonces actives gratuitement.'**
+  String get d5FaqFreeA;
+
+  /// D5 FAQ question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment l’employeur me contacte ?'**
+  String get d5FaqContactQ;
+
+  /// D5 FAQ answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton numéro reste caché. Quand un employeur accepte ta candidature, vous voyez chacun le numéro de l’autre et vous continuez par appel ou WhatsApp.'**
+  String get d5FaqContactA;
+
+  /// D5 FAQ question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon CV est-il envoyé à un serveur ?'**
+  String get d5FaqCvQ;
+
+  /// D5 FAQ answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non. Ton CV est fabriqué sur ton téléphone à partir de ton profil. Quand tu postules, l’employeur voit les mêmes informations, sans ton numéro tant qu’il ne t’a pas accepté.'**
+  String get d5FaqCvA;
+
+  /// D5 FAQ question.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment supprimer mon compte ?'**
+  String get d5FaqDeleteQ;
+
+  /// D5 FAQ answer; « Supprimer mon compte » is the D2 row.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans Réglages, touche « Supprimer mon compte ». Ton profil, tes candidatures et tes annonces sont effacés.'**
+  String get d5FaqDeleteA;
+
+  /// D5 FAQ question; « Pour toi » is the B4 tab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pourquoi certaines annonces ne sont pas dans « Pour toi » ?'**
+  String get d5FaqMatchQ;
+
+  /// D5 FAQ answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'« Pour toi » montre seulement les annonces qui tombent dans tes disponibilités. Mets à jour « Mes disponibilités » ou regarde « Tout ».'**
+  String get d5FaqMatchA;
+
+  /// D5 FAQ question (employers).
+  ///
+  /// In fr, this message translates to:
+  /// **'Combien d’annonces puis-je publier ?'**
+  String get d5FaqPostsQ;
+
+  /// D5 FAQ answer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trois annonces actives à la fois. Une annonce pourvue ou fermée libère une place.'**
+  String get d5FaqPostsA;
+
+  /// D5 Aide: contact form section label (shown uppercase).
+  ///
+  /// In fr, this message translates to:
+  /// **'Nous écrire'**
+  String get d5Write;
+
+  /// D5 contact form: subject field label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sujet'**
+  String get d5Subject;
+
+  /// D5 subject option.
+  ///
+  /// In fr, this message translates to:
+  /// **'Problème avec une candidature'**
+  String get d5SubjectApplication;
+
+  /// D5 subject option.
+  ///
+  /// In fr, this message translates to:
+  /// **'Problème avec une annonce'**
+  String get d5SubjectPost;
+
+  /// D5 subject option.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon compte'**
+  String get d5SubjectAccount;
+
+  /// D5 subject option: a bug.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’application ne marche pas'**
+  String get d5SubjectBug;
+
+  /// D5 subject option.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autre chose'**
+  String get d5SubjectOther;
+
+  /// D5 contact form: message label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message'**
+  String get d5Message;
+
+  /// D5 contact form: message hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Décris ton problème…'**
+  String get d5MessageHint;
+
+  /// D5 contact form: message too short.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écris au moins 10 caractères.'**
+  String get d5MessageTooShort;
+
+  /// D5 contact form button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer'**
+  String get d5Send;
+
+  /// D5: notice once the message is sent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message envoyé. On te répond par e-mail.'**
+  String get d5Sent;
+
+  /// D5: more than 5 messages in a day.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as envoyé beaucoup de messages aujourd’hui. Réessaie demain.'**
+  String get d5TooMany;
+
+  /// D5 Aide opened before sign-in: replaces the form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connecte-toi pour nous écrire.'**
+  String get d5SignInToWrite;
+
+  /// D5 Confidentialité / CGU: date line at the top.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernière mise à jour : 10 décembre 2026'**
+  String get d5Updated;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que nous gardons'**
+  String get d5PrivacyCollectT;
+
+  /// D5 privacy: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton e-mail, ton profil (nom, université, filière, compétences, disponibilités, langues), ta commune, ton numéro de téléphone, tes candidatures et, pour les employeurs, l’entreprise et ses annonces. Jamais ta position exacte.'**
+  String get d5PrivacyCollectB;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qui voit quoi'**
+  String get d5PrivacySeeT;
+
+  /// D5 privacy: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un employeur voit ton profil seulement si tu postules à son annonce. Ton numéro n’est montré qu’après l’acceptation, et ta commune jamais plus précisément. Les adresses des employeurs sont publiques.'**
+  String get d5PrivacySeeB;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton CV'**
+  String get d5PrivacyCvT;
+
+  /// D5 privacy: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le PDF est fabriqué sur ton téléphone. Il ne part que si tu choisis de le partager.'**
+  String get d5PrivacyCvB;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où et combien de temps'**
+  String get d5PrivacyWhereT;
+
+  /// D5 privacy: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.'**
+  String get d5PrivacyWhereB;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de publicité ciblée'**
+  String get d5PrivacyNoAdsT;
+
+  /// D5 privacy: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nous ne vendons pas tes données. Nos statistiques ne comptent que des nombres et des durées, jamais des noms, des numéros ou le contenu d’un CV.'**
+  String get d5PrivacyNoAdsB;
+
+  /// D5 privacy: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes droits (loi 18-07)'**
+  String get d5PrivacyRightsT;
+
+  /// D5 privacy: section text. ANPDP = Algerian data protection authority.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu peux voir et corriger tes informations dans l’app, et supprimer ton compte à tout moment dans Réglages : tout est effacé. Pour toute question, écris-nous depuis l’onglet Aide. Tu peux aussi saisir l’ANPDP.'**
+  String get d5PrivacyRightsB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le service'**
+  String get d5TermsServiceT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'DebrJournya met en relation des étudiants et des employeurs. Nous ne sommes pas l’employeur : nous ne versons aucun salaire et ne fixons pas les conditions de travail.'**
+  String get d5TermsServiceB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton compte'**
+  String get d5TermsAccountT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un compte par personne, avec des informations exactes. Un compte est soit étudiant, soit employeur. Tu es responsable de ce qui est fait avec ton compte.'**
+  String get d5TermsAccountB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les annonces'**
+  String get d5TermsPostsT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une annonce décrit un vrai travail, avec sa rémunération. Le bénévolat non rémunéré est réservé aux événements d’employeurs vérifiés. Un compte gratuit a au plus 3 annonces actives.'**
+  String get d5TermsPostsB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le respect'**
+  String get d5TermsRespectT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de numéro, d’e-mail ou de lien avant l’acceptation, pas de contenu offensant ou trompeur. Un contenu signalé par 3 personnes est masqué en attendant notre vérification.'**
+  String get d5TermsRespectB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les missions'**
+  String get d5TermsShiftsT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une candidature acceptée est un engagement. Après deux absences sans prévenir, les candidatures sont suspendues 30 jours.'**
+  String get d5TermsShiftsB;
+
+  /// D5 terms: section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Responsabilités'**
+  String get d5TermsLawT;
+
+  /// D5 terms: section text.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’accord de travail est conclu entre l’étudiant et l’employeur, selon le droit algérien. Nous pouvons suspendre un compte qui ne respecte pas ces conditions. Si elles changent, l’app te le dira.'**
+  String get d5TermsLawB;
+
+  /// D2 row: opens D5 on « Aide».
+  ///
+  /// In fr, this message translates to:
+  /// **'Aide'**
+  String get d2Help;
+
+  /// D2 section label above Aide / Confidentialité / CGU (shown uppercase).
+  ///
+  /// In fr, this message translates to:
+  /// **'À propos'**
+  String get d2About;
 }
 
 class _AppLocalizationsDelegate

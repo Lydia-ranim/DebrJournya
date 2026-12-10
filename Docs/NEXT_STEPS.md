@@ -14,7 +14,10 @@ secrets only in dashboards.
 Built one at a time on the branch `push-notifications-and-account`; each line is ticked when it is committed and
 pushed with analyze + tests green (so the branch always works).
 
-- [ ] **D5 Aide / Confidentialité / CGU**: tabs, FAQ, contact form; sign-up links and D2 rows open it.
+- [x] **D5 Aide / Confidentialité / CGU** (2026-12-10): tabs, FAQ, « Nous écrire » (table `support_messages`,
+      5 a day, read in the dashboard), privacy policy and terms; sign-up links and the D2 « À propos » rows open it.
+      **To do by a person:** have the privacy and terms texts (`d5Privacy…`, `d5Terms…` in the ARB files) read by
+      someone who knows Law 18-07 before the public launch (hosting in the EU may need an ANPDP declaration).
 - [ ] **F4 Modifier une annonce**: C5 « Modifier » opens C3 filled in; saves the post (server checks the same rules).
 - [ ] **F9 Mon CV (E1 / E3 / E4)**: CV built from the profile, preview, PDF made on the phone, share.
 - [ ] **F6 CV joint + alertes de statut**: B9 attaches the CV; the employer opens it from C7; status changes show in
@@ -61,7 +64,8 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 2. Firebase → Project settings → Service accounts → Generate new private key.
 3. Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = the JSON content, `PUSH_SECRET` = a long random
    string. Delete the JSON file.
-4. Apply `supabase/migrations/20261210120000_push.sql` (and every migration of this batch), run
+4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql` (and every
+   later migration of this batch, in date order), run
    `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
 5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.
 6. SQL editor: `vault.create_secret(<function URL>, 'push_function_url')` and

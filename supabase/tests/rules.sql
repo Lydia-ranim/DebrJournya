@@ -344,6 +344,25 @@ begin
     (89, 'stu1', 'students get no count',
      $q$select public.available_students(558, 'recurring', null, null, 96::smallint, '08:00', '14:00')::text$q$,
      '0'),
+    -- ── D5 « Nous écrire » (no RETURNING: users may not read the table) ───
+    (89.1, 'stu1', 'a user writes to the team',
+     $q$insert into public.support_messages (user_id, subject, message)
+        values (auth.uid(), 'bug', 'La page ne se charge pas.')$q$, 'null'),
+    (89.2, 'stu1', 'not in someone else''s name',
+     $q$insert into public.support_messages (user_id, subject, message)
+        values ('{stu2}', 'bug', 'La page ne se charge pas.')$q$, 'error:row-level security'),
+    (89.3, 'stu1', 'messages are not readable',
+     $q$select count(*)::text from public.support_messages$q$, 'error:permission denied'),
+    (89.4, 'stu1', 'too short refused',
+     $q$insert into public.support_messages (user_id, subject, message)
+        values (auth.uid(), 'other', 'aide')$q$, 'error:support_messages_message_check'),
+    (89.5, 'stu1', 'the 6th message of the day is refused',
+     $q$insert into public.support_messages (user_id, subject, message)
+        select auth.uid(), 'other', 'Encore une question.' from generate_series(1, 5)$q$,
+     'error:too_many_messages'),
+    (89.6, 'anon', 'anon cannot write',
+     $q$insert into public.support_messages (user_id, subject, message)
+        values ('{stu1}', 'bug', 'La page ne se charge pas.')$q$, 'error:permission denied'),
     -- ── Anonymous and account deletion ───────────────────────────────────
     (90, 'anon', 'anon cannot call the feed',
      $q$select count(*)::text from public.feed()$q$, 'error:permission denied'),

@@ -2292,5 +2292,237 @@
         "type": "String"
       }
     }
+  },
+  "d5Help": "Aide",
+  "@d5Help": {
+    "description": "D5 tab and title: help."
+  },
+  "d5Privacy": "Confidentialité",
+  "@d5Privacy": {
+    "description": "D5 tab and title: privacy policy."
+  },
+  "d5Terms": "CGU",
+  "@d5Terms": {
+    "description": "D5 tab: terms of use (short)."
+  },
+  "d5TermsTitle": "Conditions d’utilisation",
+  "@d5TermsTitle": {
+    "description": "D5 title and D2 row: terms of use."
+  },
+  "d5Faq": "Questions fréquentes",
+  "@d5Faq": {
+    "description": "D5 Aide: FAQ section label (shown uppercase)."
+  },
+  "d5FaqFreeQ": "Est-ce que l’application est gratuite ?",
+  "@d5FaqFreeQ": {
+    "description": "D5 FAQ question."
+  },
+  "d5FaqFreeA": "Oui, chercher et postuler est gratuit pour les étudiants. Les employeurs publient jusqu’à 3 annonces actives gratuitement.",
+  "@d5FaqFreeA": {
+    "description": "D5 FAQ answer."
+  },
+  "d5FaqContactQ": "Comment l’employeur me contacte ?",
+  "@d5FaqContactQ": {
+    "description": "D5 FAQ question."
+  },
+  "d5FaqContactA": "Ton numéro reste caché. Quand un employeur accepte ta candidature, vous voyez chacun le numéro de l’autre et vous continuez par appel ou WhatsApp.",
+  "@d5FaqContactA": {
+    "description": "D5 FAQ answer."
+  },
+  "d5FaqCvQ": "Mon CV est-il envoyé à un serveur ?",
+  "@d5FaqCvQ": {
+    "description": "D5 FAQ question."
+  },
+  "d5FaqCvA": "Non. Ton CV est fabriqué sur ton téléphone à partir de ton profil. Quand tu postules, l’employeur voit les mêmes informations, sans ton numéro tant qu’il ne t’a pas accepté.",
+  "@d5FaqCvA": {
+    "description": "D5 FAQ answer."
+  },
+  "d5FaqDeleteQ": "Comment supprimer mon compte ?",
+  "@d5FaqDeleteQ": {
+    "description": "D5 FAQ question."
+  },
+  "d5FaqDeleteA": "Dans Réglages, touche « Supprimer mon compte ». Ton profil, tes candidatures et tes annonces sont effacés.",
+  "@d5FaqDeleteA": {
+    "description": "D5 FAQ answer; « Supprimer mon compte » is the D2 row."
+  },
+  "d5FaqMatchQ": "Pourquoi certaines annonces ne sont pas dans « Pour toi » ?",
+  "@d5FaqMatchQ": {
+    "description": "D5 FAQ question; « Pour toi » is the B4 tab."
+  },
+  "d5FaqMatchA": "« Pour toi » montre seulement les annonces qui tombent dans tes disponibilités. Mets à jour « Mes disponibilités » ou regarde « Tout ».",
+  "@d5FaqMatchA": {
+    "description": "D5 FAQ answer."
+  },
+  "d5FaqPostsQ": "Combien d’annonces puis-je publier ?",
+  "@d5FaqPostsQ": {
+    "description": "D5 FAQ question (employers)."
+  },
+  "d5FaqPostsA": "Trois annonces actives à la fois. Une annonce pourvue ou fermée libère une place.",
+  "@d5FaqPostsA": {
+    "description": "D5 FAQ answer."
+  },
+  "d5Write": "Nous écrire",
+  "@d5Write": {
+    "description": "D5 Aide: contact form section label (shown uppercase)."
+  },
+  "d5Subject": "Sujet",
+  "@d5Subject": {
+    "description": "D5 contact form: subject field label."
+  },
+  "d5SubjectApplication": "Problème avec une candidature",
+  "@d5SubjectApplication": {
+    "description": "D5 subject option."
+  },
+  "d5SubjectPost": "Problème avec une annonce",
+  "@d5SubjectPost": {
+    "description": "D5 subject option."
+  },
+  "d5SubjectAccount": "Mon compte",
+  "@d5SubjectAccount": {
+    "description": "D5 subject option."
+  },
+  "d5SubjectBug": "L’application ne marche pas",
+  "@d5SubjectBug": {
+    "description": "D5 subject option: a bug."
+  },
+  "d5SubjectOther": "Autre chose",
+  "@d5SubjectOther": {
+    "description": "D5 subject option."
+  },
+  "d5Message": "Message",
+  "@d5Message": {
+    "description": "D5 contact form: message label."
+  },
+  "d5MessageHint": "Décris ton problème…",
+  "@d5MessageHint": {
+    "description": "D5 contact form: message hint."
+  },
+  "d5MessageTooShort": "Écris au moins 10 caractères.",
+  "@d5MessageTooShort": {
+    "description": "D5 contact form: message too short."
+  },
+  "d5Send": "Envoyer",
+  "@d5Send": {
+    "description": "D5 contact form button."
+  },
+  "d5Sent": "Message envoyé. On te répond par e-mail.",
+  "@d5Sent": {
+    "description": "D5: notice once the message is sent."
+  },
+  "d5TooMany": "Tu as envoyé beaucoup de messages aujourd’hui. Réessaie demain.",
+  "@d5TooMany": {
+    "description": "D5: more than 5 messages in a day."
+  },
+  "d5SignInToWrite": "Connecte-toi pour nous écrire.",
+  "@d5SignInToWrite": {
+    "description": "D5 Aide opened before sign-in: replaces the form."
+  },
+  "d5Updated": "Dernière mise à jour : 10 décembre 2026",
+  "@d5Updated": {
+    "description": "D5 Confidentialité / CGU: date line at the top."
+  },
+  "d5PrivacyCollectT": "Ce que nous gardons",
+  "@d5PrivacyCollectT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacyCollectB": "Ton e-mail, ton profil (nom, université, filière, compétences, disponibilités, langues), ta commune, ton numéro de téléphone, tes candidatures et, pour les employeurs, l’entreprise et ses annonces. Jamais ta position exacte.",
+  "@d5PrivacyCollectB": {
+    "description": "D5 privacy: section text."
+  },
+  "d5PrivacySeeT": "Qui voit quoi",
+  "@d5PrivacySeeT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacySeeB": "Un employeur voit ton profil seulement si tu postules à son annonce. Ton numéro n’est montré qu’après l’acceptation, et ta commune jamais plus précisément. Les adresses des employeurs sont publiques.",
+  "@d5PrivacySeeB": {
+    "description": "D5 privacy: section text."
+  },
+  "d5PrivacyCvT": "Ton CV",
+  "@d5PrivacyCvT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacyCvB": "Le PDF est fabriqué sur ton téléphone. Il ne part que si tu choisis de le partager.",
+  "@d5PrivacyCvB": {
+    "description": "D5 privacy: section text."
+  },
+  "d5PrivacyWhereT": "Où et combien de temps",
+  "@d5PrivacyWhereT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacyWhereB": "Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.",
+  "@d5PrivacyWhereB": {
+    "description": "D5 privacy: section text."
+  },
+  "d5PrivacyNoAdsT": "Pas de publicité ciblée",
+  "@d5PrivacyNoAdsT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacyNoAdsB": "Nous ne vendons pas tes données. Nos statistiques ne comptent que des nombres et des durées, jamais des noms, des numéros ou le contenu d’un CV.",
+  "@d5PrivacyNoAdsB": {
+    "description": "D5 privacy: section text."
+  },
+  "d5PrivacyRightsT": "Tes droits (loi 18-07)",
+  "@d5PrivacyRightsT": {
+    "description": "D5 privacy: section title."
+  },
+  "d5PrivacyRightsB": "Tu peux voir et corriger tes informations dans l’app, et supprimer ton compte à tout moment dans Réglages : tout est effacé. Pour toute question, écris-nous depuis l’onglet Aide. Tu peux aussi saisir l’ANPDP.",
+  "@d5PrivacyRightsB": {
+    "description": "D5 privacy: section text. ANPDP = Algerian data protection authority."
+  },
+  "d5TermsServiceT": "Le service",
+  "@d5TermsServiceT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsServiceB": "DebrJournya met en relation des étudiants et des employeurs. Nous ne sommes pas l’employeur : nous ne versons aucun salaire et ne fixons pas les conditions de travail.",
+  "@d5TermsServiceB": {
+    "description": "D5 terms: section text."
+  },
+  "d5TermsAccountT": "Ton compte",
+  "@d5TermsAccountT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsAccountB": "Un compte par personne, avec des informations exactes. Un compte est soit étudiant, soit employeur. Tu es responsable de ce qui est fait avec ton compte.",
+  "@d5TermsAccountB": {
+    "description": "D5 terms: section text."
+  },
+  "d5TermsPostsT": "Les annonces",
+  "@d5TermsPostsT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsPostsB": "Une annonce décrit un vrai travail, avec sa rémunération. Le bénévolat non rémunéré est réservé aux événements d’employeurs vérifiés. Un compte gratuit a au plus 3 annonces actives.",
+  "@d5TermsPostsB": {
+    "description": "D5 terms: section text."
+  },
+  "d5TermsRespectT": "Le respect",
+  "@d5TermsRespectT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsRespectB": "Pas de numéro, d’e-mail ou de lien avant l’acceptation, pas de contenu offensant ou trompeur. Un contenu signalé par 3 personnes est masqué en attendant notre vérification.",
+  "@d5TermsRespectB": {
+    "description": "D5 terms: section text."
+  },
+  "d5TermsShiftsT": "Les missions",
+  "@d5TermsShiftsT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsShiftsB": "Une candidature acceptée est un engagement. Après deux absences sans prévenir, les candidatures sont suspendues 30 jours.",
+  "@d5TermsShiftsB": {
+    "description": "D5 terms: section text."
+  },
+  "d5TermsLawT": "Responsabilités",
+  "@d5TermsLawT": {
+    "description": "D5 terms: section title."
+  },
+  "d5TermsLawB": "L’accord de travail est conclu entre l’étudiant et l’employeur, selon le droit algérien. Nous pouvons suspendre un compte qui ne respecte pas ces conditions. Si elles changent, l’app te le dira.",
+  "@d5TermsLawB": {
+    "description": "D5 terms: section text."
+  },
+  "d2Help": "Aide",
+  "@d2Help": {
+    "description": "D2 row: opens D5 on « Aide»."
+  },
+  "d2About": "À propos",
+  "@d2About": {
+    "description": "D2 section label above Aide / Confidentialité / CGU (shown uppercase)."
   }
 }

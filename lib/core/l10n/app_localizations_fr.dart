@@ -1798,4 +1798,198 @@ class AppLocalizationsFr extends AppLocalizations {
   String codePreviewHint(String code) {
     return 'Aperçu sans serveur : le code est $code.';
   }
+
+  @override
+  String get d5Help => 'Aide';
+
+  @override
+  String get d5Privacy => 'Confidentialité';
+
+  @override
+  String get d5Terms => 'CGU';
+
+  @override
+  String get d5TermsTitle => 'Conditions d’utilisation';
+
+  @override
+  String get d5Faq => 'Questions fréquentes';
+
+  @override
+  String get d5FaqFreeQ => 'Est-ce que l’application est gratuite ?';
+
+  @override
+  String get d5FaqFreeA =>
+      'Oui, chercher et postuler est gratuit pour les étudiants. Les employeurs publient jusqu’à 3 annonces actives gratuitement.';
+
+  @override
+  String get d5FaqContactQ => 'Comment l’employeur me contacte ?';
+
+  @override
+  String get d5FaqContactA =>
+      'Ton numéro reste caché. Quand un employeur accepte ta candidature, vous voyez chacun le numéro de l’autre et vous continuez par appel ou WhatsApp.';
+
+  @override
+  String get d5FaqCvQ => 'Mon CV est-il envoyé à un serveur ?';
+
+  @override
+  String get d5FaqCvA =>
+      'Non. Ton CV est fabriqué sur ton téléphone à partir de ton profil. Quand tu postules, l’employeur voit les mêmes informations, sans ton numéro tant qu’il ne t’a pas accepté.';
+
+  @override
+  String get d5FaqDeleteQ => 'Comment supprimer mon compte ?';
+
+  @override
+  String get d5FaqDeleteA =>
+      'Dans Réglages, touche « Supprimer mon compte ». Ton profil, tes candidatures et tes annonces sont effacés.';
+
+  @override
+  String get d5FaqMatchQ =>
+      'Pourquoi certaines annonces ne sont pas dans « Pour toi » ?';
+
+  @override
+  String get d5FaqMatchA =>
+      '« Pour toi » montre seulement les annonces qui tombent dans tes disponibilités. Mets à jour « Mes disponibilités » ou regarde « Tout ».';
+
+  @override
+  String get d5FaqPostsQ => 'Combien d’annonces puis-je publier ?';
+
+  @override
+  String get d5FaqPostsA =>
+      'Trois annonces actives à la fois. Une annonce pourvue ou fermée libère une place.';
+
+  @override
+  String get d5Write => 'Nous écrire';
+
+  @override
+  String get d5Subject => 'Sujet';
+
+  @override
+  String get d5SubjectApplication => 'Problème avec une candidature';
+
+  @override
+  String get d5SubjectPost => 'Problème avec une annonce';
+
+  @override
+  String get d5SubjectAccount => 'Mon compte';
+
+  @override
+  String get d5SubjectBug => 'L’application ne marche pas';
+
+  @override
+  String get d5SubjectOther => 'Autre chose';
+
+  @override
+  String get d5Message => 'Message';
+
+  @override
+  String get d5MessageHint => 'Décris ton problème…';
+
+  @override
+  String get d5MessageTooShort => 'Écris au moins 10 caractères.';
+
+  @override
+  String get d5Send => 'Envoyer';
+
+  @override
+  String get d5Sent => 'Message envoyé. On te répond par e-mail.';
+
+  @override
+  String get d5TooMany =>
+      'Tu as envoyé beaucoup de messages aujourd’hui. Réessaie demain.';
+
+  @override
+  String get d5SignInToWrite => 'Connecte-toi pour nous écrire.';
+
+  @override
+  String get d5Updated => 'Dernière mise à jour : 10 décembre 2026';
+
+  @override
+  String get d5PrivacyCollectT => 'Ce que nous gardons';
+
+  @override
+  String get d5PrivacyCollectB =>
+      'Ton e-mail, ton profil (nom, université, filière, compétences, disponibilités, langues), ta commune, ton numéro de téléphone, tes candidatures et, pour les employeurs, l’entreprise et ses annonces. Jamais ta position exacte.';
+
+  @override
+  String get d5PrivacySeeT => 'Qui voit quoi';
+
+  @override
+  String get d5PrivacySeeB =>
+      'Un employeur voit ton profil seulement si tu postules à son annonce. Ton numéro n’est montré qu’après l’acceptation, et ta commune jamais plus précisément. Les adresses des employeurs sont publiques.';
+
+  @override
+  String get d5PrivacyCvT => 'Ton CV';
+
+  @override
+  String get d5PrivacyCvB =>
+      'Le PDF est fabriqué sur ton téléphone. Il ne part que si tu choisis de le partager.';
+
+  @override
+  String get d5PrivacyWhereT => 'Où et combien de temps';
+
+  @override
+  String get d5PrivacyWhereB =>
+      'Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.';
+
+  @override
+  String get d5PrivacyNoAdsT => 'Pas de publicité ciblée';
+
+  @override
+  String get d5PrivacyNoAdsB =>
+      'Nous ne vendons pas tes données. Nos statistiques ne comptent que des nombres et des durées, jamais des noms, des numéros ou le contenu d’un CV.';
+
+  @override
+  String get d5PrivacyRightsT => 'Tes droits (loi 18-07)';
+
+  @override
+  String get d5PrivacyRightsB =>
+      'Tu peux voir et corriger tes informations dans l’app, et supprimer ton compte à tout moment dans Réglages : tout est effacé. Pour toute question, écris-nous depuis l’onglet Aide. Tu peux aussi saisir l’ANPDP.';
+
+  @override
+  String get d5TermsServiceT => 'Le service';
+
+  @override
+  String get d5TermsServiceB =>
+      'DebrJournya met en relation des étudiants et des employeurs. Nous ne sommes pas l’employeur : nous ne versons aucun salaire et ne fixons pas les conditions de travail.';
+
+  @override
+  String get d5TermsAccountT => 'Ton compte';
+
+  @override
+  String get d5TermsAccountB =>
+      'Un compte par personne, avec des informations exactes. Un compte est soit étudiant, soit employeur. Tu es responsable de ce qui est fait avec ton compte.';
+
+  @override
+  String get d5TermsPostsT => 'Les annonces';
+
+  @override
+  String get d5TermsPostsB =>
+      'Une annonce décrit un vrai travail, avec sa rémunération. Le bénévolat non rémunéré est réservé aux événements d’employeurs vérifiés. Un compte gratuit a au plus 3 annonces actives.';
+
+  @override
+  String get d5TermsRespectT => 'Le respect';
+
+  @override
+  String get d5TermsRespectB =>
+      'Pas de numéro, d’e-mail ou de lien avant l’acceptation, pas de contenu offensant ou trompeur. Un contenu signalé par 3 personnes est masqué en attendant notre vérification.';
+
+  @override
+  String get d5TermsShiftsT => 'Les missions';
+
+  @override
+  String get d5TermsShiftsB =>
+      'Une candidature acceptée est un engagement. Après deux absences sans prévenir, les candidatures sont suspendues 30 jours.';
+
+  @override
+  String get d5TermsLawT => 'Responsabilités';
+
+  @override
+  String get d5TermsLawB =>
+      'L’accord de travail est conclu entre l’étudiant et l’employeur, selon le droit algérien. Nous pouvons suspendre un compte qui ne respecte pas ces conditions. Si elles changent, l’app te le dira.';
+
+  @override
+  String get d2Help => 'Aide';
+
+  @override
+  String get d2About => 'À propos';
 }

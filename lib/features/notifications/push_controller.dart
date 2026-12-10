@@ -83,8 +83,9 @@ final pushControllerProvider = Provider<PushController>(
   (ref) => PushController(
     ref.watch(pushServiceProvider),
     ref.watch(deviceTokenRepositoryProvider),
-    () => (ref.read(localeProvider) ??
-            resolveLocale(PlatformDispatcher.instance.locale, const []))
-        .languageCode,
+    () =>
+        (ref.read(localeProvider) ??
+                resolveLocale(PlatformDispatcher.instance.locale, const []))
+            .languageCode,
   ),
 );

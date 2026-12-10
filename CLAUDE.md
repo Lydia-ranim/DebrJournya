@@ -33,13 +33,13 @@ decision is made or an open question is answered, update the relevant section in
 **Where we are (2026-12-10)** — 591 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI.
 | Built and tested | Must features left |
 |---|---|
-| Language, onboarding, sign-in / sign-up / code, role (F1) | Terms, privacy, help pages (D5) — sign-up links to them |
+| Language, onboarding, sign-in / sign-up / code, role (F1) | — |
 | Student profile, skills, weekly grid (F2, F3) | Exam / holiday exceptions (F3) |
 | Company, create / preview / close a post, 3-post limit (F4) | Edit a post (F4) |
 | Feed, match %, search, categories, details (F5) | Filters B5, more than 50 posts (F5) |
 | Apply, statuses, applicants sorted, accept / refuse (F6) | CV attached, in-app status alerts (F6) |
 | Phone revealed only after acceptance, WhatsApp / call (F7) | Shift completion, no-shows, history (F8) |
-| Settings, account deletion, offline lists, FR/AR, dark | CV E1/E3/E4 (F9), D1 + reminder (F10), D4 (F11), C2 (F12) |
+| Settings, account deletion, offline lists, FR/AR, dark, D5 help / privacy / terms | CV E1/E3/E4 (F9), D1 + reminder (F10), D4 (F11), C2 (F12) |
 
 How far « tested » goes: every screen has widget + golden tests; the server rules were run on the live
 database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**.
@@ -437,6 +437,11 @@ No metal parts. Pad on the left.
   `google-services.json` through `tool/firebase_android_values.py` (both files gitignored; no Gradle plugin). iOS:
   no push yet. Setup and checks: `Docs/setup/push_notifications.md`. **Not verified yet:** the SQL on a database
   (no local Postgres here), the function against FCM, a push on a phone.
+- **D5 (2026-12-10):** one screen `features/help/help_screen.dart` on three tabs (`/help`, `/privacy`, `/terms`; the
+  last two also before sign-in). FAQ and the privacy / terms texts written by Claude from §3 (**to be checked by
+  someone who knows Law 18-07 before launch**). « Nous écrire » saves to `support_messages` (no read access for
+  users, 5 a day, read in the dashboard); before sign-in the form is replaced by « Connecte-toi pour nous écrire ».
+  D2 has an « À propos » group with the three rows. **To do on Linux:** the new `d5_help`, `d5_privacy` goldens.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

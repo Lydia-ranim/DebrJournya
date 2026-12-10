@@ -19,6 +19,7 @@ import '../../features/auth/new_password_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/auth/sign_up_screen.dart';
 import '../../features/employer/company_screen.dart';
+import '../../features/help/help_screen.dart';
 import '../../features/employer/data/employer_repository.dart';
 import '../../features/employer/domain/employer_profile.dart';
 import '../../features/language/language_screen.dart';
@@ -56,7 +57,6 @@ import '../storage/cache.dart';
 import '../push/push_service.dart';
 import '../storage/preferences.dart';
 import '../supabase/supabase_config.dart';
-import '../widgets/coming_soon_screen.dart';
 
 /// Every route path, in one place. Screens navigate with `context.go(Routes.x)`.
 abstract final class Routes {
@@ -75,6 +75,7 @@ abstract final class Routes {
   static const employerHome = '/employer';
   static const terms = '/terms';
   static const privacy = '/privacy';
+  static const help = '/help';
 
   /// Student setup B1 → B2 (`/skills`) → B3 (`/preferences`), and the
   /// day-by-day grid opened from B3 (`/days`, `extra` = the [WeekGrid]).
@@ -626,6 +627,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       changeAccount(router, Routes.accountEmail),
                   onChangePassword: () =>
                       changeAccount(router, Routes.accountPassword),
+                  onHelp: (tab) => router.push(switch (tab) {
+                    HelpTab.help => Routes.help,
+                    HelpTab.privacy => Routes.privacy,
+                    HelpTab.terms => Routes.terms,
+                  }),
                   onSignOut: () => signOut(router),
                 ),
                 routes: [
@@ -781,6 +787,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       changeAccount(router, Routes.accountEmail),
                   onChangePassword: () =>
                       changeAccount(router, Routes.accountPassword),
+                  onHelp: (tab) => router.push(switch (tab) {
+                    HelpTab.help => Routes.help,
+                    HelpTab.privacy => Routes.privacy,
+                    HelpTab.terms => Routes.terms,
+                  }),
                   onAvailability: () =>
                       editAvailability(router, from: Routes.studentProfile),
                   onSignOut: () => signOut(router),
@@ -862,11 +873,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           },
         ),
       ),
-      // Not built yet: the legal pages (D5).
-      for (final path in [Routes.terms, Routes.privacy])
+      // D5: the same screen on its three tabs (terms and privacy also before
+      // sign-in, from the sign-up consent line).
+      for (final (path, tab) in [
+        (Routes.help, HelpTab.help),
+        (Routes.privacy, HelpTab.privacy),
+        (Routes.terms, HelpTab.terms),
+      ])
         GoRoute(
           path: path,
-          builder: (context, state) => ComingSoonScreen(routeName: path),
+          builder: (context, state) =>
+              HelpScreen(initial: tab, onBack: () => router.pop()),
         ),
     ],
   );
