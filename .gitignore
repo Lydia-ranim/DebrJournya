@@ -54,6 +54,8 @@ app.*.map.json
 *.jks
 android/key.properties
 android/app/google-services.json
+# Made from it by tool/firebase_android_values.py (same keys).
+android/app/src/main/res/values/firebase.xml
 
 # Local run-time config (Supabase URL + publishable key). Never commit.
 env/*.json
@@ -61,3 +63,6 @@ env/*.json
 
 # Golden test failure images
 test/**/failures/
+
+# Supabase CLI cache.
+supabase/.temp/

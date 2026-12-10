@@ -44,6 +44,16 @@
                     android:host="login-callback"/>
             </intent-filter>
         </activity>
+        <!-- Push notifications (FCM): small icon and colour. Firebase reads
+             its project from res/values/firebase.xml, made from
+             google-services.json by tool/firebase_android_values.py (both
+             kept out of Git); without it the app runs with no push. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

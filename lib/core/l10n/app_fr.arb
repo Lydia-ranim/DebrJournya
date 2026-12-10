@@ -2210,5 +2210,87 @@
   "linkCancelled": "Connexion annulée.",
   "@linkCancelled": {
     "description": "Banner: the user refused or left the Google sign-in page."
+  },
+  "d2Account": "Compte",
+  "@d2Account": {
+    "description": "D2 section label above E-mail / Mot de passe (shown in capitals)."
+  },
+  "d2Email": "E-mail",
+  "@d2Email": {
+    "description": "D2 row: the account's e-mail address (shown below), opens « Changer d’e-mail »."
+  },
+  "d2Password": "Mot de passe",
+  "@d2Password": {
+    "description": "D2 row: opens « Changer le mot de passe »."
+  },
+  "d2SignedInWithGoogle": "via Google",
+  "@d2SignedInWithGoogle": {
+    "description": "D2 e-mail row, trailing value for a Google account (its address can't be changed here)."
+  },
+  "d2EmailChanged": "Ton adresse e-mail a été modifiée.",
+  "@d2EmailChanged": {
+    "description": "D2 banner after the e-mail change."
+  },
+  "d2PasswordChanged": "Ton mot de passe a été modifié.",
+  "@d2PasswordChanged": {
+    "description": "D2 banner after the password change."
+  },
+  "emailChangeTitle": "Changer d’e-mail",
+  "@emailChangeTitle": {
+    "description": "Change e-mail screen title (top bar)."
+  },
+  "emailChangeCurrent": "Adresse actuelle : {email}",
+  "@emailChangeCurrent": {
+    "description": "Change e-mail screen: the current address; email address.",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailChangeLead": "Entre ta nouvelle adresse et ton mot de passe actuel pour confirmer que c’est bien toi.",
+  "@emailChangeLead": {
+    "description": "Change e-mail screen lead."
+  },
+  "emailChangeNewLabel": "Nouvelle adresse e-mail",
+  "@emailChangeNewLabel": {
+    "description": "Change e-mail screen: field label."
+  },
+  "authCurrentPasswordLabel": "Mot de passe actuel",
+  "@authCurrentPasswordLabel": {
+    "description": "Change e-mail / password screens: field label for the password in use."
+  },
+  "authSameEmail": "C’est déjà ton adresse.",
+  "@authSameEmail": {
+    "description": "Error: the new address is the current one."
+  },
+  "authWrongPassword": "Mot de passe incorrect.",
+  "@authWrongPassword": {
+    "description": "Error: the current password typed is wrong."
+  },
+  "passwordChangeTitle": "Changer le mot de passe",
+  "@passwordChangeTitle": {
+    "description": "Change password screen title (top bar)."
+  },
+  "passwordChangeLead": "Entre ton mot de passe actuel, puis le nouveau.",
+  "@passwordChangeLead": {
+    "description": "Change password screen lead."
+  },
+  "passwordChangeNewLabel": "Nouveau mot de passe",
+  "@passwordChangeNewLabel": {
+    "description": "Change password screen: field label for the new password."
+  },
+  "codeTitleEmailChange": "Confirme ta nouvelle adresse",
+  "@codeTitleEmailChange": {
+    "description": "Code screen title when the code confirms a new e-mail address."
+  },
+  "codePreviewHint": "Aperçu sans serveur : le code est {code}.",
+  "@codePreviewHint": {
+    "description": "Code screen, only when the app runs on fake data (no e-mail is sent); code is the code that works.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
   }
 }

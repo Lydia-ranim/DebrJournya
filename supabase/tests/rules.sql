@@ -217,6 +217,43 @@ begin
      $q$insert into public.applications (post_id, student_id)
         values ((select id from public.posts where title = 'Caisse samedi'), auth.uid()) returning 'ok'$q$,
      'ok'),
+    -- ── Notifications (push) ─────────────────────────────────────────────
+    (57.1, 'emp1', 'each application notifies the employer',
+     $q$select string_agg(post_title, ', ' order by post_title) from public.notifications
+        where kind = 'application_received'$q$, 'Caisse samedi, Serveur week-end'),
+    (57.2, 'stu1', 'a student sees no one else''s notifications',
+     $q$select count(*)::text from public.notifications$q$, '0'),
+    (57.3, 'emp1', 'users cannot write notifications',
+     $q$insert into public.notifications (user_id, kind, post_title)
+        values (auth.uid(), 'application_received', 'X') returning 'ok'$q$, 'error:permission denied'),
+    (57.4, 'stu1', 'register a phone',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('a', 30), 'android')$q$, 'ok'),
+    (57.5, 'stu2', 'the same phone, new account: the token moves',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('a', 30), 'android')$q$, 'ok'),
+    (57.6, 'postgres', '… and now belongs to stu2 only',
+     $q$select (string_agg(user_id::text, ',') = '{stu2}')::text from public.device_tokens
+        where token = 'tok-' || repeat('a', 30)$q$, 'true'),
+    (57.7, 'stu2', 'tokens are not readable',
+     $q$select count(*)::text from public.device_tokens$q$, 'error:permission denied'),
+    (57.8, 'anon', 'anon cannot register',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('b', 30), 'android')$q$, 'error:permission denied'),
+    (57.9, 'stu1', 'unregistering someone else''s token does nothing',
+     $q$select 'ok' from public.unregister_device_token('tok-' || repeat('a', 30))$q$, 'ok'),
+    (58.1, 'postgres', '… it is still there',
+     $q$select count(*)::text from public.device_tokens where token = 'tok-' || repeat('a', 30)$q$, '1'),
+    (58.2, 'stu2', 'sign-out unregisters',
+     $q$select 'ok' from public.unregister_device_token('tok-' || repeat('a', 30))$q$, 'ok'),
+    (58.3, 'postgres', '… it is gone',
+     $q$select count(*)::text from public.device_tokens where token = 'tok-' || repeat('a', 30)$q$, '0'),
+    (58.4, 'stu1', 'unknown platform refused',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('b', 30), 'web')$q$, 'error:device_tokens_platform_check'),
+    (58.5, 'stu1', 'stu1 registers a phone in Arabic (deletion check, 96.5)',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('b', 30), 'android', 'ar')$q$, 'ok'),
+    (58.6, 'postgres', '… its pushes will be in Arabic',
+     $q$select locale from public.device_tokens where token = 'tok-' || repeat('b', 30)$q$, 'ar'),
+    (58.7, 'stu1', 'unknown language refused',
+     $q$select 'ok' from public.register_device_token('tok-' || repeat('c', 30), 'android', 'en')$q$,
+     'error:device_tokens_locale_check'),
     -- ── Before acceptance: no phone either way ──────────────────────────
     (60, 'stu1', 'student cannot see the employer phone',
      $q$select count(*)::text from public.profiles where id = '{emp1}'$q$, '0'),
@@ -238,12 +275,16 @@ begin
     (70, 'emp1', 'opening marks it « Vue »',
      $q$update public.applications set status = 'viewed' where student_id = '{stu1}' returning status$q$,
      'viewed'),
+    (70.5, 'postgres', '« Vue » notifies nobody',
+     $q$select count(*)::text from public.notifications where user_id = '{stu1}'$q$, '0'),
     (71, 'emp1', 'cannot go back to « Envoyée »',
      $q$update public.applications set status = 'sent' where student_id = '{stu1}' returning status$q$,
      'error:invalid_transition'),
     (72, 'emp1', 'accept',
      $q$update public.applications set status = 'accepted' where student_id = '{stu1}' returning status$q$,
      'accepted'),
+    (72.5, 'stu1', 'acceptance notifies the student',
+     $q$select kind || ' ' || post_title from public.notifications$q$, 'application_accepted Serveur week-end'),
     (73, 'stu1', 'student now sees the employer phone',
      $q$select phone from public.application_contact(
         (select id from public.applications where student_id = auth.uid()))$q$, '+213770000001'),
@@ -290,6 +331,13 @@ begin
      '2/0'),
     (87, 'emp1', 'applicants of all my posts',
      $q$select count(*)::text from public.post_applicants()$q$, '3'),
+    (87.5, 'emp1', 'decline (post closed meanwhile)',
+     $q$update public.applications set status = 'declined'
+        where student_id = '{stu2}' and post_id = (select id from public.posts where title = 'Caisse samedi')
+        returning status$q$, 'declined'),
+    (87.6, 'stu2', 'the student got both decisions',
+     $q$select string_agg(kind || ' ' || post_title, ', ' order by kind) from public.notifications$q$,
+     'application_accepted Serveur week-end, application_declined Caisse samedi'),
     (88, 'emp1', 'students free within 10 km (count only)',
      $q$select public.available_students(558, 'recurring', null, null, 96::smallint, '08:00', '14:00')::text$q$,
      '1'),
@@ -317,6 +365,9 @@ begin
      $q$select ((select count(*) from auth.users where id = '{emp1}')
               + (select count(*) from public.employer_profiles where id = '{emp1}')
               + (select count(*) from public.posts where employer_id = '{emp1}'))::text$q$, '0'),
+    (96.5, 'postgres', 'deleted accounts leave no token or notification',
+     $q$select ((select count(*) from public.device_tokens where user_id in ('{stu1}', '{emp1}'))
+              + (select count(*) from public.notifications where user_id in ('{stu1}', '{emp1}')))::text$q$, '0'),
     -- ── Parity with lib/core/matching (test/unit/matching_test.dart) ────
     (100, 'postgres', 'weekend 8–14 vs Sat+Sun mornings = 480/720',
      $q$select round((private.availability(96, '08:00', '14:00', 17825792)).fit::numeric, 6)::text$q$, '0.666667'),

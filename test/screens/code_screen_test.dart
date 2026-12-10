@@ -126,6 +126,23 @@ void main() {
     expect(find.textContaining('Ouvre-le sur ce téléphone'), findsOneWidget);
   });
 
+  testWidgets('without a server, the screen shows the preview code', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      harness(
+        CodeScreen(email: _email, previewCode: FakeAuthRepository.code),
+        overrides: _auth(FakeAuthRepository()),
+      ),
+    );
+    expect(
+      find.text(
+        'Aperçu sans serveur : le code est ${FakeAuthRepository.code}.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the right code signs in', (tester) async {
     var verified = 0;
     final repo = FakeAuthRepository();

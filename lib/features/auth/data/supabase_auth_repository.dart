@@ -25,8 +25,17 @@ class SupabaseAuthRepository implements AuthRepository {
   static const codeLifetime = Duration(hours: 1);
   final _sentAt = <String, DateTime>{};
 
-  static AuthUser? _map(sb.User? u) =>
-      u == null ? null : AuthUser(id: u.id, email: u.email);
+  static AuthUser? _map(sb.User? u) => u == null
+      ? null
+      : AuthUser(id: u.id, email: u.email, hasPassword: _hasPassword(u));
+
+  /// An e-mail identity means the account has a password (a Google account
+  /// has only a `google` one).
+  static bool _hasPassword(sb.User u) {
+    final providers = u.appMetadata['providers'];
+    if (providers is List) return providers.contains('email');
+    return (u.appMetadata['provider'] ?? 'email') == 'email';
+  }
 
   @override
   AuthUser? get currentUser => _map(_auth.currentUser);
@@ -107,10 +116,13 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendCode(String email, CodePurpose purpose) => _guard(() async {
-    if (purpose == CodePurpose.signUp) {
-      await _auth.resend(type: sb.OtpType.signup, email: email);
-    } else {
-      await _auth.resetPasswordForEmail(email, redirectTo: redirectUrl);
+    switch (purpose) {
+      case CodePurpose.signUp:
+        await _auth.resend(type: sb.OtpType.signup, email: email);
+      case CodePurpose.emailChange:
+        await _auth.resend(type: sb.OtpType.emailChange, email: email);
+      case CodePurpose.recovery:
+        await _auth.resetPasswordForEmail(email, redirectTo: redirectUrl);
     }
     _sentAt[email] = DateTime.now();
   });
@@ -120,9 +132,11 @@ class SupabaseAuthRepository implements AuthRepository {
       _guard(() async {
         try {
           final res = await _auth.verifyOTP(
-            type: purpose == CodePurpose.signUp
-                ? sb.OtpType.signup
-                : sb.OtpType.recovery,
+            type: switch (purpose) {
+              CodePurpose.signUp => sb.OtpType.signup,
+              CodePurpose.recovery => sb.OtpType.recovery,
+              CodePurpose.emailChange => sb.OtpType.emailChange,
+            },
             email: email,
             token: code,
           );
@@ -143,6 +157,34 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> updatePassword(String password) => _guard(() async {
     await _auth.updateUser(sb.UserAttributes(password: password));
+  });
+
+  /// Supabase changes an address without asking for the password: signing
+  /// in again with it is the check. Same account, so nothing else moves.
+  Future<void> _checkPassword(String password) async {
+    final email = _auth.currentUser?.email;
+    if (email == null) throw const InvalidCredentialsException();
+    await _auth.signInWithPassword(email: email, password: password);
+  }
+
+  @override
+  Future<bool> changeEmail(String newEmail, String password) =>
+      _guard(() async {
+        await _checkPassword(password);
+        // « Confirm email » off: Supabase moves the address at once.
+        // Otherwise it e-mails a code to the new address (and, with « Secure
+        // email change » on, a second one to the current address: keep it
+        // off, see Docs/setup/auth_providers.md).
+        final res = await _auth.updateUser(sb.UserAttributes(email: newEmail));
+        if (res.user?.email == newEmail) return true;
+        _sentAt[newEmail] = DateTime.now();
+        return false;
+      });
+
+  @override
+  Future<void> changePassword(String current, String next) => _guard(() async {
+    await _checkPassword(current);
+    await _auth.updateUser(sb.UserAttributes(password: next));
   });
 
   @override

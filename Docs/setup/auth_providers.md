@@ -17,30 +17,46 @@ repo or a chat.
 
 ## 1. E-mail + password with a code (Supabase only)
 
-1. **Authentication → Sign In / Providers → Email**: Enable Email provider ✅, **Confirm email ❌ (off)** —
-   since 2026-12-02 a new account is signed in straight away, without a code. (Switched back on, the app shows
-   the code screen again; then set Email OTP length = `Credentials.codeLength` in the app, **8**.) Save.
-2. **Authentication → Emails → Templates → "Confirm signup"**: replace the body with a code
-   (the app asks for the code, it doesn't open links):
-   ```html
-   <h2>Ton code DebrJournya</h2>
-   <p>Entre ce code dans l'application pour confirmer ton adresse :</p>
-   <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
-   <p>رمز التأكيد الخاص بك: <b>{{ .Token }}</b></p>
-   ```
-   Subject: `Ton code DebrJournya : {{ .Token }}`
-3. Same for **"Reset password"** (subject `Réinitialise ton mot de passe : {{ .Token }}`, body with
-   `{{ .Token }}`).
-4. **Authentication → URL Configuration → Redirect URLs**: add
-   `com.debrjournya.debrjournya://login-callback`.
+Since 2026-12-10 **every new address is confirmed with a code** (sign-up, and changing the e-mail in
+Réglages); a forgotten password also gets a code. All of it needs e-mails to go out, so start with SMTP.
 
-Step 2 only matters if « Confirm email » is switched back on. **Sign-up** asks for no code while it is off. **Reset password** still sends a link until its template shows
-`{{ .Token }}`: opened on the phone, it returns to the app → « Nouveau mot de passe ».
+**a. Gmail sending (SMTP)** — the Gmail account that sends the codes:
+1. https://myaccount.google.com/security → turn on **2-Step Verification**.
+2. https://myaccount.google.com/apppasswords → create an app password named `Supabase` → Google shows 16
+   letters once. Copy them (spaces don't matter).
+3. **Authentication → Emails → SMTP Settings** → Enable custom SMTP ✅: host `smtp.gmail.com`, port `465`,
+   username = the full Gmail address, password = the 16 letters (never the account's own password), sender
+   email = the same Gmail address, sender name `DebrJournya`. Save. Gmail sends up to ~500 e-mails a day.
+4. Raise **Authentication → Rate Limits → emails sent per hour** (the default is very low) to e.g. 30.
 
-**SMTP (Gmail):** host `smtp.gmail.com`, port 465, username = the full Gmail address, password = a Google
-**app password** (16 letters, https://myaccount.google.com/apppasswords, needs 2-step verification), never the
-account's own password. Sender address = the same Gmail address. When it is refused, every sign-up
-answers 500 and the auth logs show `535 5.7.8 Username and Password not accepted`.
+When Gmail refuses, every request that sends an e-mail answers 500 and the auth logs show
+`535 5.7.8 Username and Password not accepted`: the app password is wrong or was revoked.
+
+**b. Settings** — **Authentication → Sign In / Providers → Email**:
+- Enable Email provider ✅, **Confirm email ✅ (on)**, **Secure email change ❌ (off)** (on, Supabase also
+  wants a second code from the old address, which the app doesn't ask for).
+- **Email OTP length = 8** — must equal `Credentials.codeLength` in the app. Change both together.
+- Save.
+
+**c. Templates** — **Authentication → Emails → Templates**. The app asks for the code; it never opens links.
+- **Confirm signup** — subject `Ton code DebrJournya : {{ .Token }}`, body:
+  ```html
+  <h2>Ton code DebrJournya</h2>
+  <p>Entre ce code dans l'application pour confirmer ton adresse :</p>
+  <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+  <p>رمز التأكيد الخاص بك: <b>{{ .Token }}</b></p>
+  ```
+- **Change email address** — subject `Confirme ta nouvelle adresse : {{ .Token }}`, same body (the code is
+  sent to the new address).
+- **Reset password** — subject `Réinitialise ton mot de passe : {{ .Token }}`, same body with « pour choisir
+  un nouveau mot de passe ».
+
+**d. Redirect URL** — **Authentication → URL Configuration → Redirect URLs**: add
+`com.debrjournya.debrjournya://login-callback` (Google sign-in comes back through it).
+
+**e. Check** — sign up in the app with an address **never used before** (an address that has an account gets a
+200 and no e-mail): the code arrives within a minute, typing it opens A6. In the auth logs: `/signup` 200,
+then `/verify` 200. Then Réglages → E-mail → a new address → the code arrives there → Réglages shows it.
 
 ---
 

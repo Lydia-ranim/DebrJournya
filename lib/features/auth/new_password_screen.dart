@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/l10n/app_localizations.dart';
@@ -6,7 +7,8 @@ import '../../core/widgets/app_button.dart';
 import '../../core/widgets/notice_box.dart';
 import '../../core/widgets/password_field.dart';
 import 'data/auth_repository.dart';
-import 'domain/credentials.dart';
+import 'logic/auth_cubits.dart';
+import 'widgets/auth_form_view.dart';
 import 'widgets/auth_layout.dart';
 
 /// Nouveau mot de passe: shown after a recovery code (the user is already
@@ -21,52 +23,33 @@ class NewPasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen>
-    with OfflineBanner {
+    with OfflineBanner, AuthFormEffects {
   final _password = TextEditingController();
-  String? _error;
-  String? _notice;
-  bool _busy = false;
+  late final _cubit = NewPasswordCubit(ref.read(authRepositoryProvider));
 
   @override
   void dispose() {
+    _cubit.close();
     _password.dispose();
     super.dispose();
   }
 
-  void _fail(VoidCallback update) {
-    if (mounted) setState(update);
-  }
-
-  Future<void> _submit() async {
-    final l = AppLocalizations.of(context);
-    setState(() {
-      _error = null;
-      _notice = null;
-    });
-    if (!Credentials.isStrongEnough(_password.text)) {
-      setState(() => _error = l.authPasswordTooShort);
-      return;
-    }
-    FocusScope.of(context).unfocus();
-    setState(() => _busy = true);
-    try {
-      await ref.read(authRepositoryProvider).updatePassword(_password.text);
-      if (mounted) widget.onDone?.call();
-    } on WeakPasswordException {
-      _fail(() => _error = l.authPasswordTooShort);
-    } on NoConnectionException {
-      _fail(showOffline);
-    } on Exception catch (e) {
-      debugPrint('updatePassword failed: $e');
-      _fail(() => _notice = l.commonUnexpectedError);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
+  void _submit() => _cubit.submit(_password.text);
 
   @override
-  Widget build(BuildContext context) {
+  void onDone() => widget.onDone?.call();
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocConsumer<NewPasswordCubit, AuthFormState>(
+        bloc: _cubit,
+        listener: authFormChanged,
+        builder: _page,
+      );
+
+  Widget _page(BuildContext context, AuthFormState state) {
     final l = AppLocalizations.of(context);
+    final notice = authProblemText(l, state.notice);
     return AuthLayout(
       title: l.newPasswordTitle,
       lead: AuthLead(l.newPasswordLead),
@@ -77,19 +60,19 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen>
           controller: _password,
           isNew: true,
           helper: l.authPasswordHelper,
-          error: _error,
+          error: authProblemText(l, state.passwordError),
           textInputAction: TextInputAction.done,
-          onChanged: (_) => setState(() => _error = null),
+          onChanged: (_) => _cubit.edited(),
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: AuthGaps.beforeButton),
-        if (_notice != null) ...[
-          NoticeBox(message: _notice!),
+        if (notice != null) ...[
+          NoticeBox(message: notice),
           const SizedBox(height: AuthGaps.between),
         ],
         AppButton(
           label: l.newPasswordButton,
-          loading: _busy,
+          loading: state.busy,
           onPressed: _submit,
         ),
       ],

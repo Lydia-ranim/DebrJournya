@@ -1762,4 +1762,63 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get linkCancelled => 'أُلغي تسجيل الدخول.';
+
+  @override
+  String get d2Account => 'الحساب';
+
+  @override
+  String get d2Email => 'البريد الإلكتروني';
+
+  @override
+  String get d2Password => 'كلمة المرور';
+
+  @override
+  String get d2SignedInWithGoogle => 'عبر Google';
+
+  @override
+  String get d2EmailChanged => 'تم تغيير بريدك الإلكتروني.';
+
+  @override
+  String get d2PasswordChanged => 'تم تغيير كلمة المرور.';
+
+  @override
+  String get emailChangeTitle => 'تغيير البريد الإلكتروني';
+
+  @override
+  String emailChangeCurrent(String email) {
+    return 'العنوان الحالي: $email';
+  }
+
+  @override
+  String get emailChangeLead =>
+      'أدخل عنوانك الجديد وكلمة مرورك الحالية لنتأكد أنك صاحب الحساب.';
+
+  @override
+  String get emailChangeNewLabel => 'البريد الإلكتروني الجديد';
+
+  @override
+  String get authCurrentPasswordLabel => 'كلمة المرور الحالية';
+
+  @override
+  String get authSameEmail => 'هذا هو عنوانك الحالي.';
+
+  @override
+  String get authWrongPassword => 'كلمة المرور غير صحيحة.';
+
+  @override
+  String get passwordChangeTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get passwordChangeLead => 'أدخل كلمة مرورك الحالية، ثم الجديدة.';
+
+  @override
+  String get passwordChangeNewLabel => 'كلمة المرور الجديدة';
+
+  @override
+  String get codeTitleEmailChange => 'أكّد عنوانك الجديد';
+
+  @override
+  String codePreviewHint(String code) {
+    return 'نسخة تجريبية بدون خادم: الرمز هو $code.';
+  }
 }

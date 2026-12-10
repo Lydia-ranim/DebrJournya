@@ -10,6 +10,7 @@ import 'package:debrjournya/core/geo/geo.dart';
 import 'package:debrjournya/core/l10n/app_localizations.dart';
 import 'package:debrjournya/core/matching/schedule.dart';
 import 'package:debrjournya/core/router/app_router.dart';
+import 'package:debrjournya/core/storage/cache.dart';
 import 'package:debrjournya/core/storage/preferences.dart';
 import 'package:debrjournya/core/widgets/app_button.dart';
 import 'package:debrjournya/core/widgets/initials_tile.dart';
@@ -45,11 +46,15 @@ import 'package:debrjournya/features/student/availability_screen.dart';
 import 'package:debrjournya/features/student/preferences_screen.dart';
 import 'package:debrjournya/features/student/profile_screen.dart';
 import 'package:debrjournya/features/student/skills_screen.dart';
+import 'package:debrjournya/core/l10n/locale_provider.dart';
+import 'package:debrjournya/core/push/push_service.dart';
+import 'package:debrjournya/features/notifications/data/device_token_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'fake_push.dart';
 import 'helpers.dart';
 
 /// Advances time through page transitions. (pumpAndSettle would never
@@ -64,8 +69,14 @@ Widget _app({
   AuthRepository? auth,
   ProfileRepository? profiles,
   FakeBackend? backend,
+  ListCache? cache,
+  PushService? push,
+  DeviceTokenRepository? tokens,
 }) => ProviderScope(
   overrides: [
+    if (cache != null) listCacheProvider.overrideWithValue(cache),
+    if (push != null) pushServiceProvider.overrideWithValue(push),
+    if (tokens != null) deviceTokenRepositoryProvider.overrideWithValue(tokens),
     sharedPreferencesProvider.overrideWithValue(testPrefs!),
     geoProvider.overrideWithValue(testGeo),
     clockProvider.overrideWithValue(() => testNow),
@@ -192,6 +203,7 @@ void main() {
       // Sign-out sits in the « Profil » tab.
       await tester.tap(find.text('الملف').last);
       await _settle(tester);
+      await tester.ensureVisible(find.text('تسجيل الخروج'));
       await tester.tap(find.text('تسجيل الخروج'));
       await _settle(tester);
       expect(find.byType(SignInScreen), findsOneWidget);
@@ -456,9 +468,11 @@ void main() {
       PrefKeys.profileReady: true,
     });
     final backend = testBackend();
+    final cache = MemoryListCache();
     await tester.pumpWidget(
       _app(
         backend: backend,
+        cache: cache,
         auth: FakeAuthRepository(
           delay: Duration.zero,
           signedIn: const AuthUser(
@@ -471,10 +485,7 @@ void main() {
     await _passSplash(tester);
     expect(_route(tester), Routes.studentHome);
     expect(find.byType(PostCard), findsWidgets);
-    expect(
-      testPrefs!.getKeys().where((k) => k.startsWith('cache.')),
-      isNotEmpty,
-    );
+    expect(cache.keys, isNotEmpty);
 
     for (final (tab, route) in [
       ('Candidatures', Routes.studentApplications),
@@ -497,10 +508,11 @@ void main() {
 
     await tester.tap(find.text('Profil').last);
     await _settle(tester);
+    await tester.ensureVisible(find.text('Se déconnecter'));
     await tester.tap(find.text('Se déconnecter'));
     await _settle(tester);
     expect(find.byType(SignInScreen), findsOneWidget);
-    expect(testPrefs!.getKeys().where((k) => k.startsWith('cache.')), isEmpty);
+    expect(cache.keys, isEmpty);
   });
 
   testWidgets('language chosen but onboarding not finished: back to A2', (
@@ -596,15 +608,13 @@ void main() {
       accounts: {'cafe@exemple.com': 'motdepasse1'},
       signedIn: const AuthUser(id: FakeSeed.student, email: 'a@exemple.com'),
     );
+    final cache = MemoryListCache();
     await tester.pumpWidget(
-      _app(auth: auth, profiles: _RoleOf(auth, FakeSeed.student)),
+      _app(auth: auth, profiles: _RoleOf(auth, FakeSeed.student), cache: cache),
     );
     await _passSplash(tester);
     expect(_route(tester), Routes.studentHome);
-    expect(
-      testPrefs!.getKeys().where((k) => k.startsWith('cache.')),
-      isNotEmpty,
-    );
+    expect(cache.keys, isNotEmpty);
 
     auth.expireSession();
     await _settle(tester);
@@ -615,7 +625,7 @@ void main() {
     await tester.tap(find.byType(AppButton).first);
     await _settle(tester);
     expect(_route(tester), Routes.companySetup);
-    expect(testPrefs!.getKeys().where((k) => k.startsWith('cache.')), isEmpty);
+    expect(cache.keys, isEmpty);
   });
 
   testWidgets('employer without a business profile: C1 → home; the next '
@@ -747,6 +757,7 @@ void main() {
       await _settle(tester);
       expect(_route(tester), route);
     }
+    await tester.ensureVisible(find.text('Se déconnecter'));
     await tester.tap(find.text('Se déconnecter'));
     await _settle(tester);
     expect(find.byType(SignInScreen), findsOneWidget);
@@ -818,6 +829,7 @@ void main() {
     Future<void> signOut(String tab) async {
       await tester.tap(find.text(tab));
       await _settle(tester);
+      await tester.ensureVisible(find.text('Se déconnecter'));
       await tester.tap(find.text('Se déconnecter'));
       await _settle(tester);
       expect(find.byType(SignInScreen), findsOneWidget);
@@ -952,6 +964,9 @@ void main() {
     WidgetTester tester,
     String email, {
     FakeBackend? backend,
+    bool confirmEmail = false,
+    PushService? push,
+    DeviceTokenRepository? Function(AuthRepository auth)? tokens,
   }) async {
     tester.view
       ..devicePixelRatio = 1
@@ -964,10 +979,17 @@ void main() {
     const password = 'motdepasse';
     final auth = FakeAuthRepository(
       delay: Duration.zero,
+      confirmEmail: confirmEmail,
       accounts: {email: password},
     );
     await tester.pumpWidget(
-      _app(backend: backend, auth: auth, profiles: _SeedRoles(auth)),
+      _app(
+        backend: backend,
+        auth: auth,
+        profiles: _SeedRoles(auth),
+        push: push,
+        tokens: tokens?.call(auth),
+      ),
     );
     await _passSplash(tester);
     await tester.enterText(_email, email);
@@ -987,6 +1009,88 @@ void main() {
     await _settle(tester);
     expect(_route(tester), Routes.studentProfile);
     expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
+  testWidgets('D2 « Compte »: the e-mail is shown; changing it and the '
+      'password; the next sign-in uses both', (tester) async {
+    final auth = await signedInSample(tester, 'yasmine@example.com');
+    await tester.tap(find.text('Profil').last);
+    await _settle(tester);
+    expect(find.text('yasmine@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('E-mail'));
+    await _settle(tester);
+    expect(_route(tester), Routes.accountEmail);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'yasmine.b@example.com');
+    await tester.enterText(fields.at(1), 'faux');
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    expect(find.text('Mot de passe incorrect.'), findsOneWidget);
+    await tester.enterText(fields.at(1), 'motdepasse');
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    expect(_route(tester), Routes.studentProfile);
+    expect(find.text('Ton adresse e-mail a été modifiée.'), findsOneWidget);
+    expect(find.text('yasmine.b@example.com'), findsOneWidget);
+
+    await tester.tap(find.text('Mot de passe'));
+    await _settle(tester);
+    expect(_route(tester), Routes.accountPassword);
+    await tester.enterText(find.byType(TextField).at(0), 'motdepasse');
+    await tester.enterText(find.byType(TextField).at(1), 'nouveau-mdp');
+    await tester.tap(find.text('Enregistrer'));
+    await _settle(tester);
+    expect(_route(tester), Routes.studentProfile);
+    expect(find.text('Ton mot de passe a été modifié.'), findsOneWidget);
+
+    await auth.signOut();
+    await _settle(tester);
+    expect(_route(tester), Routes.signIn);
+    await tester.enterText(_email, 'yasmine@example.com');
+    await tester.enterText(_password, 'nouveau-mdp');
+    await tester.tap(find.byType(AppButton));
+    await _settle(tester);
+    expect(_route(tester), Routes.signIn, reason: 'the old address is gone');
+    await tester.enterText(_email, 'yasmine.b@example.com');
+    await tester.tap(find.byType(AppButton));
+    await _settle(tester);
+    expect(_route(tester), Routes.studentHome);
+  });
+
+  testWidgets('D2 « Compte » with « Confirm email » on: the new address gets '
+      'a code; once checked, back on D2 with the new address', (tester) async {
+    final auth = await signedInSample(
+      tester,
+      'yasmine@example.com',
+      confirmEmail: true,
+    );
+    await tester.tap(find.text('Profil').last);
+    await _settle(tester);
+    await tester.tap(find.text('E-mail'));
+    await _settle(tester);
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'yasmine.b@example.com');
+    await tester.enterText(fields.at(1), 'motdepasse');
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    expect(find.byType(CodeScreen), findsOneWidget);
+    expect(find.text('Confirme ta nouvelle adresse'), findsOneWidget);
+    expect(auth.codesSent.last, (
+      'yasmine.b@example.com',
+      CodePurpose.emailChange,
+    ));
+    expect(auth.currentUser?.email, 'yasmine@example.com', reason: 'not yet');
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      FakeAuthRepository.code,
+    );
+    await _settle(tester);
+    expect(_route(tester), Routes.studentProfile);
+    expect(find.text('Ton adresse e-mail a été modifiée.'), findsOneWidget);
+    expect(find.text('yasmine.b@example.com'), findsOneWidget);
+    expect(auth.currentUser?.email, 'yasmine.b@example.com');
   });
 
   testWidgets('D2 (student): « Modifier » → B1 → B2 → B3 « Enregistrer » → D2; '
@@ -1099,9 +1203,121 @@ void main() {
     auth.offline = true;
     await tester.tap(find.text('Profil').last);
     await _settle(tester);
+    await tester.ensureVisible(find.text('Se déconnecter'));
     await tester.tap(find.text('Se déconnecter'));
     await _settle(tester);
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(auth.currentUser, isNull);
+  });
+  group('push notifications', () {
+    FakeDeviceTokenRepository tokensOf(AuthRepository auth) =>
+        FakeDeviceTokenRepository(() => auth.currentUser!.id);
+
+    testWidgets('home: the phone is registered for the account; a push '
+        'while open shows over the page; tapping one opens « Mes '
+        'candidatures »; signing out unregisters', (tester) async {
+      final push = FakePushService();
+      late FakeDeviceTokenRepository tokens;
+      await signedInSample(
+        tester,
+        'yasmine@example.com',
+        push: push,
+        tokens: (auth) => tokens = tokensOf(auth),
+      );
+      expect(find.byType(FeedScreen), findsOneWidget);
+      expect(push.asked, 1);
+      expect(tokens.tokens, {'token-1': FakeSeed.student});
+      expect(tokens.languages, {'token-1': 'fr'});
+
+      const body = 'Ta candidature pour « Serveur » a été acceptée.';
+      push.arrivals.add(
+        const PushMessage(
+          title: 'Candidature acceptée',
+          body: body,
+          target: PushTarget(PushKind.applicationAccepted, postId: 'p'),
+        ),
+      );
+      await tester.pump();
+      await _settle(tester);
+      expect(find.text(body), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await _settle(tester);
+      expect(find.text(body), findsNothing);
+
+      push.taps.add(const PushTarget(PushKind.applicationAccepted));
+      await _settle(tester);
+      expect(_route(tester), Routes.studentApplications);
+
+      await tester.tap(find.text('Profil').last);
+      await _settle(tester);
+      await tester.ensureVisible(find.text('Se déconnecter'));
+      await tester.tap(find.text('Se déconnecter'));
+      await _settle(tester);
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(tokens.tokens, isEmpty);
+    });
+
+    testWidgets('changing the language saves it with the token', (
+      tester,
+    ) async {
+      late FakeDeviceTokenRepository tokens;
+      await signedInSample(
+        tester,
+        'yasmine@example.com',
+        push: FakePushService(),
+        tokens: (auth) => tokens = tokensOf(auth),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FeedScreen)),
+      );
+      await container.read(localeProvider.notifier).choose(const Locale('ar'));
+      await _settle(tester);
+      expect(tokens.languages, {'token-1': 'ar'});
+    });
+
+    testWidgets('employer: a tapped « Nouvelle candidature » opens that '
+        "post's applicants", (tester) async {
+      final backend = testBackend();
+      final push = FakePushService();
+      await signedInSample(
+        tester,
+        'cafe@example.com',
+        backend: backend,
+        push: push,
+        tokens: tokensOf,
+      );
+      final post = (await backend.myPosts(FakeSeed.employer)).first;
+      push.taps.add(PushTarget(PushKind.applicationReceived, postId: post.id));
+      await _settle(tester);
+      expect(_route(tester), Routes.postCandidates(post.id));
+    });
+
+    testWidgets('permission refused: the app works, nothing registered', (
+      tester,
+    ) async {
+      late FakeDeviceTokenRepository tokens;
+      await signedInSample(
+        tester,
+        'yasmine@example.com',
+        push: FakePushService(allowed: false),
+        tokens: (auth) => tokens = tokensOf(auth),
+      );
+      expect(find.byType(FeedScreen), findsOneWidget);
+      expect(tokens.tokens, isEmpty);
+    });
+
+    testWidgets('opened from a notification while closed: lands on it', (
+      tester,
+    ) async {
+      await signedInSample(
+        tester,
+        'yasmine@example.com',
+        push: FakePushService(
+          launch: const PushTarget(PushKind.applicationDeclined),
+        ),
+        tokens: tokensOf,
+      );
+      expect(_route(tester), Routes.studentApplications);
+    });
   });
 }
