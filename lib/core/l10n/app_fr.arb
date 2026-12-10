@@ -2557,5 +2557,293 @@
   "c5Saved": "Annonce mise à jour.",
   "@c5Saved": {
     "description": "C5 notice after F4 save."
+  },
+  "cvTitle": "Mon CV",
+  "@cvTitle": {
+    "description": "E1 tab title."
+  },
+  "cvComplete": "Ton CV est complet",
+  "@cvComplete": {
+    "description": "E1 card title at 100 %."
+  },
+  "cvAlmost": "Ton CV est presque complet",
+  "@cvAlmost": {
+    "description": "E1 card title from 60 %."
+  },
+  "cvStarting": "Ton CV prend forme",
+  "@cvStarting": {
+    "description": "E1 card title below 60 %."
+  },
+  "cvHintInterests": "Ajoute tes certificats pour l’améliorer.",
+  "@cvHintInterests": {
+    "description": "E1 card hint: certificates missing."
+  },
+  "cvHintExperience": "Ajoute une expérience pour l’améliorer.",
+  "@cvHintExperience": {
+    "description": "E1 card hint: no experience yet."
+  },
+  "cvHintSkills": "Ajoute tes compétences pour l’améliorer.",
+  "@cvHintSkills": {
+    "description": "E1 card hint: no skills."
+  },
+  "cvHintDone": "Exporte-le et partage-le quand tu veux.",
+  "@cvHintDone": {
+    "description": "E1 card hint at 100 %."
+  },
+  "cvPercent": "{percent} %",
+  "@cvPercent": {
+    "description": "E1 ring: completeness.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "cvCreate": "Créer mon CV",
+  "@cvCreate": {
+    "description": "E1 main button: opens E3."
+  },
+  "cvMyInfo": "Mes infos",
+  "@cvMyInfo": {
+    "description": "E1 button: edit the profile (B1–B3)."
+  },
+  "cvAutoFilled": "Rempli automatiquement",
+  "@cvAutoFilled": {
+    "description": "E1 section label (shown uppercase)."
+  },
+  "cvItemPersonal": "Infos personnelles",
+  "@cvItemPersonal": {
+    "description": "E1 checklist row."
+  },
+  "cvItemEducation": "Formation · {school}",
+  "@cvItemEducation": {
+    "description": "E1 checklist row; school = university.",
+    "placeholders": {
+      "school": {
+        "type": "String"
+      }
+    }
+  },
+  "cvItemEducationEmpty": "Formation",
+  "@cvItemEducationEmpty": {
+    "description": "E1 checklist row, no university yet."
+  },
+  "cvItemExperiences": "{count, plural, =0{Expériences} =1{1 expérience via DebrJournya} other{{count} expériences via DebrJournya}}",
+  "@cvItemExperiences": {
+    "description": "E1 checklist row: experiences (DebrJournya ones + added).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cvItemSkills": "{skills} compétences · {languages} langues",
+  "@cvItemSkills": {
+    "description": "E1 checklist row.",
+    "placeholders": {
+      "skills": {
+        "type": "int"
+      },
+      "languages": {
+        "type": "int"
+      }
+    }
+  },
+  "cvItemInterests": "Certificats et centres d’intérêt",
+  "@cvItemInterests": {
+    "description": "E1 checklist row and E3 section."
+  },
+  "cvAdd": "Ajouter",
+  "@cvAdd": {
+    "description": "E1 checklist: add what is missing."
+  },
+  "cvNeedsProfile": "Complète ton profil pour créer ton CV.",
+  "@cvNeedsProfile": {
+    "description": "E1 when the profile is not set up."
+  },
+  "cvCompleteProfile": "Compléter mon profil",
+  "@cvCompleteProfile": {
+    "description": "E1 button when the profile is not set up."
+  },
+  "cvPreviewTitle": "Aperçu du CV",
+  "@cvPreviewTitle": {
+    "description": "E3 title."
+  },
+  "cvSaved": "Enregistré",
+  "@cvSaved": {
+    "description": "E3 top right: changes are kept on the phone."
+  },
+  "cvTapToEdit": "Touche une section pour la modifier.",
+  "@cvTapToEdit": {
+    "description": "E3 hint above the CV."
+  },
+  "cvExport": "Exporter",
+  "@cvExport": {
+    "description": "E3 button: opens E4."
+  },
+  "cvLanguage": "Langue du CV",
+  "@cvLanguage": {
+    "description": "E3 round button tooltip / sheet title: FR or AR."
+  },
+  "cvSectionProfile": "Profil",
+  "@cvSectionProfile": {
+    "description": "CV section title."
+  },
+  "cvSectionEducation": "Formation",
+  "@cvSectionEducation": {
+    "description": "CV section title."
+  },
+  "cvSectionExperience": "Expérience",
+  "@cvSectionExperience": {
+    "description": "CV section title."
+  },
+  "cvSectionVolunteering": "Bénévolat",
+  "@cvSectionVolunteering": {
+    "description": "CV section title."
+  },
+  "cvSectionSkills": "Compétences et langues",
+  "@cvSectionSkills": {
+    "description": "CV section title."
+  },
+  "cvViaApp": "via DebrJournya",
+  "@cvViaApp": {
+    "description": "CV tag on an experience found through the app."
+  },
+  "cvSince": "depuis {date}",
+  "@cvSince": {
+    "description": "CV: a recurring job still going, date = month year.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cvOngoing": "en cours",
+  "@cvOngoing": {
+    "description": "CV: education still going."
+  },
+  "cvEmptySection": "Rien pour l’instant.",
+  "@cvEmptySection": {
+    "description": "E3: a section with nothing in it."
+  },
+  "cvEditSummary": "Ton profil en quelques mots",
+  "@cvEditSummary": {
+    "description": "E3 sheet title: the summary."
+  },
+  "cvEditInterests": "Certificats et centres d’intérêt",
+  "@cvEditInterests": {
+    "description": "E3 sheet title."
+  },
+  "cvInterestsHint": "Permis B, secourisme, photo, football…",
+  "@cvInterestsHint": {
+    "description": "E3 interests box hint."
+  },
+  "cvEditExperiences": "Tes autres expériences",
+  "@cvEditExperiences": {
+    "description": "E3 sheet title: experiences added by hand."
+  },
+  "cvExperiencesNote": "Celles trouvées via DebrJournya s’ajoutent toutes seules.",
+  "@cvExperiencesNote": {
+    "description": "E3 experiences sheet note."
+  },
+  "cvExpTitle": "Intitulé",
+  "@cvExpTitle": {
+    "description": "E3 add experience: title label."
+  },
+  "cvExpTitleHint": "Soutien scolaire en maths",
+  "@cvExpTitleHint": {
+    "description": "E3 add experience: title hint."
+  },
+  "cvExpPlace": "Où",
+  "@cvExpPlace": {
+    "description": "E3 add experience: place label."
+  },
+  "cvExpPlaceHint": "Cours particuliers",
+  "@cvExpPlaceHint": {
+    "description": "E3 add experience: place hint."
+  },
+  "cvExpPeriod": "Quand",
+  "@cvExpPeriod": {
+    "description": "E3 add experience: period label."
+  },
+  "cvExpPeriodHint": "2024 – 2026",
+  "@cvExpPeriodHint": {
+    "description": "E3 add experience: period hint."
+  },
+  "cvExpVolunteer": "Bénévolat",
+  "@cvExpVolunteer": {
+    "description": "E3 add experience: volunteering checkbox."
+  },
+  "cvExpAdd": "Ajouter cette expérience",
+  "@cvExpAdd": {
+    "description": "E3 add experience button."
+  },
+  "cvExpRemove": "Retirer {title}",
+  "@cvExpRemove": {
+    "description": "E3: remove an experience (tooltip).",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "cvEditFromProfile": "Ces infos viennent de ton profil.",
+  "@cvEditFromProfile": {
+    "description": "E3 sheet: education / skills / header come from the profile."
+  },
+  "cvOpenProfile": "Modifier mon profil",
+  "@cvOpenProfile": {
+    "description": "E3 sheet button: opens the profile edit."
+  },
+  "cvReady": "Ton CV est prêt",
+  "@cvReady": {
+    "description": "E4 title."
+  },
+  "cvMaking": "Création du PDF…",
+  "@cvMaking": {
+    "description": "E4 while the PDF is made."
+  },
+  "cvFileInfo": "{name} · {pages, plural, =1{1 page} other{{pages} pages}} · {size} Ko",
+  "@cvFileInfo": {
+    "description": "E4 file line.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "int"
+      },
+      "size": {
+        "type": "int"
+      }
+    }
+  },
+  "cvShare": "Partager",
+  "@cvShare": {
+    "description": "E4 main button: share sheet (WhatsApp, e-mail, Files…)."
+  },
+  "cvShareText": "Envoie-le par WhatsApp ou e-mail, ou enregistre-le dans Fichiers.",
+  "@cvShareText": {
+    "description": "E4 line under the share button."
+  },
+  "cvDefault": "CV par défaut",
+  "@cvDefault": {
+    "description": "E4 toggle title."
+  },
+  "cvDefaultText": "Joint automatiquement à tes candidatures.",
+  "@cvDefaultText": {
+    "description": "E4 toggle text."
+  },
+  "cvOnPhone": "Généré sur ton téléphone. Tes données ne sont pas envoyées pour créer le PDF.",
+  "@cvOnPhone": {
+    "description": "E4 privacy note."
+  },
+  "cvFailed": "Le PDF n’a pas pu être créé. Réessaie.",
+  "@cvFailed": {
+    "description": "E4: building the PDF failed."
+  },
+  "cvRetry": "Réessayer",
+  "@cvRetry": {
+    "description": "E4 retry button."
   }
 }

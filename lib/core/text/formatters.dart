@@ -152,6 +152,10 @@ abstract final class Fmt {
   static String date(AppLocalizations l, DateTime d) =>
       l.fmtDate('${d.day}', _month(l, d));
 
+  /// `oct. 2026` (CV periods).
+  static String monthYear(AppLocalizations l, DateTime d) =>
+      '${_month(l, d)} ${d.year}';
+
   /// `Sam. 12 déc.`
   static String weekdayDate(AppLocalizations l, DateTime d) =>
       _capitalize(l.fmtWeekdayDate(_short(l, d.weekday - 1), date(l, d)));

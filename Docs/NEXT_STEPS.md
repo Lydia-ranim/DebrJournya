@@ -21,7 +21,14 @@ pushed with analyze + tests green (so the branch always works).
 - [x] **F4 Modifier une annonce** (2026-12-10): C5 « Modifier » opens C3 filled in, « Enregistrer » saves. Type
       fixed; once someone is accepted, dates / hours / pay are locked; places ≥ accepted; closed posts can't change.
       Migration `20261210140000_edit_post.sql` + rules cases 35.x, 79.x, 83.1.
-- [ ] **F9 Mon CV (E1 / E3 / E4)**: CV built from the profile, preview, PDF made on the phone, share.
+- [x] **F9 Mon CV (E1 / E3 / E4)** (2026-12-10): E1 tab (completeness ring, « Rempli automatiquement »), E3
+      preview (tap a part: summary, other experiences, interests kept on the phone; name / school / skills open the
+      profile; FR ⇄ AR switch), E4 (A4 PDF made on the phone with `pdf`, « Partager » through `share_plus`,
+      « CV par défaut » switch saved for F6). Accepted applications that started become « via DebrJournya »
+      experiences. No server change. **Not done (no mockup action for it, choose later):** E2 template choice,
+      photo, reordering, a separate « Télécharger » (the share sheet has « Enregistrer dans Fichiers »).
+      **To do on Linux:** the new `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens. **To check on a phone:** the
+      share sheet opens with the PDF (WhatsApp, Gmail, Files) and the PDF opens in a reader, FR and AR.
 - [ ] **F6 CV joint + alertes de statut**: B9 attaches the CV; the employer opens it from C7; status changes show in
       the app (badge / banner on « Candidatures »).
 

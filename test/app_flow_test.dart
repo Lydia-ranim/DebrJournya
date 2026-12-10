@@ -1,6 +1,7 @@
 // The real app (router, storage, locale) driven end to end, on the fake
 // auth and profile repositories.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:debrjournya/app.dart';
 import 'package:debrjournya/core/backend/clock.dart';
@@ -28,6 +29,11 @@ import 'package:debrjournya/features/auth/data/profile_repository.dart';
 import 'package:debrjournya/features/auth/new_password_screen.dart';
 import 'package:debrjournya/features/auth/sign_in_screen.dart';
 import 'package:debrjournya/features/auth/sign_up_screen.dart';
+import 'package:debrjournya/features/cv/cv_edit_screen.dart';
+import 'package:debrjournya/features/cv/cv_export_screen.dart';
+import 'package:debrjournya/features/cv/cv_screen.dart';
+import 'package:debrjournya/features/cv/data/cv_pdf_maker.dart';
+import 'package:debrjournya/features/cv/data/file_sharer.dart';
 import 'package:debrjournya/features/employer/company_screen.dart';
 import 'package:debrjournya/features/language/language_screen.dart';
 import 'package:debrjournya/features/onboarding/onboarding_screen.dart';
@@ -78,6 +84,11 @@ Widget _app({
     if (push != null) pushServiceProvider.overrideWithValue(push),
     if (tokens != null) deviceTokenRepositoryProvider.overrideWithValue(tokens),
     sharedPreferencesProvider.overrideWithValue(testPrefs!),
+    // E4: a quick PDF, a share sheet that does nothing.
+    cvPdfMakerProvider.overrideWithValue(
+      (cv) async => (bytes: Uint8List(2048), pages: 1),
+    ),
+    fileSharerProvider.overrideWithValue(_NoSharer()),
     geoProvider.overrideWithValue(testGeo),
     clockProvider.overrideWithValue(() => testNow),
     fakeBackendProvider.overrideWithValue(backend ?? testBackend()),
@@ -90,6 +101,11 @@ Widget _app({
   ],
   child: const DebrJournyaApp(),
 );
+
+class _NoSharer implements FileSharer {
+  @override
+  Future<void> sharePdf(Uint8List bytes, String fileName) async {}
+}
 
 Future<void> _passSplash(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 2));
@@ -1015,6 +1031,43 @@ void main() {
     await _settle(tester);
     return auth;
   }
+
+  testWidgets('F9: « Mon CV » → « Mes infos » → B1–B3 → back on E1; '
+      '« Créer mon CV » → E3 → « Exporter » → E4', (tester) async {
+    await signedInSample(tester, 'yasmine@example.com');
+    await tester.tap(find.text('Mon CV').last);
+    await _settle(tester);
+    expect(_route(tester), Routes.studentCv);
+    expect(find.byType(CvScreen), findsOneWidget);
+
+    await tester.tap(find.text('Mes infos'));
+    await _settle(tester);
+    expect(find.byType(StudentProfileScreen), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Yasmine Belkacem'),
+      'Yasmine B. Belkacem',
+    );
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    await tester.tap(find.text('Continuer'));
+    await _settle(tester);
+    await tester.tap(find.text('Enregistrer'));
+    await _settle(tester);
+    expect(_route(tester), Routes.studentCv);
+
+    await tester.tap(find.text('Créer mon CV'));
+    await _settle(tester);
+    expect(find.byType(CvEditScreen), findsOneWidget);
+    expect(find.text('Yasmine B. Belkacem'), findsOneWidget);
+    await tester.tap(find.text('Exporter'));
+    await _settle(tester);
+    expect(find.byType(CvExportScreen), findsOneWidget);
+    expect(find.text('Ton CV est prêt'), findsOneWidget);
+    await _back(tester);
+    expect(find.byType(CvEditScreen), findsOneWidget);
+    await _back(tester);
+    expect(_route(tester), Routes.studentCv);
+  });
 
   testWidgets('B4: the avatar in the greeting opens the « Profil » tab', (
     tester,

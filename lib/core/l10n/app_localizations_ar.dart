@@ -2037,4 +2037,221 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get c5Saved => 'تم تحديث الإعلان.';
+
+  @override
+  String get cvTitle => 'سيرتي الذاتية';
+
+  @override
+  String get cvComplete => 'سيرتك الذاتية مكتملة';
+
+  @override
+  String get cvAlmost => 'سيرتك الذاتية شبه مكتملة';
+
+  @override
+  String get cvStarting => 'سيرتك الذاتية في طور الإعداد';
+
+  @override
+  String get cvHintInterests => 'أضف شهاداتك لتحسينها.';
+
+  @override
+  String get cvHintExperience => 'أضف خبرة لتحسينها.';
+
+  @override
+  String get cvHintSkills => 'أضف مهاراتك لتحسينها.';
+
+  @override
+  String get cvHintDone => 'صدّرها وشاركها متى شئت.';
+
+  @override
+  String cvPercent(int percent) {
+    return '$percent٪';
+  }
+
+  @override
+  String get cvCreate => 'إنشاء سيرتي';
+
+  @override
+  String get cvMyInfo => 'معلوماتي';
+
+  @override
+  String get cvAutoFilled => 'مُعبّأ تلقائيًا';
+
+  @override
+  String get cvItemPersonal => 'المعلومات الشخصية';
+
+  @override
+  String cvItemEducation(String school) {
+    return 'التكوين · $school';
+  }
+
+  @override
+  String get cvItemEducationEmpty => 'التكوين';
+
+  @override
+  String cvItemExperiences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count خبرة عبر DebrJournya',
+      few: '$count خبرات عبر DebrJournya',
+      two: 'خبرتان عبر DebrJournya',
+      one: 'خبرة واحدة عبر DebrJournya',
+      zero: 'الخبرات',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cvItemSkills(int skills, int languages) {
+    return '$skills مهارات · $languages لغات';
+  }
+
+  @override
+  String get cvItemInterests => 'الشهادات والاهتمامات';
+
+  @override
+  String get cvAdd => 'إضافة';
+
+  @override
+  String get cvNeedsProfile => 'أكمل ملفك لإنشاء سيرتك الذاتية.';
+
+  @override
+  String get cvCompleteProfile => 'إكمال ملفي';
+
+  @override
+  String get cvPreviewTitle => 'معاينة السيرة';
+
+  @override
+  String get cvSaved => 'محفوظ';
+
+  @override
+  String get cvTapToEdit => 'المس قسمًا لتعديله.';
+
+  @override
+  String get cvExport => 'تصدير';
+
+  @override
+  String get cvLanguage => 'لغة السيرة';
+
+  @override
+  String get cvSectionProfile => 'الملف';
+
+  @override
+  String get cvSectionEducation => 'التكوين';
+
+  @override
+  String get cvSectionExperience => 'الخبرة';
+
+  @override
+  String get cvSectionVolunteering => 'التطوع';
+
+  @override
+  String get cvSectionSkills => 'المهارات واللغات';
+
+  @override
+  String get cvViaApp => 'عبر DebrJournya';
+
+  @override
+  String cvSince(String date) {
+    return 'منذ $date';
+  }
+
+  @override
+  String get cvOngoing => 'قيد الدراسة';
+
+  @override
+  String get cvEmptySection => 'لا شيء حاليًا.';
+
+  @override
+  String get cvEditSummary => 'ملفك في بضع كلمات';
+
+  @override
+  String get cvEditInterests => 'الشهادات والاهتمامات';
+
+  @override
+  String get cvInterestsHint =>
+      'رخصة السياقة، الإسعافات الأولية، التصوير، كرة القدم…';
+
+  @override
+  String get cvEditExperiences => 'خبراتك الأخرى';
+
+  @override
+  String get cvExperiencesNote =>
+      'تُضاف الخبرات التي وجدتها عبر DebrJournya تلقائيًا.';
+
+  @override
+  String get cvExpTitle => 'المسمّى';
+
+  @override
+  String get cvExpTitleHint => 'دروس دعم في الرياضيات';
+
+  @override
+  String get cvExpPlace => 'أين';
+
+  @override
+  String get cvExpPlaceHint => 'دروس خصوصية';
+
+  @override
+  String get cvExpPeriod => 'متى';
+
+  @override
+  String get cvExpPeriodHint => '2024 – 2026';
+
+  @override
+  String get cvExpVolunteer => 'تطوع';
+
+  @override
+  String get cvExpAdd => 'إضافة هذه الخبرة';
+
+  @override
+  String cvExpRemove(String title) {
+    return 'إزالة $title';
+  }
+
+  @override
+  String get cvEditFromProfile => 'هذه المعلومات من ملفك.';
+
+  @override
+  String get cvOpenProfile => 'تعديل ملفي';
+
+  @override
+  String get cvReady => 'سيرتك الذاتية جاهزة';
+
+  @override
+  String get cvMaking => 'جارٍ إنشاء ملف PDF…';
+
+  @override
+  String cvFileInfo(String name, int pages, int size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages صفحة',
+      few: '$pages صفحات',
+      two: 'صفحتان',
+      one: 'صفحة واحدة',
+    );
+    return '$name · $_temp0 · $size ك.ب';
+  }
+
+  @override
+  String get cvShare => 'مشاركة';
+
+  @override
+  String get cvShareText =>
+      'أرسلها عبر واتساب أو البريد، أو احفظها في الملفات.';
+
+  @override
+  String get cvDefault => 'السيرة الافتراضية';
+
+  @override
+  String get cvDefaultText => 'تُرفق تلقائيًا بطلباتك.';
+
+  @override
+  String get cvOnPhone => 'تُنشأ على هاتفك. لا تُرسَل بياناتك لإنشاء ملف PDF.';
+
+  @override
+  String get cvFailed => 'تعذّر إنشاء ملف PDF. أعد المحاولة.';
+
+  @override
+  String get cvRetry => 'إعادة المحاولة';
 }

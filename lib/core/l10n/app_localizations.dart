@@ -3229,6 +3229,372 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Annonce mise à jour.'**
   String get c5Saved;
+
+  /// E1 tab title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon CV'**
+  String get cvTitle;
+
+  /// E1 card title at 100 %.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton CV est complet'**
+  String get cvComplete;
+
+  /// E1 card title from 60 %.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton CV est presque complet'**
+  String get cvAlmost;
+
+  /// E1 card title below 60 %.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton CV prend forme'**
+  String get cvStarting;
+
+  /// E1 card hint: certificates missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute tes certificats pour l’améliorer.'**
+  String get cvHintInterests;
+
+  /// E1 card hint: no experience yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute une expérience pour l’améliorer.'**
+  String get cvHintExperience;
+
+  /// E1 card hint: no skills.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoute tes compétences pour l’améliorer.'**
+  String get cvHintSkills;
+
+  /// E1 card hint at 100 %.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporte-le et partage-le quand tu veux.'**
+  String get cvHintDone;
+
+  /// E1 ring: completeness.
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent} %'**
+  String cvPercent(int percent);
+
+  /// E1 main button: opens E3.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer mon CV'**
+  String get cvCreate;
+
+  /// E1 button: edit the profile (B1–B3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes infos'**
+  String get cvMyInfo;
+
+  /// E1 section label (shown uppercase).
+  ///
+  /// In fr, this message translates to:
+  /// **'Rempli automatiquement'**
+  String get cvAutoFilled;
+
+  /// E1 checklist row.
+  ///
+  /// In fr, this message translates to:
+  /// **'Infos personnelles'**
+  String get cvItemPersonal;
+
+  /// E1 checklist row; school = university.
+  ///
+  /// In fr, this message translates to:
+  /// **'Formation · {school}'**
+  String cvItemEducation(String school);
+
+  /// E1 checklist row, no university yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Formation'**
+  String get cvItemEducationEmpty;
+
+  /// E1 checklist row: experiences (DebrJournya ones + added).
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Expériences} =1{1 expérience via DebrJournya} other{{count} expériences via DebrJournya}}'**
+  String cvItemExperiences(int count);
+
+  /// E1 checklist row.
+  ///
+  /// In fr, this message translates to:
+  /// **'{skills} compétences · {languages} langues'**
+  String cvItemSkills(int skills, int languages);
+
+  /// E1 checklist row and E3 section.
+  ///
+  /// In fr, this message translates to:
+  /// **'Certificats et centres d’intérêt'**
+  String get cvItemInterests;
+
+  /// E1 checklist: add what is missing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get cvAdd;
+
+  /// E1 when the profile is not set up.
+  ///
+  /// In fr, this message translates to:
+  /// **'Complète ton profil pour créer ton CV.'**
+  String get cvNeedsProfile;
+
+  /// E1 button when the profile is not set up.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compléter mon profil'**
+  String get cvCompleteProfile;
+
+  /// E3 title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu du CV'**
+  String get cvPreviewTitle;
+
+  /// E3 top right: changes are kept on the phone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistré'**
+  String get cvSaved;
+
+  /// E3 hint above the CV.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touche une section pour la modifier.'**
+  String get cvTapToEdit;
+
+  /// E3 button: opens E4.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter'**
+  String get cvExport;
+
+  /// E3 round button tooltip / sheet title: FR or AR.
+  ///
+  /// In fr, this message translates to:
+  /// **'Langue du CV'**
+  String get cvLanguage;
+
+  /// CV section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get cvSectionProfile;
+
+  /// CV section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Formation'**
+  String get cvSectionEducation;
+
+  /// CV section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expérience'**
+  String get cvSectionExperience;
+
+  /// CV section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bénévolat'**
+  String get cvSectionVolunteering;
+
+  /// CV section title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compétences et langues'**
+  String get cvSectionSkills;
+
+  /// CV tag on an experience found through the app.
+  ///
+  /// In fr, this message translates to:
+  /// **'via DebrJournya'**
+  String get cvViaApp;
+
+  /// CV: a recurring job still going, date = month year.
+  ///
+  /// In fr, this message translates to:
+  /// **'depuis {date}'**
+  String cvSince(String date);
+
+  /// CV: education still going.
+  ///
+  /// In fr, this message translates to:
+  /// **'en cours'**
+  String get cvOngoing;
+
+  /// E3: a section with nothing in it.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien pour l’instant.'**
+  String get cvEmptySection;
+
+  /// E3 sheet title: the summary.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton profil en quelques mots'**
+  String get cvEditSummary;
+
+  /// E3 sheet title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Certificats et centres d’intérêt'**
+  String get cvEditInterests;
+
+  /// E3 interests box hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Permis B, secourisme, photo, football…'**
+  String get cvInterestsHint;
+
+  /// E3 sheet title: experiences added by hand.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes autres expériences'**
+  String get cvEditExperiences;
+
+  /// E3 experiences sheet note.
+  ///
+  /// In fr, this message translates to:
+  /// **'Celles trouvées via DebrJournya s’ajoutent toutes seules.'**
+  String get cvExperiencesNote;
+
+  /// E3 add experience: title label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Intitulé'**
+  String get cvExpTitle;
+
+  /// E3 add experience: title hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Soutien scolaire en maths'**
+  String get cvExpTitleHint;
+
+  /// E3 add experience: place label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où'**
+  String get cvExpPlace;
+
+  /// E3 add experience: place hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cours particuliers'**
+  String get cvExpPlaceHint;
+
+  /// E3 add experience: period label.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand'**
+  String get cvExpPeriod;
+
+  /// E3 add experience: period hint.
+  ///
+  /// In fr, this message translates to:
+  /// **'2024 – 2026'**
+  String get cvExpPeriodHint;
+
+  /// E3 add experience: volunteering checkbox.
+  ///
+  /// In fr, this message translates to:
+  /// **'Bénévolat'**
+  String get cvExpVolunteer;
+
+  /// E3 add experience button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter cette expérience'**
+  String get cvExpAdd;
+
+  /// E3: remove an experience (tooltip).
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer {title}'**
+  String cvExpRemove(String title);
+
+  /// E3 sheet: education / skills / header come from the profile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ces infos viennent de ton profil.'**
+  String get cvEditFromProfile;
+
+  /// E3 sheet button: opens the profile edit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier mon profil'**
+  String get cvOpenProfile;
+
+  /// E4 title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton CV est prêt'**
+  String get cvReady;
+
+  /// E4 while the PDF is made.
+  ///
+  /// In fr, this message translates to:
+  /// **'Création du PDF…'**
+  String get cvMaking;
+
+  /// E4 file line.
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} · {pages, plural, =1{1 page} other{{pages} pages}} · {size} Ko'**
+  String cvFileInfo(String name, int pages, int size);
+
+  /// E4 main button: share sheet (WhatsApp, e-mail, Files…).
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager'**
+  String get cvShare;
+
+  /// E4 line under the share button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoie-le par WhatsApp ou e-mail, ou enregistre-le dans Fichiers.'**
+  String get cvShareText;
+
+  /// E4 toggle title.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV par défaut'**
+  String get cvDefault;
+
+  /// E4 toggle text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Joint automatiquement à tes candidatures.'**
+  String get cvDefaultText;
+
+  /// E4 privacy note.
+  ///
+  /// In fr, this message translates to:
+  /// **'Généré sur ton téléphone. Tes données ne sont pas envoyées pour créer le PDF.'**
+  String get cvOnPhone;
+
+  /// E4: building the PDF failed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le PDF n’a pas pu être créé. Réessaie.'**
+  String get cvFailed;
+
+  /// E4 retry button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réessayer'**
+  String get cvRetry;
 }
 
 class _AppLocalizationsDelegate
