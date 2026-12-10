@@ -2524,5 +2524,38 @@
   "d2About": "À propos",
   "@d2About": {
     "description": "D2 section label above Aide / Confidentialité / CGU (shown uppercase)."
+  },
+  "c3EditTitle": "Modifier l’annonce",
+  "@c3EditTitle": {
+    "description": "F4: C3 title when editing a published post."
+  },
+  "c3KindLocked": "Le type d’une annonce publiée ne change pas.",
+  "@c3KindLocked": {
+    "description": "F4: tapping another type while editing."
+  },
+  "c3LockedAfterAccept": "Quelqu’un est déjà accepté : les dates, les horaires et la rémunération ne changent plus.",
+  "@c3LockedAfterAccept": {
+    "description": "F4: save refused, an applicant is already accepted."
+  },
+  "c3PlacesBelowAccepted": "Déjà {count} acceptés : garde au moins {count} places.",
+  "@c3PlacesBelowAccepted": {
+    "description": "F4: save refused, fewer places than accepted people.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c3EditClosed": "Cette annonce est clôturée : elle ne peut plus changer.",
+  "@c3EditClosed": {
+    "description": "F4: save refused, the post was closed."
+  },
+  "c5Edit": "Modifier",
+  "@c5Edit": {
+    "description": "C5 bottom button: edit the post (F4)."
+  },
+  "c5Saved": "Annonce mise à jour.",
+  "@c5Saved": {
+    "description": "C5 notice after F4 save."
   }
 }

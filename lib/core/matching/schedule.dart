@@ -57,4 +57,28 @@ class Schedule {
       _day(dateEnd ?? dateStart!).isBefore(_day(now));
 
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Same days and hours (dates compared by day).
+  @override
+  bool operator ==(Object other) =>
+      other is Schedule &&
+      other.kind == kind &&
+      other.days == days &&
+      other.start == start &&
+      other.end == end &&
+      _sameDay(other.dateStart, dateStart) &&
+      _sameDay(other.dateEnd, dateEnd);
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    days,
+    start,
+    end,
+    dateStart == null ? null : _day(dateStart!),
+    dateEnd == null ? null : _day(dateEnd!),
+  );
+
+  static bool _sameDay(DateTime? a, DateTime? b) =>
+      a == null || b == null ? a == b : _day(a) == _day(b);
 }

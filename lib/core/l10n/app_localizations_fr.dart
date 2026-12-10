@@ -1992,4 +1992,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get d2About => 'À propos';
+
+  @override
+  String get c3EditTitle => 'Modifier l’annonce';
+
+  @override
+  String get c3KindLocked => 'Le type d’une annonce publiée ne change pas.';
+
+  @override
+  String get c3LockedAfterAccept =>
+      'Quelqu’un est déjà accepté : les dates, les horaires et la rémunération ne changent plus.';
+
+  @override
+  String c3PlacesBelowAccepted(int count) {
+    return 'Déjà $count acceptés : garde au moins $count places.';
+  }
+
+  @override
+  String get c3EditClosed =>
+      'Cette annonce est clôturée : elle ne peut plus changer.';
+
+  @override
+  String get c5Edit => 'Modifier';
+
+  @override
+  String get c5Saved => 'Annonce mise à jour.';
 }

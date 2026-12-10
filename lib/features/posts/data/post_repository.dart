@@ -24,6 +24,12 @@ abstract interface class PostRepository {
   /// Publishes a post and returns its id.
   Future<String> create(PostDraft draft);
 
+  /// F4 « Modifier »: saves new values (the type stays). Same rules as
+  /// [create], and once someone is accepted the dates, hours and pay stay
+  /// ([PostHasAcceptedException]); places never go below the accepted
+  /// count ([PlacesBelowAcceptedException]).
+  Future<void> update(String id, PostDraft draft);
+
   /// « Clôturer » (C5).
   Future<void> close(String id);
 
@@ -86,6 +92,18 @@ class SupabasePostRepository implements PostRepository {
   });
 
   @override
+  Future<void> update(String id, PostDraft d) => guardDb(
+    () => _db
+        .from('posts')
+        .update(
+          d.toRow('')
+            ..remove('employer_id')
+            ..remove('kind'),
+        )
+        .eq('id', id),
+  );
+
+  @override
   Future<void> close(String id) => guardDb(
     () => _db.from('posts').update({'status': 'closed'}).eq('id', id),
   );
@@ -127,6 +145,10 @@ class FakePostRepository implements PostRepository {
 
   @override
   Future<String> create(PostDraft d) => _db.createPost(_uid(), d);
+
+  @override
+  Future<void> update(String id, PostDraft draft) =>
+      _db.updatePost(_uid(), id, draft);
 
   @override
   Future<void> close(String id) => _db.closePost(_uid(), id);

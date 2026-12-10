@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,24 +30,36 @@ import '../../../core/widgets/select_field.dart';
 import '../../../core/widgets/text_area.dart';
 import '../../../core/widgets/top_bar.dart';
 import '../../employer/data/employer_repository.dart';
+import '../../../core/backend/errors.dart';
+import '../data/post_repository.dart';
 import '../domain/post.dart';
 
 /// C3 « Nouvelle annonce »: what, when, where, who. « Aperçu » checks the
 /// form and hands the post to the preview ([onPreview]); publishing happens
 /// there. The address and commune come from the business profile.
+///
+/// With [editing] it is F4 « Modifier l'annonce » on a published post: the
+/// type is fixed, places can't go below those already accepted, and
+/// « Enregistrer » saves at once ([onSaved]).
 class NewPostScreen extends ConsumerStatefulWidget {
   const NewPostScreen({
     super.key,
     required this.onBack,
-    required this.onPreview,
+    this.onPreview,
     this.initial,
-  });
+    this.editing,
+    this.onSaved,
+  }) : assert((editing == null) != (onPreview == null));
 
   final VoidCallback onBack;
-  final ValueChanged<PostDraft> onPreview;
+  final ValueChanged<PostDraft>? onPreview;
 
   /// Values to start from (a post being re-edited, or a sample).
   final PostDraft? initial;
+
+  /// The published post being edited (F4); its values fill the form.
+  final Post? editing;
+  final VoidCallback? onSaved;
 
   @override
   ConsumerState<NewPostScreen> createState() => _NewPostScreenState();
@@ -84,6 +98,7 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
   late List<String> _languages;
   late final TextEditingController _description;
   bool _verified = false;
+  bool _saving = false;
   String? _payNote;
   Map<_Field, String> _errors = const {};
   final _keys = {for (final f in _Field.values) f: GlobalKey()};
@@ -112,7 +127,7 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
   @override
   void initState() {
     super.initState();
-    final d = widget.initial;
+    final d = widget.initial ?? widget.editing?.toDraft();
     _kind = d?.kind ?? PostKind.job;
     _title = TextEditingController(text: d?.title ?? '');
     _category = d?.category;
@@ -141,7 +156,9 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
       if (company == null) return;
       setState(() {
         _verified = company.verified;
-        if (widget.initial == null && _address.text.isEmpty) {
+        if (widget.initial == null &&
+            widget.editing == null &&
+            _address.text.isEmpty) {
           _address.text = company.address;
           _commune ??= company.communeId;
         }
@@ -431,7 +448,40 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
 
   void _preview() {
     final draft = _validate();
-    if (draft != null) widget.onPreview(draft);
+    if (draft != null) widget.onPreview?.call(draft);
+  }
+
+  Future<void> _save() async {
+    final post = widget.editing!;
+    final draft = _validate();
+    if (draft == null || _saving) return;
+    final l = AppLocalizations.of(context);
+    setState(() => _saving = true);
+    String? problem;
+    try {
+      await ref.read(postRepositoryProvider).update(post.id, draft);
+      ref.invalidate(myPostsProvider);
+      if (mounted) widget.onSaved?.call();
+    } on PostHasAcceptedException {
+      problem = l.c3LockedAfterAccept;
+    } on PlacesBelowAcceptedException {
+      problem = l.c3PlacesBelowAccepted(post.acceptedCount);
+    } on UnpaidNeedsVerificationException {
+      problem = l.c3UnpaidNeedsVerified;
+    } on ContactInfoException {
+      problem = l.commonContactNotAllowed;
+    } on PostInPastException {
+      problem = l.c3DateError;
+    } on PostNotOpenException {
+      problem = l.c3EditClosed;
+    } catch (e) {
+      if (mounted) showFailure(e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+    if (problem != null && mounted) {
+      showMessage(problem, icon: LucideIcons.triangleAlert);
+    }
   }
 
   @override
@@ -440,6 +490,7 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
     final c = context.colors;
     final type = context.type;
     final geo = ref.watch(geoProvider);
+    final editing = widget.editing;
 
     Widget keyed(_Field f, Widget child) =>
         KeyedSubtree(key: _keys[f], child: child);
@@ -471,13 +522,23 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
     return FormPage(
       notice: notice,
       topGap: _topGap,
-      header: TopBar(title: l.c3Title, onBack: widget.onBack),
+      header: TopBar(
+        title: editing == null ? l.c3Title : l.c3EditTitle,
+        onBack: widget.onBack,
+      ),
       bottom: BottomActionBar(
-        child: AppButton(
-          label: l.c3Preview,
-          icon: LucideIcons.eye,
-          onPressed: _preview,
-        ),
+        child: editing == null
+            ? AppButton(
+                label: l.c3Preview,
+                icon: LucideIcons.eye,
+                onPressed: _preview,
+              )
+            : AppButton(
+                label: l.commonSave,
+                icon: LucideIcons.check,
+                loading: _saving,
+                onPressed: _save,
+              ),
       ),
       children: [
         FieldFrame(
@@ -486,8 +547,14 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
           child: SegmentedControl<PostKind>(
             value: _kind,
             onChanged: _setKind,
+            onDisabledTap: (_) => showMessage(l.c3KindLocked),
             segments: [
-              for (final k in PostKind.values) Segment(k, l.postKind(k.name)),
+              for (final k in PostKind.values)
+                Segment(
+                  k,
+                  l.postKind(k.name),
+                  enabled: editing == null || k == _kind,
+                ),
             ],
           ),
         ),
@@ -694,7 +761,7 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
             const SizedBox(width: _columnGap),
             CounterBox(
               value: _places,
-              min: 1,
+              min: math.max(1, editing?.acceptedCount ?? 0),
               max: _maxPlaces,
               lessLabel: l.c3Less,
               moreLabel: l.c3More,

@@ -50,6 +50,16 @@ class PostInPastException implements Exception {
 }
 
 /// Anything else the server refused or failed with.
+/// F4: someone is accepted, the dates, hours and pay can't change.
+class PostHasAcceptedException implements Exception {
+  const PostHasAcceptedException();
+}
+
+/// F4: fewer places than people already accepted.
+class PlacesBelowAcceptedException implements Exception {
+  const PlacesBelowAcceptedException();
+}
+
 /// More than 5 messages to the team in a day (D5).
 class TooManyMessagesException implements Exception {
   const TooManyMessagesException();
@@ -92,6 +102,8 @@ Exception mapDbError(Object error) {
       'employer_profile_missing': ProfileIncompleteException(),
       'post_in_past': PostInPastException(),
       'too_many_messages': TooManyMessagesException(),
+      'post_has_accepted': PostHasAcceptedException(),
+      'places_below_accepted': PlacesBelowAcceptedException(),
     };
     for (final rule in rules.entries) {
       if (text.contains(rule.key)) return rule.value;
@@ -112,6 +124,8 @@ bool _isAppException(Exception e) =>
     e is ProfileIncompleteException ||
     e is PostInPastException ||
     e is TooManyMessagesException ||
+    e is PostHasAcceptedException ||
+    e is PlacesBelowAcceptedException ||
     e is ServerException;
 
 /// Runs a database call and rethrows its failure as an app exception.

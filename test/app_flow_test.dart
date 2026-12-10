@@ -707,6 +707,23 @@ void main() {
     await _settle(tester);
     expect(_route(tester), Routes.employerPost('p1'));
     expect(find.byType(PostAdminScreen), findsOneWidget);
+
+    // F4: « Modifier » → C3 on this post → « Enregistrer » → C5, updated.
+    await tester.tap(find.text('Modifier'));
+    await _settle(tester);
+    expect(_route(tester), Routes.editPost('p1'));
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Serveur·se en café'),
+      'Serveur·se en terrasse',
+    );
+    await tester.tap(find.text('Enregistrer'));
+    await _settle(tester);
+    expect(_route(tester), Routes.employerPost('p1'));
+    expect(find.text('Serveur·se en terrasse'), findsOneWidget);
+    expect(find.text('Annonce mise à jour.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester); // the notice fades out (it covers the back button)
+
     await _back(tester);
     expect(_route(tester), Routes.employerHome);
 

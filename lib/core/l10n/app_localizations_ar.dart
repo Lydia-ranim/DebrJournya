@@ -2013,4 +2013,28 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get d2About => 'حول التطبيق';
+
+  @override
+  String get c3EditTitle => 'تعديل الإعلان';
+
+  @override
+  String get c3KindLocked => 'لا يتغيّر نوع إعلان منشور.';
+
+  @override
+  String get c3LockedAfterAccept =>
+      'تم قبول أحدهم: لم يعد بالإمكان تغيير التواريخ والأوقات والأجر.';
+
+  @override
+  String c3PlacesBelowAccepted(int count) {
+    return 'تم قبول $count بالفعل: احتفظ بـ $count أماكن على الأقل.';
+  }
+
+  @override
+  String get c3EditClosed => 'هذا الإعلان مغلق: لم يعد بالإمكان تغييره.';
+
+  @override
+  String get c5Edit => 'تعديل';
+
+  @override
+  String get c5Saved => 'تم تحديث الإعلان.';
 }
