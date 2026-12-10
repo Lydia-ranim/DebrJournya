@@ -2017,4 +2017,217 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get c5Saved => 'Annonce mise à jour.';
+
+  @override
+  String get cvTitle => 'Mon CV';
+
+  @override
+  String get cvComplete => 'Ton CV est complet';
+
+  @override
+  String get cvAlmost => 'Ton CV est presque complet';
+
+  @override
+  String get cvStarting => 'Ton CV prend forme';
+
+  @override
+  String get cvHintInterests => 'Ajoute tes certificats pour l’améliorer.';
+
+  @override
+  String get cvHintExperience => 'Ajoute une expérience pour l’améliorer.';
+
+  @override
+  String get cvHintSkills => 'Ajoute tes compétences pour l’améliorer.';
+
+  @override
+  String get cvHintDone => 'Exporte-le et partage-le quand tu veux.';
+
+  @override
+  String cvPercent(int percent) {
+    return '$percent %';
+  }
+
+  @override
+  String get cvCreate => 'Créer mon CV';
+
+  @override
+  String get cvMyInfo => 'Mes infos';
+
+  @override
+  String get cvAutoFilled => 'Rempli automatiquement';
+
+  @override
+  String get cvItemPersonal => 'Infos personnelles';
+
+  @override
+  String cvItemEducation(String school) {
+    return 'Formation · $school';
+  }
+
+  @override
+  String get cvItemEducationEmpty => 'Formation';
+
+  @override
+  String cvItemExperiences(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count expériences via DebrJournya',
+      one: '1 expérience via DebrJournya',
+      zero: 'Expériences',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cvItemSkills(int skills, int languages) {
+    return '$skills compétences · $languages langues';
+  }
+
+  @override
+  String get cvItemInterests => 'Certificats et centres d’intérêt';
+
+  @override
+  String get cvAdd => 'Ajouter';
+
+  @override
+  String get cvNeedsProfile => 'Complète ton profil pour créer ton CV.';
+
+  @override
+  String get cvCompleteProfile => 'Compléter mon profil';
+
+  @override
+  String get cvPreviewTitle => 'Aperçu du CV';
+
+  @override
+  String get cvSaved => 'Enregistré';
+
+  @override
+  String get cvTapToEdit => 'Touche une section pour la modifier.';
+
+  @override
+  String get cvExport => 'Exporter';
+
+  @override
+  String get cvLanguage => 'Langue du CV';
+
+  @override
+  String get cvSectionProfile => 'Profil';
+
+  @override
+  String get cvSectionEducation => 'Formation';
+
+  @override
+  String get cvSectionExperience => 'Expérience';
+
+  @override
+  String get cvSectionVolunteering => 'Bénévolat';
+
+  @override
+  String get cvSectionSkills => 'Compétences et langues';
+
+  @override
+  String get cvViaApp => 'via DebrJournya';
+
+  @override
+  String cvSince(String date) {
+    return 'depuis $date';
+  }
+
+  @override
+  String get cvOngoing => 'en cours';
+
+  @override
+  String get cvEmptySection => 'Rien pour l’instant.';
+
+  @override
+  String get cvEditSummary => 'Ton profil en quelques mots';
+
+  @override
+  String get cvEditInterests => 'Certificats et centres d’intérêt';
+
+  @override
+  String get cvInterestsHint => 'Permis B, secourisme, photo, football…';
+
+  @override
+  String get cvEditExperiences => 'Tes autres expériences';
+
+  @override
+  String get cvExperiencesNote =>
+      'Celles trouvées via DebrJournya s’ajoutent toutes seules.';
+
+  @override
+  String get cvExpTitle => 'Intitulé';
+
+  @override
+  String get cvExpTitleHint => 'Soutien scolaire en maths';
+
+  @override
+  String get cvExpPlace => 'Où';
+
+  @override
+  String get cvExpPlaceHint => 'Cours particuliers';
+
+  @override
+  String get cvExpPeriod => 'Quand';
+
+  @override
+  String get cvExpPeriodHint => '2024 – 2026';
+
+  @override
+  String get cvExpVolunteer => 'Bénévolat';
+
+  @override
+  String get cvExpAdd => 'Ajouter cette expérience';
+
+  @override
+  String cvExpRemove(String title) {
+    return 'Retirer $title';
+  }
+
+  @override
+  String get cvEditFromProfile => 'Ces infos viennent de ton profil.';
+
+  @override
+  String get cvOpenProfile => 'Modifier mon profil';
+
+  @override
+  String get cvReady => 'Ton CV est prêt';
+
+  @override
+  String get cvMaking => 'Création du PDF…';
+
+  @override
+  String cvFileInfo(String name, int pages, int size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      pages,
+      locale: localeName,
+      other: '$pages pages',
+      one: '1 page',
+    );
+    return '$name · $_temp0 · $size Ko';
+  }
+
+  @override
+  String get cvShare => 'Partager';
+
+  @override
+  String get cvShareText =>
+      'Envoie-le par WhatsApp ou e-mail, ou enregistre-le dans Fichiers.';
+
+  @override
+  String get cvDefault => 'CV par défaut';
+
+  @override
+  String get cvDefaultText => 'Joint automatiquement à tes candidatures.';
+
+  @override
+  String get cvOnPhone =>
+      'Généré sur ton téléphone. Tes données ne sont pas envoyées pour créer le PDF.';
+
+  @override
+  String get cvFailed => 'Le PDF n’a pas pu être créé. Réessaie.';
+
+  @override
+  String get cvRetry => 'Réessayer';
 }

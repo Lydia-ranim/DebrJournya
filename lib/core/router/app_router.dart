@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../features/cv/cv_edit_screen.dart';
+import '../../features/cv/cv_export_screen.dart';
+import '../../features/cv/cv_screen.dart';
+import '../../features/cv/cv_widgets.dart';
 import '../../features/applications/contact_screen.dart';
 import '../../features/applications/employer/applicant_screen.dart';
 import '../../features/applications/employer/applicants_screen.dart';
@@ -100,6 +104,10 @@ abstract final class Routes {
   // Student shell tabs (B4 is studentHome).
   static const studentApplications = '/applications';
   static const studentCv = '/cv';
+
+  /// E3 (extra: the [CvSection] to open first) and E4.
+  static const cvEdit = '$studentCv/edit';
+  static const cvExport = '$studentCv/export';
   static const studentProfile = '/profile';
 
   /// D2 « Modifier » (student): B1 → B2 → B3 on the saved profile.
@@ -249,6 +257,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   /// from a post or the feed; null for the setup right after sign-up.
   String? setupReturn;
 
+  /// Where the profile edit (B1 → B3) goes back to.
+  String editReturn = Routes.studentProfile;
+
   Future<void> signOut(GoRouter router) async {
     // While the session still allows it: no more pushes to this phone.
     await ref.read(pushControllerProvider).deactivate();
@@ -305,11 +316,16 @@ final routerProvider = Provider<GoRouter>((ref) {
 
   /// D2 « Modifier » (student): B1 → B2 → B3 on the saved profile, then back
   /// to D2; the setup itself if it was put off. Throws offline (D2 says so).
-  Future<void> editStudentProfile(GoRouter router) async {
+  /// [from] is where « Enregistrer » comes back to (E1 « Mes infos »: the CV).
+  Future<void> editStudentProfile(
+    GoRouter router, {
+    String from = Routes.studentProfile,
+  }) async {
     final profile = await ref.refresh(myStudentProfileProvider.future);
     if (profile == null || !profile.onboarded) {
-      return startSetup(router, Routes.studentProfile);
+      return startSetup(router, from);
     }
+    editReturn = from;
     ref.read(studentDraftProvider.notifier).start(profile);
     unawaited(router.push(Routes.editProfile));
   }
@@ -318,7 +334,9 @@ final routerProvider = Provider<GoRouter>((ref) {
   void leaveEdit(GoRouter router) {
     ref.invalidate(feedProvider);
     ref.invalidate(postDetailsProvider);
-    router.go(Routes.studentProfile);
+    final to = editReturn;
+    editReturn = Routes.studentProfile;
+    router.go(to);
   }
 
   /// Opens a D2 « Compte » screen; true once the change is made.
@@ -789,10 +807,39 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: Routes.studentCv,
-                builder: (context, state) => SoonTab(
-                  icon: LucideIcons.fileText,
-                  text: AppLocalizations.of(context).soonCv,
+                builder: (context, state) => CvScreen(
+                  onOpen: (section) =>
+                      router.push(Routes.cvEdit, extra: section),
+                  onEditProfile: () =>
+                      editStudentProfile(router, from: Routes.studentCv),
+                  onSetup: () => startSetup(router, Routes.studentCv),
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => CvEditScreen(
+                      initial: state.extra is CvSection
+                          ? state.extra! as CvSection
+                          : null,
+                      onBack: () => router.canPop()
+                          ? router.pop()
+                          : router.go(Routes.studentCv),
+                      onExport: () => router.push(Routes.cvExport),
+                      onEditProfile: () =>
+                          editStudentProfile(router, from: Routes.studentCv),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'export',
+                    parentNavigatorKey: rootKey,
+                    builder: (context, state) => CvExportScreen(
+                      onBack: () => router.canPop()
+                          ? router.pop()
+                          : router.go(Routes.studentCv),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

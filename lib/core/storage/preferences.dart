@@ -25,6 +25,20 @@ abstract final class PrefKeys {
   /// The student chose « Plus tard » on B1.
   static const setupSkipped = 'setupSkipped';
 
+  /// The CV's own parts, kept on the phone only (F9): summary, experiences
+  /// added by hand, certificates, CV language (JSON).
+  static const cvExtras = 'cvExtras';
+
+  /// E4 « CV par défaut »: attach the CV to applications (F6). Default on.
+  static const cvAttach = 'cvAttach';
+
   /// Everything tied to the signed-in account (cleared on sign-out).
-  static const account = [accountId, role, profileReady, setupSkipped];
+  static const account = [
+    accountId,
+    role,
+    profileReady,
+    setupSkipped,
+    cvExtras,
+    cvAttach,
+  ];
 }

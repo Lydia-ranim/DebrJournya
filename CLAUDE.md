@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 591 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI.
+**Where we are (2026-12-10)** — 652 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -39,7 +39,7 @@ decision is made or an open question is answered, update the relevant section in
 | Feed, match %, search, categories, details (F5) | Filters B5, more than 50 posts (F5) |
 | Apply, statuses, applicants sorted, accept / refuse (F6) | CV attached, in-app status alerts (F6) |
 | Phone revealed only after acceptance, WhatsApp / call (F7) | Shift completion, no-shows, history (F8) |
-| Settings, account deletion, offline lists, FR/AR, dark, D5 help / privacy / terms | CV E1/E3/E4 (F9), D1 + reminder (F10), D4 (F11), C2 (F12) |
+| Settings, account deletion, offline lists, FR/AR, dark, D5 help / privacy / terms, CV E1/E3/E4 (F9) | D1 + reminder (F10), D4 (F11), C2 (F12) |
 
 How far « tested » goes: every screen has widget + golden tests; the server rules were run on the live
 database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**.
@@ -206,7 +206,8 @@ Feed and the student's own applications must open offline from cache.
   (screen logic: `Cubit` / `Bloc`, see below), `shared_preferences` (device settings),
   `lucide_icons_flutter` (icons — the mockups use Lucide; use the `…Dir` variants for arrows/chevrons so
   they mirror in Arabic), `sqflite` + `path` (local database, §9), `firebase_core` + `firebase_messaging`
-  (push, §9; configured from string resources, no Gradle plugin); dev: `flutter_launcher_icons`,
+  (push, §9; configured from string resources, no Gradle plugin), `pdf` + `share_plus` (F9 CV: PDF made on the
+  phone, shared through the system sheet); dev: `flutter_launcher_icons`,
   `flutter_native_splash`, `sqflite_common_ffi` (runs the database tests on a computer).
 - **State (decided 2026-12-10):** **Riverpod** holds what the whole app shares and gives out the repositories
   (session, language, the B1–B3 draft, the data lists). **Bloc** holds one screen's logic when it is more than a
@@ -219,7 +220,7 @@ Feed and the student's own applications must open offline from cache.
   candidates, one per session: C3 Nouvelle annonce, B9 Postuler, C1 Entreprise.
 - **Data:** each feature has `domain/` models + an abstract repository with two implementations: Supabase, and a
   fake on the shared `FakeBackend` (tests, and the app run without `env/dev.json`).
-- **Still proposed, add when the screen needs it:** `url_launcher` (D3), `flutter_local_notifications`, `pdf` + `printing`/`share_plus`, `flutter_map` (B6). Check the size budget
+- **Still proposed, add when the screen needs it:** `url_launcher` (D3), `flutter_local_notifications`, `flutter_map` (B6). Check the size budget
   before adding anything heavy; record choices here.
 - **Backend:** Supabase (Postgres + PostGIS for distance, Auth with phone OTP, Storage for logos/photos/
   verification docs, RLS on every table). Notifications via FCM; shift reminders are local.
@@ -447,6 +448,15 @@ No metal parts. Pad on the left.
   agreed to them); places can't go below the accepted count and set « Pourvue » / « Ouverte »; a closed post can't
   change. SQL: `private.guard_post_update` (depth 1 only, so accepting still works). Applicants' stored match is not
   recomputed. **To do on Linux:** `c5_post` goldens now show « Modifier » next to « Clôturer » (as in the mockup).
+- **F9 CV (2026-12-10, designed by Claude where the mockups had no answer, confirm):** E1 is the « Mon CV » tab, E3
+  `/cv/edit`, E4 `/cv/export` (`features/cv/`). The CV = the profile + accepted applications that started (« via
+  DebrJournya »; unpaid → « Bénévolat ») + `CvExtras` kept **only on the phone** (prefs `cv.extras`: summary if
+  changed, hand-added experiences, interests, CV language), cleared at sign-out. One template; FR or AR chosen on E3.
+  The PDF (`cv_pdf.dart`, IBM Plex Sans Arabic for both scripts, A4) is made on the phone; short mixed-script lines
+  go through `directionRuns` (the pdf package drops spaces at script changes). E4 shares it (`FileSharer`); no
+  « Télécharger » (the share sheet saves to Files), no E2, photo or reordering yet. « CV par défaut » (`cv.attach`,
+  on by default) is read by F6. E1 « Mes infos » edits the profile and comes back to E1 (`editReturn`).
+  **To do on Linux:** the `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

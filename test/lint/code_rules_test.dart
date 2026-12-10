@@ -20,7 +20,7 @@ final _rules = <RegExp, String>{
       'left/right position: use PositionedDirectional',
   RegExp(r'TextAlign\.(left|right)'):
       'left/right text: use TextAlign.start/end',
-  RegExp(r'\bTextStyle\('): 'ad-hoc text style: use context.type',
+  RegExp(r'(?<!pw\.)\bTextStyle\('): 'ad-hoc text style: use context.type',
   RegExp(r'''\bText\(\s*['"]'''): 'hard-coded text: add an ARB key',
   RegExp(r'''(label|hintText|labelText|tooltip|semanticsLabel):\s*['"]'''):
       'hard-coded text: add an ARB key',
