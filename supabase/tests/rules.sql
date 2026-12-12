@@ -9,7 +9,8 @@ do $rules$
 declare
   ids jsonb := jsonb_build_object(
     'stu1', gen_random_uuid(), 'stu2', gen_random_uuid(), 'stu3', gen_random_uuid(),
-    'emp1', gen_random_uuid(), 'emp2', gen_random_uuid(), 'out', gen_random_uuid());
+    'emp1', gen_random_uuid(), 'emp2', gen_random_uuid(), 'out', gen_random_uuid(),
+    'emp3', gen_random_uuid());
   t record;
   k text;
   v text;
@@ -32,13 +33,16 @@ begin
   update public.profiles set role = 'student', phone = '+213661000003' where id = (ids->>'stu3')::uuid;
   update public.profiles set role = 'employer', phone = '+213770000001' where id = (ids->>'emp1')::uuid;
   update public.profiles set role = 'employer', phone = '+213770000002' where id = (ids->>'emp2')::uuid;
+  update public.profiles set role = 'employer', phone = '+213770000003' where id = (ids->>'emp3')::uuid;
   -- stu2: Bab Ezzouar, every morning free, no skills. stu3: Bab Ezzouar, no slot.
   insert into public.student_profiles (id, full_name, university, field_of_study, study_year,
                                        commune_id, availability, onboarded)
   values ((ids->>'stu2')::uuid, 'Karim Test', 'USTHB', 'Maths', 'l2', 558, 17895697, true),
          ((ids->>'stu3')::uuid, 'Lina Test', 'USTHB', 'Chimie', 'm1', 558, 0, true);
   insert into public.employer_profiles (id, name, activity, commune_id, address, verified)
-  values ((ids->>'emp2')::uuid, 'Association Test', 'association', 556, '3 rue Larbi Ben Mhidi', true);
+  values ((ids->>'emp2')::uuid, 'Association Test', 'association', 556, '3 rue Larbi Ben Mhidi', true),
+         -- emp3: Annaba, ~400 km from the Algiers students (cases 140+).
+         ((ids->>'emp3')::uuid, 'Plonge Test', 'restaurant', 842, '1 cours de la Révolution', false);
 
   for t in select * from (values
     -- who, name, sql, expected value (or error:<regex>)
@@ -475,7 +479,19 @@ begin
      $q$select bool_or(public.has_contact_info(x))::text from unnest(array['Master 1, 2 ans d''expérience',
         '8h-14h', '1 500 DA', 'Ouvert 7j/7 de 8h à 22h', 'Bac+3 en 2024',
         'Le 05/12/2026 - 12 places', 'De 07:00-15:00 ou 06:00-14:00', '500 / 600 / 700 DA',
-        'Les 05, 06, 07, 08, 09 décembre']) x$q$, 'false')
+        'Les 05, 06, 07, 08, 09 décembre']) x$q$, 'false'),
+    -- ── Optional description, nearby feed (2026-12-12) ───────────────────
+    (140, 'emp3', 'a post without a description is accepted',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places)
+        values (auth.uid(), 'mission', 'Plonge Annaba', 'service', true, 1500, 'day', 'recurring', 96,
+                '08:00', '14:00', 842, '1 cours de la Révolution', 1) returning description$q$, ''),
+    (141, 'stu2', 'the feed and its search leave out posts over 30 km away',
+     $q$select concat_ws(' ', (select count(*) from public.feed(p_search => 'Plonge Annaba')),
+          (select count(*) from public.feed(p_kind => 'mission') where title = 'Plonge Annaba'))$q$, '0 0'),
+    (142, 'stu2', 'that post is still returned when asked by id',
+     $q$select count(*)::text from public.feed(p_id => (select id from public.posts where title = 'Plonge Annaba'))$q$,
+     '1')
   ) as v(n, who, name, sql, expect) order by n
   loop
     total := total + 1;

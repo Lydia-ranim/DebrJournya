@@ -401,9 +401,7 @@ class _NewPostScreenState extends ConsumerState<NewPostScreen>
       else if (ContactGuard.hasContact(address))
         _Field.address: l.commonContactNotAllowed,
       if (_commune == null) _Field.commune: l.commonPickRequired,
-      if (description.length < 10)
-        _Field.description: l.c3DescriptionError
-      else if (ContactGuard.hasContact(description))
+      if (ContactGuard.hasContact(description))
         _Field.description: l.commonContactNotAllowed,
     };
     setState(() => _errors = errors);

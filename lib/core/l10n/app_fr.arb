@@ -1314,17 +1314,13 @@
   "@c3Languages": {
     "description": "C3 label: languages needed."
   },
-  "c3Description": "Description",
+  "c3Description": "Description (optionnelle)",
   "@c3Description": {
     "description": "C3 label: description."
   },
   "c3DescriptionHint": "Les tâches, l’ambiance, ce qui est offert (repas, transport…)",
   "@c3DescriptionHint": {
     "description": "C3 description placeholder."
-  },
-  "c3DescriptionError": "Décris l’annonce (10 caractères au moins).",
-  "@c3DescriptionError": {
-    "description": "C3 error: description too short."
   },
   "c3Preview": "Aperçu",
   "@c3Preview": {

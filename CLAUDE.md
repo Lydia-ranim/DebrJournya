@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 659 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 661 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -174,7 +174,8 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 | Reports | 3 reports from different users hide the item until review | D4, server |
 | Ratings | Two-way 1–5 stars + tags + optional comment, only after a completed shift | B13, C9 |
 | Reminder | Local notification before an accepted shift (spec: 2h; design D2 says "la veille et 2 h avant") — must work offline | D1/D2 |
-| Location | Students: **commune level only**, never exact position, never shown to employers. Employer addresses are exact | B6, F permission |
+| Location | Students: **commune level only**, never exact position, never shown to employers. Employer addresses are exact. The feed and its search show a student only posts **within 30 km** of their commune (`feedMaxKm`, same in SQL) | B4, B6, server |
+| Post description | Optional (0–1000 chars, no contact details) | C3, server |
 | CV | PDF generated **on the phone**; no CV data sent to a server just to build it | E3/E4 |
 | Ads | None inside the apply flow or after acceptance. No third-party ad SDK collecting personal data | F15 |
 | Analytics | Counts and timings only; never names, phones, CV content | — |
@@ -463,6 +464,12 @@ No metal parts. Pad on the left.
   « via DebrJournya » experiences are not included yet). B9 offers the CV or « Ne pas joindre de CV », preset from
   « CV par défaut ». Status alerts = a count on « Candidatures » (decisions newer than `decisionsSeen`, phone only;
   the first list loaded counts as seen). **To do on Linux:** `b9_confirm` goldens.
+- **Nearby feed, optional description (user, 2026-12-12):** a student only sees posts within 30 km of their commune,
+  in both tabs and in the search (a student in Annaba gets nothing from Batna); a post opened by id (B7, an
+  application's post) still shows. 30 km was picked by Claude (confirm): it covers a big city and its suburbs and
+  crosses wilaya borders where towns touch. The post description is optional; B7 / C5 / the card hide it when empty.
+  The application message, the bio and the company description were already optional. Migration
+  `20261212090000_optional_description_nearby_feed.sql`, rules cases 140–142.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

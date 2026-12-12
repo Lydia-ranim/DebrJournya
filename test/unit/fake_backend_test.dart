@@ -6,6 +6,7 @@ import 'package:debrjournya/core/geo/geo.dart';
 import 'package:debrjournya/core/matching/schedule.dart';
 import 'package:debrjournya/features/applications/domain/application.dart';
 import 'package:debrjournya/features/posts/domain/post.dart';
+import 'package:debrjournya/features/student/domain/student_profile.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final geo = Geo.parse(File('assets/data/communes.json').readAsStringSync());
@@ -44,6 +45,41 @@ void main() {
   const missions = FeedQuery(kind: PostKind.mission);
 
   group('feed', () {
+    test(
+      'a student in Annaba sees nothing in Batna, search included',
+      () async {
+        const far = 'annaba-student';
+        await db.saveStudent(
+          far,
+          const StudentProfile(
+            fullName: 'Nour Test',
+            university: 'annaba',
+            field: 'info',
+            year: 'l2',
+            communeId: 842, // Annaba, ~200 km from the Batna samples
+            phone: '+213661000009',
+            onboarded: true,
+          ),
+        );
+        for (final kind in PostKind.values) {
+          final q = FeedQuery(kind: kind, forYou: false);
+          expect(await db.feed(far, q), isEmpty, reason: kind.name);
+          expect(
+            await db.feed(far, q.copyWith(search: 'Batna'), communes: [123]),
+            isEmpty,
+          );
+        }
+        // The Batna student still sees them.
+        expect(await db.feed(me, missions.copyWith(forYou: false)), isNotEmpty);
+      },
+    );
+
+    test('a post without a description is published', () async {
+      final id = await db.createPost(cafe, draft(description: ''));
+      final post = (await db.post(me, id))!;
+      expect(post.description, '');
+    });
+
     test(
       '« Pour toi » hides posts outside my free slots, best match first',
       () async {

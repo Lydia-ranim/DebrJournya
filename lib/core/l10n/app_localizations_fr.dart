@@ -1013,14 +1013,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get c3Languages => 'Langues';
 
   @override
-  String get c3Description => 'Description';
+  String get c3Description => 'Description (optionnelle)';
 
   @override
   String get c3DescriptionHint =>
       'Les tâches, l’ambiance, ce qui est offert (repas, transport…)';
-
-  @override
-  String get c3DescriptionError => 'Décris l’annonce (10 caractères au moins).';
 
   @override
   String get c3Preview => 'Aperçu';

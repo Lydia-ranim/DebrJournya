@@ -80,7 +80,7 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 2. Firebase → Project settings → Service accounts → Generate new private key.
 3. Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = the JSON content, `PUSH_SECRET` = a long random
    string. Delete the JSON file.
-4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql`, `20261210150000_cv_attached.sql` (and every
+4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql`, `20261210150000_cv_attached.sql`, `20261212090000_optional_description_nearby_feed.sql` (and every
    later migration of this batch, in date order), run
    `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
 5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.

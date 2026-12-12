@@ -264,6 +264,9 @@ class FakeBackend {
       }
       final post = _toPost(p, uid);
       if (q.forYou && post.matchingCells == 0) continue;
+      // Too far from the student's commune (none without a profile).
+      final km = post.distanceKm;
+      if (km != null && km > feedMaxKm) continue;
       rows.add(post);
     }
     rows.sort((a, b) {

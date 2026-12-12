@@ -234,15 +234,17 @@ class _PostDetailsScreenState extends ConsumerState<PostDetailsScreen> {
           const SizedBox(height: _labelGap),
           _AddressRow(address: where, place: place),
         ],
-        const SizedBox(height: _sectionGap),
-        SectionLabel(l.b7Description),
-        const SizedBox(height: _labelToText),
-        Text(
-          post.description,
-          style: type.detailText,
-          textDirection: textDirectionOf(post.description),
-          textAlign: startAlign(context),
-        ),
+        if (post.description.isNotEmpty) ...[
+          const SizedBox(height: _sectionGap),
+          SectionLabel(l.b7Description),
+          const SizedBox(height: _labelToText),
+          Text(
+            post.description,
+            style: type.detailText,
+            textDirection: textDirectionOf(post.description),
+            textAlign: startAlign(context),
+          ),
+        ],
         if (post.skills.isNotEmpty || post.languages.isNotEmpty) ...[
           const SizedBox(height: _sectionGap),
           SectionLabel(l.b7Requirements),

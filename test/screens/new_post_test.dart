@@ -128,11 +128,9 @@ void main() {
       expect(find.text('Indique le montant.'), findsOneWidget);
       await tester.ensureVisible(find.text('Quand ?'));
       expect(find.text('Choisis au moins un jour.'), findsOneWidget);
-      await tester.ensureVisible(find.text('Description'));
-      expect(
-        find.text('Décris l’annonce (10 caractères au moins).'),
-        findsOneWidget,
-      );
+      // The description is optional: no error under it.
+      await tester.ensureVisible(find.text('Description (optionnelle)'));
+      expect(find.textContaining('Décris'), findsNothing);
     });
 
     testWidgets('the end time must differ from the start', (tester) async {
@@ -215,7 +213,7 @@ void main() {
       await tester.tap(find.byTooltip('Plus'));
       await tester.tap(find.byTooltip('Moins'));
       await tester.enterText(
-        textBoxOf('Description'),
+        textBoxOf('Description (optionnelle)'),
         'Soutien en maths pour un élève de terminale.',
       );
       await tester.pump();
@@ -282,9 +280,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Description'));
+      await tester.ensureVisible(find.text('Description (optionnelle)'));
       await tester.enterText(
-        textBoxOf('Description'),
+        textBoxOf('Description (optionnelle)'),
         'Appelle-moi au 0661 98 76 54 pour les détails.',
       );
       expect(await preview(tester), isNull);

@@ -1029,14 +1029,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get c3Languages => 'اللغات';
 
   @override
-  String get c3Description => 'الوصف';
+  String get c3Description => 'الوصف (اختياري)';
 
   @override
   String get c3DescriptionHint =>
       'المهام، أجواء العمل، وما يُقدَّم (وجبة، نقل…)';
-
-  @override
-  String get c3DescriptionError => 'صِف الإعلان (10 أحرف على الأقل).';
 
   @override
   String get c3Preview => 'معاينة';

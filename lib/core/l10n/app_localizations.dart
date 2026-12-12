@@ -1673,7 +1673,7 @@ abstract class AppLocalizations {
   /// C3 label: description.
   ///
   /// In fr, this message translates to:
-  /// **'Description'**
+  /// **'Description (optionnelle)'**
   String get c3Description;
 
   /// C3 description placeholder.
@@ -1681,12 +1681,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les tâches, l’ambiance, ce qui est offert (repas, transport…)'**
   String get c3DescriptionHint;
-
-  /// C3 error: description too short.
-  ///
-  /// In fr, this message translates to:
-  /// **'Décris l’annonce (10 caractères au moins).'**
-  String get c3DescriptionError;
 
   /// C3 button and preview screen title.
   ///

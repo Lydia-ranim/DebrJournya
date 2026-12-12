@@ -99,15 +99,18 @@ class PostCard extends ConsumerWidget {
               ],
             ],
           ),
-          const SizedBox(height: _headToText),
-          Text(
-            p.description,
-            style: type.postText,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            textDirection: textDirectionOf(p.description),
-            textAlign: startAlign(context),
-          ),
+          // The description is optional (C3).
+          if (p.description.isNotEmpty) ...[
+            const SizedBox(height: _headToText),
+            Text(
+              p.description,
+              style: type.postText,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textDirection: textDirectionOf(p.description),
+              textAlign: startAlign(context),
+            ),
+          ],
           const SizedBox(height: _textToTags),
           Wrap(
             spacing: _tagGap,

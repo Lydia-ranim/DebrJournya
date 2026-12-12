@@ -265,13 +265,15 @@ class _PostAdminScreenState extends ConsumerState<PostAdminScreen>
         ),
         const SizedBox(height: _actionToSummary),
         SectionLabel(l.c5Summary),
-        const SizedBox(height: _labelToText),
-        Text(
-          post.description,
-          style: type.body.copyWith(height: 1.53),
-          textDirection: textDirectionOf(post.description),
-          textAlign: startAlign(context),
-        ),
+        if (post.description.isNotEmpty) ...[
+          const SizedBox(height: _labelToText),
+          Text(
+            post.description,
+            style: type.body.copyWith(height: 1.53),
+            textDirection: textDirectionOf(post.description),
+            textAlign: startAlign(context),
+          ),
+        ],
         if (post.skills.isNotEmpty || post.languages.isNotEmpty) ...[
           const SizedBox(height: _textToTags),
           Wrap(

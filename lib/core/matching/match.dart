@@ -42,6 +42,11 @@ double skillsFit(List<String> required, List<String> owned) {
   return hits / required.length;
 }
 
+/// The feed and the search only show a student posts this close to their
+/// commune (a student in Annaba sees nothing in Batna). Same value in SQL
+/// (`public.feed`).
+const feedMaxKm = 30.0;
+
 /// 1 at 0 km, falling linearly to 0 at 15 km.
 double distanceFit(double km) => math.max(0, 1 - km / 15).toDouble();
 
