@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 715 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 715 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android release build 25.3 / 27.1 / 28.7 MB (armeabi-v7a / arm64 / x86_64, measured 2026-12-12 on Linux, under the 40 MB budget).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -48,11 +48,31 @@ database (rolled back); the student side was walked through on an Android 10 emu
 Google sign-in on a phone. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
-**Live problems (auth + function logs, rechecked 2026-12-12 17:14 UTC)** — recheck the logs before relying on
-this; delete a line once its fix is seen in them. Test accounts on the live project (`raw_user_meta_data.qa =
-true`, made in SQL for the phone test of 2026-12-12; keep until the user says): `qa.etudiant1@`, `qa.etudiant3@`,
-`qa.employeur1@debrjournya.test` — passwords not written here (ask Moussab).
-1. **Sign-up by e-mail: broken.** Gmail still refuses the SMTP login (`535 5.7.8`, last seen 2026-12-12 17:14),
+**Testing on the live project (teammates)** — sign-up can't send its code yet (problem 1 below), so test with the
+QA accounts already on the live database (`supabase/seed/qa_accounts.sql`, all `…@debrjournya.test`, marked
+`raw_user_meta_data.qa = true`). **One QA password for all of them, from Moussab in private: the repo is public, so
+it is never written in it** (the seed has a `<QA_PASSWORD>` placeholder).
+| Account | Role | Use it to test |
+|---|---|---|
+| `qa.cafe` | employer | C4 at the 3-post limit, C6/C7 (Amina sent, Sofia accepted), C8 invite, C5 close/edit |
+| `qa.librairie` | employer | one post with 3 applicants: accept / refuse, « Pourvue » once both places are taken |
+| `qa.asso` | employer, verified | unpaid volunteering event (C3 « Non rémunéré »), a refused applicant |
+| `qa.employeur.neuf` | employer | no company yet → C1 setup |
+| `qa.amina` | student | B10: one sent, one accepted (D3 phone, WhatsApp / call) |
+| `qa.karim` | student | B10 « Invitations » (from the café), one viewed |
+| `qa.sofia` | student | accepted, refused and sent; CV E1/E3/E4 |
+| `qa.etudiant.neuf` | student | role chosen, no profile → B1–B3 setup |
+| `qa.etudiant1`, `qa.employeur1`, `qa.etudiant3` | student / employer / student | the 2026-12-12 phone test (« Cafe QA Test »; `qa.etudiant3` has no profile yet) |
+To build the app against the live project you need `env/dev.json` (Supabase URL + publishable key) and, for push,
+`google-services.json` → `firebase.xml` (§2): both from Moussab, both gitignored. Or ask him for the APK. Push
+works (verified on a phone); to see one, sign in on two phones (a student, an employer) and apply / accept. The
+data comes back by re-running the seed (with the password filled in); remove it all with
+`delete from auth.users where raw_user_meta_data ->> 'qa' = 'true';` (before the public launch, with the demo ones).
+
+**Live problems (auth + function logs, rechecked 2026-12-12 18:38 UTC)** — recheck the logs before relying on
+this; delete a line once its fix is seen in them.
+1. **Sign-up by e-mail: broken.** Gmail still refuses the SMTP login (`535 5.7.8`, last seen 2026-12-12 18:38;
+   username, host and port are now right, so it is the app password itself: make a new one and paste it at once),
    so every `/signup` answers 500 (the app now says « Un problème est survenu », not « Pas de connexion »). Since 2026-12-10 every new address gets a code again (§9), so **SMTP must work**: Gmail app
    password + « Confirm email » on + the code templates, checklist in `Docs/setup/auth_providers.md` §1 (to do in
    the dashboard, by whoever holds the Gmail account). Proof needed: a new address, `/signup` 200, the code

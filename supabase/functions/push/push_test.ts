@@ -93,6 +93,30 @@ test('JWT: RS256, Google claims, verifiable signature', async () => {
   assert.equal(base64url(new Uint8Array([251, 255])), '-_8');
 });
 
+test('JWT: a key pasted with its line breaks written as \\n still signs', async () => {
+  // The Supabase dashboard can keep the JSON's « \\n » as two characters.
+  const { keys, account: a } = await account();
+  const pasted = { ...a, private_key: a.private_key.replace(/\n/g, '\\n') };
+  assert.ok(pasted.private_key.includes('\\n') && !pasted.private_key.includes('\n'));
+  const [h, c, s] = (await signedJwt(pasted, 1_000_000_000)).split('.');
+  const sig = Buffer.from(s.replace(/-/g, '+').replace(/_/g, '/'), 'base64');
+  assert.equal(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', keys.publicKey, sig,
+    new TextEncoder().encode(`${h}.${c}`)), true);
+});
+
+test('JWT: a damaged key names what is wrong, never the key itself', async () => {
+  const { account: a } = await account();
+  const doubled = { ...a, private_key: a.private_key.replace(/\n/g, '\\\\n') };
+  await signedJwt(doubled); // a backslash too many before each n: still a key
+  const quoted = { ...a, private_key: `"${a.private_key}"` };
+  await assert.rejects(signedJwt(quoted), (e: Error) => {
+    assert.match(e.message, /FCM_SERVICE_ACCOUNT/);
+    assert.match(e.message, /unexpected: U\+0022/);
+    assert.ok(!e.message.includes(a.private_key.split('\n')[1].slice(0, 12)));
+    return true;
+  });
+});
+
 test('send: posts to the project, sorts the answer', async () => {
   const { account: a } = await account();
   const calls: { url: string; init: RequestInit }[] = [];

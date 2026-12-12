@@ -20,7 +20,16 @@ export function base64url(bytes: Uint8Array): string {
 }
 
 function pemToDer(pem: string): Uint8Array {
-  const body = pem.replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  // A key pasted into the dashboard may keep the JSON's « \n » as written
+  // characters (one backslash or more) instead of line breaks: drop those too.
+  const body = pem.replace(/\\+[nr]/g, '').replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '');
+  // Anything else that isn't base64 is named by its code (never the key itself).
+  const odd = [...new Set(body.replace(/[A-Za-z0-9+/=]/g, ''))]
+    .map((c) => `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`);
+  if (odd.length || body.length % 4) {
+    throw new Error(`FCM_SERVICE_ACCOUNT: private_key is not a PEM key (${body.length} base64 ` +
+      `characters, unexpected: ${odd.join(' ') || 'none'})`);
+  }
   return Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
 }
 
