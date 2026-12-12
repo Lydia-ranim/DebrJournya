@@ -1276,10 +1276,12 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get b4HintForYou => 'Selon tes préférences et tes compétences';
+  String get b4HintForYou =>
+      'Près de chez toi, selon tes dispos et tes compétences';
 
   @override
-  String get b4HintAll => 'Toutes les offres, les plus récentes d’abord';
+  String get b4HintAll =>
+      'Toutes les offres, partout, les plus récentes d’abord';
 
   @override
   String get b4See => 'Voir';
@@ -1292,7 +1294,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get b4EmptyText =>
-      'Aucune offre ne tombe dans tes créneaux cette semaine. Élargis tes disponibilités.';
+      'Aucune offre près de chez toi ne tombe dans tes créneaux. Élargis tes disponibilités ou regarde toutes les offres.';
 
   @override
   String get b4EmptyEdit => 'Modifier mes disponibilités';

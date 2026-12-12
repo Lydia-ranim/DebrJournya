@@ -263,10 +263,13 @@ class FakeBackend {
         continue;
       }
       final post = _toPost(p, uid);
-      if (q.forYou && post.matchingCells == 0) continue;
-      // Too far from the student's commune (none without a profile).
+      // « Pour toi »: near the student's commune and in their free slots;
+      // « Tout » shows every post, wherever it is.
       final km = post.distanceKm;
-      if (km != null && km > feedMaxKm) continue;
+      if (q.forYou &&
+          (post.matchingCells == 0 || (km != null && km > feedMaxKm))) {
+        continue;
+      }
       rows.add(post);
     }
     rows.sort((a, b) {

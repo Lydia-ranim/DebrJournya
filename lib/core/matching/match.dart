@@ -42,9 +42,9 @@ double skillsFit(List<String> required, List<String> owned) {
   return hits / required.length;
 }
 
-/// The feed and the search only show a student posts this close to their
-/// commune (a student in Annaba sees nothing in Batna). Same value in SQL
-/// (`public.feed`).
+/// « Pour toi » only suggests posts this close to the student's commune (a
+/// student in Annaba gets no Batna suggestions); « Tout » shows every post.
+/// Same value in SQL (`public.feed`).
 const feedMaxKm = 30.0;
 
 /// 1 at 0 km, falling linearly to 0 at 15 km.

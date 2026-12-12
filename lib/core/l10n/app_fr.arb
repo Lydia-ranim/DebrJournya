@@ -1600,11 +1600,11 @@
       }
     }
   },
-  "b4HintForYou": "Selon tes préférences et tes compétences",
+  "b4HintForYou": "Près de chez toi, selon tes dispos et tes compétences",
   "@b4HintForYou": {
     "description": "B4 line under the categories on « Pour toi »."
   },
-  "b4HintAll": "Toutes les offres, les plus récentes d’abord",
+  "b4HintAll": "Toutes les offres, partout, les plus récentes d’abord",
   "@b4HintAll": {
     "description": "B4 line under the categories on « Tout »."
   },
@@ -1620,7 +1620,7 @@
   "@b4EmptyTitle": {
     "description": "F « Fil vide » title."
   },
-  "b4EmptyText": "Aucune offre ne tombe dans tes créneaux cette semaine. Élargis tes disponibilités.",
+  "b4EmptyText": "Aucune offre près de chez toi ne tombe dans tes créneaux. Élargis tes disponibilités ou regarde toutes les offres.",
   "@b4EmptyText": {
     "description": "F « Fil vide » on « Pour toi »."
   },

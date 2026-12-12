@@ -46,7 +46,7 @@ void main() {
 
   group('feed', () {
     test(
-      'a student in Annaba sees nothing in Batna, search included',
+      'a student in Annaba gets no Batna suggestions; « Tout » shows them',
       () async {
         const far = 'annaba-student';
         await db.saveStudent(
@@ -62,15 +62,18 @@ void main() {
           ),
         );
         for (final kind in PostKind.values) {
-          final q = FeedQuery(kind: kind, forYou: false);
-          expect(await db.feed(far, q), isEmpty, reason: kind.name);
-          expect(
-            await db.feed(far, q.copyWith(search: 'Batna'), communes: [123]),
-            isEmpty,
-          );
+          final forYou = FeedQuery(kind: kind);
+          expect(await db.feed(far, forYou), isEmpty, reason: kind.name);
         }
-        // The Batna student still sees them.
-        expect(await db.feed(me, missions.copyWith(forYou: false)), isNotEmpty);
+        // « Tout » and its search: every post, wherever it is.
+        const all = FeedQuery(kind: PostKind.mission, forYou: false);
+        expect(await db.feed(far, all), isNotEmpty);
+        expect(
+          await db.feed(far, all.copyWith(search: 'Batna'), communes: [123]),
+          isNotEmpty,
+        );
+        // The Batna student still gets suggestions.
+        expect(await db.feed(me, missions), isNotEmpty);
       },
     );
 

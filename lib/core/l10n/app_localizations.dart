@@ -1991,13 +1991,13 @@ abstract class AppLocalizations {
   /// B4 line under the categories on « Pour toi ».
   ///
   /// In fr, this message translates to:
-  /// **'Selon tes préférences et tes compétences'**
+  /// **'Près de chez toi, selon tes dispos et tes compétences'**
   String get b4HintForYou;
 
   /// B4 line under the categories on « Tout ».
   ///
   /// In fr, this message translates to:
-  /// **'Toutes les offres, les plus récentes d’abord'**
+  /// **'Toutes les offres, partout, les plus récentes d’abord'**
   String get b4HintAll;
 
   /// B4 card button that opens the post.
@@ -2021,7 +2021,7 @@ abstract class AppLocalizations {
   /// F « Fil vide » on « Pour toi ».
   ///
   /// In fr, this message translates to:
-  /// **'Aucune offre ne tombe dans tes créneaux cette semaine. Élargis tes disponibilités.'**
+  /// **'Aucune offre près de chez toi ne tombe dans tes créneaux. Élargis tes disponibilités ou regarde toutes les offres.'**
   String get b4EmptyText;
 
   /// F « Fil vide » main button (opens the weekly grid).

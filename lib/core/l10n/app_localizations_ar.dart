@@ -1308,10 +1308,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get b4HintForYou => 'حسب تفضيلاتك ومهاراتك';
+  String get b4HintForYou => 'قريبة منك، حسب أوقاتك ومهاراتك';
 
   @override
-  String get b4HintAll => 'كل العروض، الأحدث أولًا';
+  String get b4HintAll => 'كل العروض في كل مكان، الأحدث أولًا';
 
   @override
   String get b4See => 'عرض';
@@ -1324,7 +1324,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get b4EmptyText =>
-      'لا يوجد عرض يناسب أوقاتك هذا الأسبوع. وسّع أوقات تفرّغك.';
+      'لا يوجد عرض قريب منك يناسب أوقاتك. وسّع أوقات تفرّغك أو اطّلع على كل العروض.';
 
   @override
   String get b4EmptyEdit => 'تعديل أوقات تفرّغي';

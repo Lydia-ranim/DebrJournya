@@ -486,9 +486,11 @@ begin
         days, start_time, end_time, commune_id, address, places)
         values (auth.uid(), 'mission', 'Plonge Annaba', 'service', true, 1500, 'day', 'recurring', 96,
                 '08:00', '14:00', 842, '1 cours de la Révolution', 1) returning description$q$, ''),
-    (141, 'stu2', 'the feed and its search leave out posts over 30 km away',
-     $q$select concat_ws(' ', (select count(*) from public.feed(p_search => 'Plonge Annaba')),
-          (select count(*) from public.feed(p_kind => 'mission') where title = 'Plonge Annaba'))$q$, '0 0'),
+    (141, 'stu2', '« Pour toi » leaves out posts over 30 km away, « Tout » and its search keep them',
+     $q$select concat_ws(' ',
+          (select count(*) from public.feed(p_kind => 'mission', p_for_you => true) where title = 'Plonge Annaba'),
+          (select count(*) from public.feed(p_kind => 'mission') where title = 'Plonge Annaba'),
+          (select count(*) from public.feed(p_search => 'Plonge Annaba')))$q$, '0 1 1'),
     (142, 'stu2', 'that post is still returned when asked by id',
      $q$select count(*)::text from public.feed(p_id => (select id from public.posts where title = 'Plonge Annaba'))$q$,
      '1')

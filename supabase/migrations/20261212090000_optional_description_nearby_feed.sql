@@ -16,11 +16,11 @@ alter table public.posts alter column description set default '';
 alter table public.posts
   add constraint posts_description_length check (char_length(description) <= 1000);
 
--- 2. The feed and its search only show a student posts within 30 km of
---    their commune (user, 2026-12-12: a student in Annaba sees nothing in
---    Batna). Same value as `feedMaxKm` in lib/core/matching/match.dart.
---    Without a profile (no commune) nothing is filtered; one post asked by
---    id (B7, an application's post) is always returned.
+-- 2. « Pour toi » (p_for_you) only suggests posts within 30 km of the
+--    student's commune (user, 2026-12-12: a student in Annaba gets no Batna
+--    suggestions); « Tout » still shows every post, wherever it is. Same value
+--    as `feedMaxKm` in lib/core/matching/match.dart. Without a profile (no
+--    commune) there is no distance to check.
 create or replace function public.feed(
   p_kind text default null,
   p_for_you boolean default false,
@@ -91,8 +91,7 @@ as $$
          case when km is null then null else private.match_score(fit, sk, km) end,
          cells, applied_
     from scored
-   where (not p_for_you or fit > 0)
-     and (p_id is not null or km is null or km <= 30)
+   where not p_for_you or (fit > 0 and (km is null or km <= 30))
    order by case when p_for_you then private.match_score(fit, sk, coalesce(km, 99)) end
               desc nulls last,
             created_at desc
