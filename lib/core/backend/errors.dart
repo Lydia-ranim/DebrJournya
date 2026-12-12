@@ -92,6 +92,10 @@ class ServerException implements Exception {
 /// `supabase/migrations`).
 Exception mapDbError(Object error) {
   if (error is Exception && _isAppException(error)) return error;
+  if (error is sb.AuthRetryableFetchException && error.statusCode != null) {
+    // Supabase uses the same type for a 5xx answer: the server was reached.
+    return ServerException('${error.statusCode} ${error.message}');
+  }
   if (error is SocketException ||
       error is TimeoutException ||
       error is http.ClientException ||

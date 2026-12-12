@@ -7,11 +7,11 @@ import '../../core/catalog/catalog.dart';
 import '../../core/l10n/app_localizations.dart';
 import '../../core/text/contact_guard.dart';
 import '../../core/text/fold.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/drop_focus.dart';
 import '../../core/widgets/app_text_field.dart';
+import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/bottom_action_bar.dart';
 import '../../core/widgets/dashed_button.dart';
 import '../../core/widgets/form_page.dart';
@@ -69,12 +69,21 @@ class _StudentSkillsScreenState extends ConsumerState<StudentSkillsScreen>
 
   void _toggle(String skill) {
     if (_skills.contains(skill)) {
-      setState(() => _skills.remove(skill));
+      _change(() => _skills.remove(skill));
     } else if (_skills.length >= max) {
       showMessage(AppLocalizations.of(context).b2Max);
     } else {
-      setState(() => _skills.add(skill));
+      _change(() => _skills.add(skill));
     }
+  }
+
+  /// Changes the list and the draft with it (kept on the phone, so closing
+  /// the app mid-setup loses nothing).
+  void _change(VoidCallback change) {
+    setState(change);
+    ref
+        .read(studentDraftProvider.notifier)
+        .update((p) => p.copyWith(skills: List.unmodifiable(_skills)));
   }
 
   Future<void> _addOwn() async {
@@ -84,14 +93,8 @@ class _StudentSkillsScreenState extends ConsumerState<StudentSkillsScreen>
       return;
     }
     dropFocus();
-    final text = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: context.colors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
-      ),
+    final text = await showAppSheet<String>(
+      context,
       builder: (_) => const _CustomSkillSheet(),
     );
     if (text == null) return;
@@ -103,7 +106,7 @@ class _StudentSkillsScreenState extends ConsumerState<StudentSkillsScreen>
     final already = _skills.any(
       (s) => foldText(Catalog.skill(s, _lang)) == foldText(text),
     );
-    if (!already) setState(() => _skills.add(value));
+    if (!already) _change(() => _skills.add(value));
   }
 
   void _continue() {
@@ -161,7 +164,7 @@ class _StudentSkillsScreenState extends ConsumerState<StudentSkillsScreen>
               for (final s in _skills)
                 RemovableChip(
                   label: Catalog.skill(s, _lang),
-                  onRemove: () => setState(() => _skills.remove(s)),
+                  onRemove: () => _change(() => _skills.remove(s)),
                 ),
             ],
           ),
@@ -235,7 +238,7 @@ class _CustomSkillSheetState extends State<_CustomSkillSheet> {
         Space.page,
         Space.xxl,
         Space.page,
-        Space.xxl + MediaQuery.viewInsetsOf(context).bottom,
+        Space.xxl,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

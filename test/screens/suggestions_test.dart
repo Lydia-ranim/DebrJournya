@@ -101,7 +101,8 @@ void main() {
         find.descendant(of: card, matching: find.text(fr.c8Invited)),
         findsOneWidget,
       );
-      expect(find.text(fr.c8InviteSent('Yasmine B.')), findsOneWidget);
+      // The short name ends with a full stop: no second one after it.
+      expect(find.text('Invitation envoyée à Yasmine B.'), findsOneWidget);
       expect(
         (await tester.runAsync(() => b.myInvitations(student)))!,
         hasLength(1),

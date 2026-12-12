@@ -11,6 +11,7 @@ import 'package:debrjournya/features/applications/student/apply_screen.dart';
 import 'package:debrjournya/features/applications/student/my_applications_screen.dart';
 import 'package:debrjournya/features/posts/domain/post.dart';
 import 'package:debrjournya/features/shell/student_shell.dart';
+import 'package:debrjournya/core/widgets/bottom_action_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -102,6 +103,30 @@ void main() {
       expect(sent, isNull);
       final mine = await backend.myApplications(student);
       expect(mine.where((a) => a.postId == 'p1'), isEmpty);
+    });
+
+    // Seen on a phone: the refusal was half hidden behind the bottom button.
+    testWidgets('the refusal is scrolled into view, above the button', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        harness(b9('p1'), overrides: signedInAs(student)),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'WhatsApp 06 61 23 45 67');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.tap(find.text('Confirmer et envoyer'));
+      await tester.pumpAndSettle();
+      final error = tester.getRect(
+        find.text(
+          'Retire le numéro ou le lien : les contacts sont partagés après acceptation.',
+        ),
+      );
+      final button = tester.getRect(find.byType(BottomActionBar));
+      expect(error.bottom, lessThanOrEqualTo(button.top));
     });
 
     testWidgets('« Confirmer et envoyer » sends the application', (

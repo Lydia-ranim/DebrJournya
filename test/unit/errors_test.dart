@@ -20,6 +20,22 @@ void main() {
     );
   });
 
+  test('an auth call that never reached the server is offline', () {
+    expect(
+      mapDbError(sb.AuthRetryableFetchException(message: 'Failed host lookup')),
+      isA<NoConnectionException>(),
+    );
+  });
+
+  test('a server error (5xx) is a ServerException, not offline', () {
+    expect(
+      mapDbError(
+        sb.AuthRetryableFetchException(message: 'boom', statusCode: '500'),
+      ),
+      isA<ServerException>(),
+    );
+  });
+
   test('database rules become their own exception', () {
     expect(
       mapDbError(

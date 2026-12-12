@@ -2400,7 +2400,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String c8InviteSent(String name) {
-    return 'تم إرسال الدعوة إلى $name.';
+    return 'تم إرسال الدعوة إلى $name';
   }
 
   @override

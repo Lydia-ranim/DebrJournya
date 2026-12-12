@@ -89,9 +89,32 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
 
   String get _lang => Localizations.localeOf(context).languageCode;
 
-  void _clear(_Field f) {
+  /// A field changed: its error goes and the draft follows at once (it is
+  /// kept on the phone, so closing the app mid-setup loses nothing).
+  void _edited(_Field f) {
+    _sync();
     if (!_errors.containsKey(f)) return;
     setState(() => _errors = {..._errors}..remove(f));
+  }
+
+  void _sync() {
+    final phone = _phone.text;
+    ref
+        .read(studentDraftProvider.notifier)
+        .update(
+          (p) => p.copyWith(
+            fullName: _name.text,
+            phone: AlgerianPhone.isValid(phone)
+                ? AlgerianPhone.toE164(phone)
+                : '',
+            university: _university,
+            field: _field,
+            year: _year,
+            communeId: _commune,
+            languages: {..._languages},
+            bio: _bio.text,
+          ),
+        );
   }
 
   Future<void> _pickFromCatalog({
@@ -113,7 +136,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
       ],
       custom: allowCustom ? Catalog.custom : null,
     );
-    if (value != null) setState(() => onPicked(value));
+    if (value != null) {
+      setState(() => onPicked(value));
+      _sync();
+    }
   }
 
   Future<void> _pickCommune() async {
@@ -143,6 +169,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
         _commune = id;
         _errors = {..._errors}..remove(_Field.city);
       });
+      _sync();
     }
   }
 
@@ -228,7 +255,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.name],
             inputFormatters: [LengthLimitingTextInputFormatter(_nameMax)],
-            onChanged: (_) => _clear(_Field.name),
+            onChanged: (_) => _edited(_Field.name),
           ),
         ),
         const SizedBox(height: _gap),
@@ -244,7 +271,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             autofillHints: const [AutofillHints.telephoneNumberNational],
             helper: l.b1PhoneHelper,
             error: _errors[_Field.phone],
-            onChanged: (_) => _clear(_Field.phone),
+            onChanged: (_) => _edited(_Field.phone),
           ),
         ),
         const SizedBox(height: _gap),
@@ -351,11 +378,14 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                     label: lang.label(_lang),
                     selected: _languages.contains(lang.key),
                     showAdd: true,
-                    onTap: () => setState(() {
-                      _languages.contains(lang.key)
-                          ? _languages.remove(lang.key)
-                          : _languages.add(lang.key);
-                    }),
+                    onTap: () {
+                      setState(() {
+                        _languages.contains(lang.key)
+                            ? _languages.remove(lang.key)
+                            : _languages.add(lang.key);
+                      });
+                      _sync();
+                    },
                   ),
               ],
             ),
@@ -370,7 +400,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             maxLength: _bioMax,
             hint: l.b1BioHint,
             error: _errors[_Field.bio],
-            onChanged: (_) => _clear(_Field.bio),
+            onChanged: (_) => _edited(_Field.bio),
           ),
         ),
       ],

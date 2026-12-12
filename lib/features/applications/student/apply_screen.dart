@@ -61,6 +61,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     with PageNotices<ApplyScreen> {
   final _message = TextEditingController();
   String? _messageError;
+  final _messageKey = GlobalKey();
 
   /// F6: the student's choice on this application; null = « CV par défaut »
   /// (the drawn CV, or none).
@@ -87,11 +88,26 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     return c == _CvChoice.file && !hasFile ? _CvChoice.none : c;
   }
 
+  /// Shows [error] under the message and scrolls it into view: it sits at
+  /// the bottom of the page, else half hidden behind « Confirmer et envoyer ».
+  void _refuseMessage(String error) {
+    setState(() => _messageError = error);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _messageKey.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: const Duration(milliseconds: 250),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
   Future<void> _send(Post post) async {
     final l = AppLocalizations.of(context);
     final text = _message.text.trim();
     if (ContactGuard.hasContact(text)) {
-      setState(() => _messageError = l.b9MessageContact);
+      _refuseMessage(l.b9MessageContact);
       return;
     }
     setState(() {
@@ -121,7 +137,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
         ..invalidate(myInvitationsProvider);
       if (mounted) widget.onSent(post);
     } on ContactInfoException {
-      if (mounted) setState(() => _messageError = l.b9MessageContact);
+      if (mounted) _refuseMessage(l.b9MessageContact);
     } on AlreadyAppliedException {
       refusal = l.b9Already;
     } on PostNotOpenException {
@@ -233,6 +249,7 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
         ),
         const SizedBox(height: _sectionGap),
         TextArea(
+          key: _messageKey,
           label: l.b9Message,
           controller: _message,
           maxLength: maxMessage,

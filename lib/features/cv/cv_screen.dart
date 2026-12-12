@@ -17,6 +17,7 @@ import '../../core/widgets/state_view.dart';
 import '../../core/widgets/text_action.dart';
 import '../applications/domain/application.dart';
 import '../student/domain/student_profile.dart';
+import '../student/student_draft.dart';
 import 'cv_file_card.dart';
 import 'cv_widgets.dart';
 import 'data/cv_providers.dart';
@@ -103,10 +104,13 @@ class _CvScreenState extends ConsumerState<CvScreen>
           ),
         ),
       ),
-      AsyncError(:final error) when !source.isLoading => Center(
+      // Also while Riverpod retries (it does for ~40 s): no endless loader.
+      AsyncValue(:final error?, hasValue: false) => Center(
         child: LoadFailure(
           error: error,
-          onRetry: () => ref.invalidate(cvSourceProvider),
+          onRetry: () => ref
+            ..invalidate(myStudentProfileProvider)
+            ..invalidate(cvSourceProvider),
         ),
       ),
       _ => const Center(child: LoadingDots()),

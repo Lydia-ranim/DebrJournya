@@ -3818,10 +3818,10 @@ abstract class AppLocalizations {
   /// **'Invitation envoyée'**
   String get c8Invited;
 
-  /// C8 notice after inviting ({name} = « Lina B. »).
+  /// C8 notice after inviting ({name} = « Lina B. »). No final full stop: the short name already ends with one.
   ///
   /// In fr, this message translates to:
-  /// **'Invitation envoyée à {name}.'**
+  /// **'Invitation envoyée à {name}'**
   String c8InviteSent(String name);
 
   /// C8 card: the student's free moments on the post's slots ({slots} = « sam. & dim. matin »).

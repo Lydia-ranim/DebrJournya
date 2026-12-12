@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 661 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 711 Flutter tests + 7 for the push Edge Function (on Linux, 2026-12-12: all green except the E1 `e1_cv` and D2 `d2_settings` goldens, ×4 each, stale since « CV importé » / « Visible par les employeurs »: look at them, then re-render), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -47,10 +47,12 @@ database (rolled back); the student side was walked through on an Android 10 emu
 the feed and applications against the real server, push notifications (§9) end to end. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
-**Live problems (auth logs, 2026-11-29 02:25 UTC)** — recheck the logs before relying on this; delete a line
-once its fix is seen in them. Nobody has signed in to the live project yet (2 accounts, 0 sessions).
-1. **Sign-up by e-mail: not proven.** At 01:44 Gmail refused the SMTP login (`535 5.7.8`), so every `/signup`
-   answered 500. Since 2026-12-10 every new address gets a code again (§9), so **SMTP must work**: Gmail app
+**Live problems (auth + function logs, rechecked 2026-12-12 17:14 UTC)** — recheck the logs before relying on
+this; delete a line once its fix is seen in them. Test accounts on the live project (`raw_user_meta_data.qa =
+true`, made in SQL for the phone test of 2026-12-12; keep until the user says): `qa.etudiant1@`, `qa.etudiant3@`,
+`qa.employeur1@debrjournya.test` — passwords not written here (ask Moussab).
+1. **Sign-up by e-mail: broken.** Gmail still refuses the SMTP login (`535 5.7.8`, last seen 2026-12-12 17:14),
+   so every `/signup` answers 500 (the app now says « Un problème est survenu », not « Pas de connexion »). Since 2026-12-10 every new address gets a code again (§9), so **SMTP must work**: Gmail app
    password + « Confirm email » on + the code templates, checklist in `Docs/setup/auth_providers.md` §1 (to do in
    the dashboard, by whoever holds the Gmail account). Proof needed: a new address, `/signup` 200, the code
    e-mail, `/verify` 200, and the app on A6.
@@ -59,6 +61,9 @@ once its fix is seen in them. Nobody has signed in to the live project yet (2 ac
 3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
    the right deep link, but the app never exchanged it (no `/token` request): no session. Cause unknown, and
    so is the device used: reproduce on an Android phone first (the Linux window can't receive the link).
+4. **Push: nothing is delivered.** The Edge Function `push` answers 500: `FCM_SERVICE_ACCOUNT: private_key is not
+   a PEM key` (2026-12-12, 16:01–16:59). The secret holds a 31-character value, not the service-account JSON.
+   Phones register their token and `notifications` rows are written; only the FCM send fails.
 
 ## 1. What the app is
 
@@ -424,7 +429,8 @@ No metal parts. Pad on the left.
 - **The preview keeps you signed in:** without `env/dev.json` the fakes save accounts, the session, roles and
   profiles in prefs (`FakeStore`, keys `fake.*`, not cleared on sign-out); posts and applications still start
   from the sample data at each launch. With Supabase the session is kept by `supabase_flutter` itself.
-- **Local database (user, 2026-12-10):** `sqflite`, minimal: it holds only the offline copies of the feed and
+- **Local database (user, 2026-12-10):** `sqflite`, minimal: it holds only the offline copies of the feed,
+  the student's own profile (key `student_profile`, since 2026-12-12: greeting, « Mon CV », Réglages offline) and
   « Mes candidatures » (`core/storage/cache.dart`, file `debrjournya.db`, tables `cached_lists` + `cached_rows`,
   rows as the server's JSON). Opened in `main()`; settings stay in SharedPreferences. Sign-out empties it. The
   copies once kept in prefs (`cache.…`) are removed at start. Widget tests use `MemoryListCache`;
@@ -506,6 +512,15 @@ No metal parts. Pad on the left.
 - **Google sign-in hidden (user, 2026-12-12):** the « Continuer avec Google » button (and the « ou » above it) is
   gone from sign-in and sign-up, behind `Features.googleLogin = false` like Facebook. The code, the deep link and
   the dashboard setup stay; accounts already made with Google keep working. Goldens re-rendered on Linux (2026-12-12).
+- **Fixes after the phone test (user, 2026-12-12, SM A155F, Android 16):** every bottom sheet goes through
+  `showAppSheet` (`core/widgets/app_sheet.dart`), which keeps its content above the navigation bar or the
+  keyboard (`useSafeArea` covers the top and sides only; the last button sat under the 3-button bar). A 5xx from
+  Supabase Auth is not « Pas de connexion » (`AuthRetryableFetchException` with a status code = server error).
+  `myStudentProfileProvider` has no automatic retry (Riverpod 3 retried for ~40 s while the router and E1 waited);
+  screens offer « Réessayer ». The B1–B3 draft is saved on the phone as it is typed (`PrefKeys.studentDraft`,
+  cleared at the end of B3 and at sign-out). Coming back to the app reloads « Mes candidatures », the applicants
+  and the employer's posts (`PushScope`, `AppLifecycleListener`). B9 scrolls its contact refusal into view.
+  `c8InviteSent` has no final full stop (the short name ends with one).
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

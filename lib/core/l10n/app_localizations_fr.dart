@@ -2373,7 +2373,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String c8InviteSent(String name) {
-    return 'Invitation envoyée à $name.';
+    return 'Invitation envoyée à $name';
   }
 
   @override

@@ -8,6 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
 import '../../core/widgets/app_checkbox.dart';
 import '../../core/widgets/app_text_field.dart';
+import '../../core/widgets/app_sheet.dart';
 import '../../core/widgets/bottom_action_bar.dart';
 import '../../core/widgets/load_failure.dart';
 import '../../core/widgets/loading_dots.dart';
@@ -135,23 +136,11 @@ class _CvEditScreenState extends ConsumerState<CvEditScreen>
   static const _interestsMax = 200;
 
   Future<T?> _sheet<T>(WidgetBuilder builder) {
-    final c = context.colors;
-    return showModalBottomSheet<T>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      backgroundColor: c.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
-      ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: SingleChildScrollView(
-          padding: _sheetPadding,
-          child: builder(context),
-        ),
+    return showAppSheet<T>(
+      context,
+      builder: (context) => SingleChildScrollView(
+        padding: _sheetPadding,
+        child: builder(context),
       ),
     );
   }

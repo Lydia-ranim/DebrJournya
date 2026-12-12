@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../text/fold.dart';
 import '../theme/app_colors.dart';
 import '../theme/tokens.dart';
+import 'app_sheet.dart';
 import 'drop_focus.dart';
 import 'field_frame.dart';
 
@@ -33,16 +34,9 @@ Future<T?> showPickerSheet<T>(
   T Function(String text)? custom,
   String? emptyHint,
 }) {
-  final c = context.colors;
   dropFocus();
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: c.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
-    ),
+  return showAppSheet<T>(
+    context,
     builder: (_) => _PickerSheet<T>(
       title: title,
       options: options,
@@ -162,124 +156,121 @@ class _PickerSheetState<T> extends State<_PickerSheet<T>> {
       ),
     );
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SizedBox(
-        height: height,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Space.md),
-            Center(
-              child: Container(
-                width: _handle.width,
-                height: _handle.height,
-                decoration: BoxDecoration(
-                  color: c.fieldBorder,
-                  borderRadius: const BorderRadius.all(
-                    Radius.circular(Radii.pill),
-                  ),
+    // showAppSheet keeps the sheet above the keyboard and the navigation bar.
+    return SizedBox(
+      height: height,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Space.md),
+          Center(
+            child: Container(
+              width: _handle.width,
+              height: _handle.height,
+              decoration: BoxDecoration(
+                color: c.fieldBorder,
+                borderRadius: const BorderRadius.all(
+                  Radius.circular(Radii.pill),
                 ),
               ),
             ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(
+              Space.page,
+              Space.lg,
+              Space.page,
+              Space.md,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text(widget.title, style: type.topTitle),
+            ),
+          ),
+          if (widget.searchHint != null)
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(
                 Space.page,
-                Space.lg,
+                0,
                 Space.page,
-                Space.md,
+                Space.sm,
               ),
-              child: Semantics(
-                header: true,
-                child: Text(widget.title, style: type.topTitle),
-              ),
-            ),
-            if (widget.searchHint != null)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  Space.page,
-                  0,
-                  Space.page,
-                  Space.sm,
-                ),
-                child: FieldBox(
-                  child: Row(
-                    children: [
-                      const SizedBox(width: Space.lg),
-                      Icon(
-                        LucideIcons.search,
-                        size: Sizes.iconSmall,
-                        color: c.textSecondary,
-                      ),
-                      const SizedBox(width: Space.md),
-                      Expanded(
-                        child: TextField(
-                          // No keyboard until the search box is tapped:
-                          // opening it with the sheet made the sheet lag.
-                          controller: _query,
-                          style: type.input,
-                          cursorColor: c.textPrimary,
-                          textInputAction: TextInputAction.search,
-                          onChanged: (_) => setState(_search),
-                          decoration: InputDecoration(
-                            isCollapsed: true,
-                            border: InputBorder.none,
-                            hintText: widget.searchHint,
-                            hintStyle: type.input.copyWith(
-                              color: c.textSecondary.withValues(alpha: 0.45),
-                              fontWeight: FontWeight.w500,
-                            ),
+              child: FieldBox(
+                child: Row(
+                  children: [
+                    const SizedBox(width: Space.lg),
+                    Icon(
+                      LucideIcons.search,
+                      size: Sizes.iconSmall,
+                      color: c.textSecondary,
+                    ),
+                    const SizedBox(width: Space.md),
+                    Expanded(
+                      child: TextField(
+                        // No keyboard until the search box is tapped:
+                        // opening it with the sheet made the sheet lag.
+                        controller: _query,
+                        style: type.input,
+                        cursorColor: c.textPrimary,
+                        textInputAction: TextInputAction.search,
+                        onChanged: (_) => setState(_search),
+                        decoration: InputDecoration(
+                          isCollapsed: true,
+                          border: InputBorder.none,
+                          hintText: widget.searchHint,
+                          hintStyle: type.input.copyWith(
+                            color: c.textSecondary.withValues(alpha: 0.45),
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
-                      const SizedBox(width: Space.lg),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: Space.lg),
+                  ],
                 ),
               ),
-            Expanded(
-              child: items.isEmpty && !offerCustom
-                  ? Padding(
-                      padding: const EdgeInsets.all(Space.page),
-                      child: Text(
-                        query.isEmpty && widget.emptyHint != null
-                            ? widget.emptyHint!
-                            : l.commonNoResult,
-                        style: type.body,
-                        textAlign: TextAlign.center,
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: items.length + (offerCustom ? 1 : 0),
-                      separatorBuilder: (_, _) => Divider(
-                        height: Sizes.border,
-                        thickness: Sizes.border,
-                        color: c.line,
-                        indent: Space.page,
-                        endIndent: Space.page,
-                      ),
-                      itemBuilder: (context, i) {
-                        if (offerCustom && i == 0) {
-                          return row(
-                            label: l.commonAddCustom(query),
-                            icon: LucideIcons.plus,
-                            onTap: () =>
-                                Navigator.of(context)
-                                    .pop(widget.custom!(query)),
-                          );
-                        }
-                        final o = items[i - (offerCustom ? 1 : 0)];
-                        return row(
-                          label: o.label,
-                          detail: o.detail,
-                          selected: o.value == widget.selected,
-                          onTap: () => Navigator.of(context).pop(o.value),
-                        );
-                      },
-                    ),
             ),
-          ],
-        ),
+          Expanded(
+            child: items.isEmpty && !offerCustom
+                ? Padding(
+                    padding: const EdgeInsets.all(Space.page),
+                    child: Text(
+                      query.isEmpty && widget.emptyHint != null
+                          ? widget.emptyHint!
+                          : l.commonNoResult,
+                      style: type.body,
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: items.length + (offerCustom ? 1 : 0),
+                    separatorBuilder: (_, _) => Divider(
+                      height: Sizes.border,
+                      thickness: Sizes.border,
+                      color: c.line,
+                      indent: Space.page,
+                      endIndent: Space.page,
+                    ),
+                    itemBuilder: (context, i) {
+                      if (offerCustom && i == 0) {
+                        return row(
+                          label: l.commonAddCustom(query),
+                          icon: LucideIcons.plus,
+                          onTap: () =>
+                              Navigator.of(context).pop(widget.custom!(query)),
+                        );
+                      }
+                      final o = items[i - (offerCustom ? 1 : 0)];
+                      return row(
+                        label: o.label,
+                        detail: o.detail,
+                        selected: o.value == widget.selected,
+                        onTap: () => Navigator.of(context).pop(o.value),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

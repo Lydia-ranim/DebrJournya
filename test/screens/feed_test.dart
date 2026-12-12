@@ -1,4 +1,5 @@
 import 'package:debrjournya/core/backend/fake_backend.dart';
+import 'package:debrjournya/core/storage/cache.dart';
 import 'package:debrjournya/core/widgets/skeleton.dart';
 import 'package:debrjournya/features/posts/data/post_repository.dart';
 import 'package:debrjournya/features/posts/domain/post.dart';
@@ -184,6 +185,41 @@ void main() {
       await tester.tap(find.text('Réessayer'));
       await tester.pumpAndSettle();
       expect(find.byType(PostCard), findsWidgets);
+    });
+
+    // Seen on a phone: reopened offline, B4 said « Bonjour, » with no name.
+    testWidgets('reopened offline: the greeting still has the first name', (
+      tester,
+    ) async {
+      final cache = MemoryListCache();
+      final backend = testBackend();
+      await tester.pumpWidget(
+        harness(
+          b4(),
+          overrides: [
+            ...signedInAs(student, backend: backend),
+            listCacheProvider.overrideWithValue(cache),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Yasmine'), findsOneWidget);
+
+      // The app starts again, offline, with what it saved on the phone.
+      backend.offline = true;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        harness(
+          b4(),
+          overrides: [
+            ...signedInAs(student, backend: backend),
+            listCacheProvider.overrideWithValue(cache),
+          ],
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Yasmine'), findsOneWidget);
     });
 
     testWidgets('offline with a saved feed → the saved posts and a banner', (

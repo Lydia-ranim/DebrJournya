@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
 import '../theme/tokens.dart';
 import 'app_button.dart';
+import 'app_sheet.dart';
 import 'text_action.dart';
 
 /// Asks before an action that can't be undone (C5 « Clôturer », D2
@@ -16,14 +16,9 @@ Future<bool> showConfirmSheet(
   required String cancelLabel,
   bool danger = false,
 }) async {
-  final c = context.colors;
-  final ok = await showModalBottomSheet<bool>(
-    context: context,
-    useSafeArea: true,
-    backgroundColor: c.background,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card)),
-    ),
+  final ok = await showAppSheet<bool>(
+    context,
+    isScrollControlled: false,
     builder: (context) => _ConfirmSheet(
       title: title,
       text: text,

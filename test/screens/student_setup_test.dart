@@ -71,6 +71,18 @@ void main() {
     robustnessTests('B1', b1, overrides: () => draftOf(yasmine));
     robustnessTests('B1 empty', b1, overrides: () => draftOf(null));
 
+    // Seen on a phone: the app closed during B1 and what was typed was lost.
+    testWidgets('what is typed goes into the draft at once', (tester) async {
+      await tester.pumpWidget(harness(b1(), overrides: draftOf(null)));
+      await tester.enterText(find.byType(TextField).first, 'Lina Benali');
+      await tester.pump();
+      final draft = containerOf(
+        tester,
+        StudentProfileScreen,
+      ).read(studentDraftProvider);
+      expect(draft.fullName, 'Lina Benali');
+    });
+
     testWidgets('Continuer on an empty form lists what is missing', (
       tester,
     ) async {
@@ -228,6 +240,18 @@ void main() {
       overrides: () => draftOf(yasmine),
     );
     robustnessTests('B2', b2, overrides: () => draftOf(yasmine));
+
+    testWidgets('a skill picked goes into the draft at once', (tester) async {
+      await tester.pumpWidget(harness(b2(), overrides: draftOf(yasmine)));
+      await tester.ensureVisible(find.text('Caisse'));
+      await tester.tap(find.text('Caisse'));
+      await tester.pump();
+      final draft = containerOf(
+        tester,
+        StudentSkillsScreen,
+      ).read(studentDraftProvider);
+      expect(draft.skills, contains('cashier'));
+    });
 
     testWidgets('ten skills at most; × removes one', (tester) async {
       await tester.pumpWidget(harness(b2(), overrides: draftOf(yasmine)));

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:debrjournya/core/backend/fake_backend.dart';
 import 'package:debrjournya/core/l10n/app_localizations.dart';
+import 'package:debrjournya/core/storage/cache.dart';
 import 'package:debrjournya/core/storage/preferences.dart';
 import 'package:debrjournya/features/cv/cv_edit_screen.dart';
 import 'package:debrjournya/features/cv/cv_export_screen.dart';
@@ -112,6 +113,47 @@ void main() {
       await tester.pumpAndSettle();
       final after = tester.widget<CvRing>(find.byType(CvRing)).percent;
       expect(after, before + 20);
+    });
+
+    // Seen on a phone: offline, E1 stayed on « Chargement » with no way out.
+    testWidgets('offline with nothing saved: « Pas de connexion », then '
+        '« Réessayer »', (tester) async {
+      await tall(tester);
+      final backend = testBackend(offline: true);
+      await tester.pumpWidget(
+        harness(e1(), overrides: signedInAs(student, backend: backend)),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(fr.offlineTitle), findsOneWidget);
+
+      backend.offline = false;
+      await tester.tap(find.text(fr.commonRetry));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CvRing), findsOneWidget);
+    });
+
+    testWidgets('reopened offline: the CV opens from what was saved', (
+      tester,
+    ) async {
+      await tall(tester);
+      final cache = MemoryListCache();
+      final backend = testBackend();
+      List<Override> overrides() => [
+        ...signedInAs(student, backend: backend),
+        listCacheProvider.overrideWithValue(cache),
+      ];
+      await tester.pumpWidget(harness(e1(), overrides: overrides()));
+      await tester.pumpAndSettle();
+      expect(find.byType(CvRing), findsOneWidget);
+
+      backend.offline = true;
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(harness(e1(), overrides: overrides()));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(CvRing), findsOneWidget);
     });
 
     testWidgets('no profile yet: asks to complete it', (tester) async {

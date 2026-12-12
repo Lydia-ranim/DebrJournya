@@ -25,6 +25,10 @@ abstract final class PrefKeys {
   /// The student chose « Plus tard » on B1.
   static const setupSkipped = 'setupSkipped';
 
+  /// The profile setup (B1–B3) as typed so far, so closing the app doesn't
+  /// lose it (JSON, `student_profiles` columns + phone).
+  static const studentDraft = 'studentDraft';
+
   /// The CV's own parts, kept on the phone only (F9): summary, experiences
   /// added by hand, certificates, CV language (JSON).
   static const cvExtras = 'cvExtras';
@@ -42,6 +46,7 @@ abstract final class PrefKeys {
     role,
     profileReady,
     setupSkipped,
+    studentDraft,
     cvExtras,
     cvAttach,
     decisionsSeen,

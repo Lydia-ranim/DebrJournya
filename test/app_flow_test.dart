@@ -17,6 +17,7 @@ import 'package:debrjournya/core/widgets/app_button.dart';
 import 'package:debrjournya/core/widgets/initials_tile.dart';
 import 'package:debrjournya/core/widgets/password_field.dart';
 import 'package:debrjournya/core/widgets/underline_tabs.dart';
+import 'package:debrjournya/features/applications/domain/application.dart';
 import 'package:debrjournya/features/applications/contact_screen.dart';
 import 'package:debrjournya/features/applications/employer/applicant_screen.dart';
 import 'package:debrjournya/features/applications/employer/applicants_screen.dart';
@@ -1360,6 +1361,44 @@ void main() {
       push.taps.add(PushTarget(PushKind.applicationReceived, postId: post.id));
       await _settle(tester);
       expect(_route(tester), Routes.postCandidates(post.id));
+    });
+
+    // Seen on a phone: back in the app after the employer decided, B10 still
+    // said « Envoyée » until pulled down (no push arrived).
+    testWidgets('coming back to the app refreshes « Mes candidatures »', (
+      tester,
+    ) async {
+      final backend = testBackend();
+      await signedInSample(
+        tester,
+        'yasmine@example.com',
+        backend: backend,
+        push: FakePushService(),
+        tokens: tokensOf,
+      );
+      await tester.tap(find.text('Candidatures').last);
+      await _settle(tester);
+      final accepted = find.text('Acceptée');
+      final before = accepted.evaluate().length;
+
+      final waiting = (await backend.myApplications(FakeSeed.student))
+          .firstWhere((a) => a.status == ApplicationStatus.sent);
+      await backend.decide(waiting.employerId, waiting.id, accept: true);
+
+      // Home button, then back to the app (the order Android goes through).
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      await _settle(tester);
+      expect(accepted.evaluate().length, before + 1);
     });
 
     testWidgets('permission refused: the app works, nothing registered', (

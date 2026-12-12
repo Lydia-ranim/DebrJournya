@@ -207,7 +207,10 @@ class SupabaseAuthRepository implements AuthRepository {
       return await run();
     } on SocketException {
       throw const NoConnectionException();
-    } on sb.AuthRetryableFetchException {
+    } on sb.AuthRetryableFetchException catch (e) {
+      // Same type for a 5xx answer (e.g. the SMTP login refused): the
+      // server was reached, so it is not « no connection ».
+      if (e.statusCode != null) rethrow;
       throw const NoConnectionException();
     } on sb.AuthWeakPasswordException {
       throw const WeakPasswordException();
