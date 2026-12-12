@@ -412,8 +412,8 @@ No metal parts. Pad on the left.
 - B4: the avatar in the greeting opens the « Profil » tab.
 - **Logo after setup (user, 2026-12-02):** every tab of both shells has the logo row (still Jobby + wordmark,
   `BrandHeader`) at the top, via `features/shell/brand_frame.dart`; pushed screens keep their own top bar.
-  Goldens re-rendered on Linux (2026-12-12). **Known:** on C4 the « Publier » button overlaps the bottom of the last card (the list needs bottom
-  padding under the FAB).
+  Goldens re-rendered on Linux (2026-12-12). The employer tabs C4 and C6 start 8 pt under the logo
+  row (not the mockup's 21 pt from the status bar), so C4's list clears « Publier » (user, 2026-12-12).
 - **Demo offers on the live project (user, 2026-12-12):** `supabase/seed/demo_posts.sql` adds 4 demo employers
   around Algiers (Alger-Centre, Hydra, Kouba, Bab Ezzouar) and 11 posts so the real feed isn't empty. The accounts
   can't sign in (no password, `.invalid` address, `raw_user_meta_data.demo = true`), so nobody can accept on them
@@ -462,7 +462,8 @@ No metal parts. Pad on the left.
   go through `directionRuns` (the pdf package drops spaces at script changes). E4 shares it (`FileSharer`); no
   « Télécharger » (the share sheet saves to Files), no E2, photo or reordering yet. « CV par défaut » (`cv.attach`,
   on by default) is read by F6. E1 « Mes infos » edits the profile and comes back to E1 (`editReturn`).
-  Goldens re-rendered on Linux (2026-12-12). **Known:** on E3 « Enregistré » sits closer to the edge than the 20 pt page margin.
+  Goldens re-rendered on Linux (2026-12-12). A plain-text TopBar action (E3 « Enregistré ») adds 8 pt at the end
+  to sit on the 20 pt margin, like TextAction.
 - **F6 CV joint (2026-12-10, decided by Claude, confirm):** no CV file is uploaded. The application stores only the CV
   language (`applications.cv_language`, null = none, set once); C7 « Voir » (`/candidate/:id/cv`) draws the CV on the
   employer's phone from `post_applicants` (profile fields, no phone / e-mail; the student's phone-only parts and

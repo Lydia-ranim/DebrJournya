@@ -48,9 +48,11 @@ class _MyPostsScreenState extends ConsumerState<MyPostsScreen>
   /// null = « Toutes ».
   PostStatus? _filter;
 
+  /// Under the logo row (BrandFrame): 8 pt, not the mockup's 21 pt from the
+  /// status bar, so the list clears « Publier » (same as C6).
   static const _headerPadding = EdgeInsetsDirectional.fromSTEB(
     Space.page,
-    21,
+    Space.sm,
     Space.page,
     0,
   );

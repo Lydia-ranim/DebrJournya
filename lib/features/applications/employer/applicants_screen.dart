@@ -50,9 +50,10 @@ class ApplicantsScreen extends ConsumerStatefulWidget {
 class _ApplicantsScreenState extends ConsumerState<ApplicantsScreen> {
   var _sort = _Sort.match;
 
+  /// Under the logo row (BrandFrame): 8 pt, as on C4.
   static const _tabHeaderPadding = EdgeInsetsDirectional.fromSTEB(
     Space.page,
-    21,
+    Space.sm,
     Space.page,
     0,
   );

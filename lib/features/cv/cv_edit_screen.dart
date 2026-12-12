@@ -230,11 +230,19 @@ class _CvEditScreenState extends ConsumerState<CvEditScreen>
                       TopBar(
                         title: l.cvPreviewTitle,
                         onBack: widget.onBack,
+                        // TopBar leaves 12 pt at the end for actions that
+                        // pad themselves (TextAction: 8 pt); plain text
+                        // adds the 8 pt to stay on the 20 pt page margin.
                         action: ready
-                            ? Text(
-                                l.cvSaved,
-                                style: type.buttonSmall.copyWith(
-                                  color: c.textSecondary,
+                            ? Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: Space.sm,
+                                ),
+                                child: Text(
+                                  l.cvSaved,
+                                  style: type.buttonSmall.copyWith(
+                                    color: c.textSecondary,
+                                  ),
                                 ),
                               )
                             : null,

@@ -172,4 +172,4 @@ before** (design D2)? Write the answer in §9.
 | F5 | B5 filters, more than 50 posts (paging) | |
 | F12 | C2 employer verification (upload, badge) | needed for unpaid events (CLAUDE.md §3) |
 | — | release signing key (Play Store refuses the debug key) | keystore kept out of Git |
-| — | ~~goldens re-rendered on Linux~~ done 2026-12-12 (user approved); fix C4 FAB overlap, E3 « Enregistré » margin | |
+| — | ~~goldens re-rendered on Linux~~ done 2026-12-12 (user approved); C4 « Publier » overlap and E3 margin fixed the same day | |
