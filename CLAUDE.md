@@ -105,6 +105,7 @@ Source documents (authoritative, read them when a detail matters):
 │                                  Profile repositories, Supabase + fake; domain/: credentials, phone;
 │                                  logic/: CodeBloc + the form Cubits), role/ (A6)
 ├─ supabase/migrations/  SQL applied to the Supabase project (keep in sync with what is applied)
+├─ supabase/seed/       demo_posts.sql: demo employers + posts on the live project (not a migration)
 ├─ supabase/functions/push/  Edge Function sending the FCM pushes (tests: push_test.ts, run with node)
 ├─ test/                helpers.dart (fonts, harness, screenGoldens, robustnessTests, resetPrefs),
 │                       screens/<screen>_test.dart + screens/goldens/, lint/ (code rules, ARB parity),
@@ -412,6 +413,11 @@ No metal parts. Pad on the left.
 - **Logo after setup (user, 2026-12-02):** every tab of both shells has the logo row (still Jobby + wordmark,
   `BrandHeader`) at the top, via `features/shell/brand_frame.dart`; pushed screens keep their own top bar.
   **To do on Linux:** look at the new B4, B10, C4 and C6 (tab) renders, then `--update-goldens` those tests.
+- **Demo offers on the live project (user, 2026-12-12):** `supabase/seed/demo_posts.sql` adds 4 demo employers
+  around Algiers (Alger-Centre, Hydra, Kouba, Bab Ezzouar) and 11 posts so the real feed isn't empty. The accounts
+  can't sign in (no password, `.invalid` address, `raw_user_meta_data.demo = true`), so nobody can accept on them
+  and their phones are never revealed. Re-runnable (fixed ids). Remove them all before the public launch:
+  `delete from auth.users where raw_user_meta_data ->> 'demo' = 'true';` (cascades to their posts and applications).
 - **The preview keeps you signed in:** without `env/dev.json` the fakes save accounts, the session, roles and
   profiles in prefs (`FakeStore`, keys `fake.*`, not cleared on sign-out); posts and applications still start
   from the sample data at each launch. With Supabase the session is kept by `supabase_flutter` itself.
@@ -437,8 +443,8 @@ No metal parts. Pad on the left.
   (`PushScope` around both shells, `PushController`), unregisters at sign-out; a push while the app is open shows as
   a page banner and refreshes the lists; a tap opens C6 for that post or B10. Firebase config comes from
   `google-services.json` through `tool/firebase_android_values.py` (both files gitignored; no Gradle plugin). iOS:
-  no push yet. Setup and checks: `Docs/setup/push_notifications.md`. **Not verified yet:** the SQL on a database
-  (no local Postgres here), the function against FCM, a push on a phone.
+  no push yet. Setup and checks: `Docs/setup/push_notifications.md`. The SQL is applied on the live database
+  (2026-12-12, `rules.sql` 143/143). **Not verified yet:** the function against FCM, a push on a phone.
 - **D5 (2026-12-10):** one screen `features/help/help_screen.dart` on three tabs (`/help`, `/privacy`, `/terms`; the
   last two also before sign-in). FAQ and the privacy / terms texts written by Claude from §3 (**to be checked by
   someone who knows Law 18-07 before launch**). « Nous écrire » saves to `support_messages` (no read access for

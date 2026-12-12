@@ -83,6 +83,8 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql`, `20261210150000_cv_attached.sql`, `20261212090000_optional_description_nearby_feed.sql` (and every
    later migration of this batch, in date order), run
    `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
+   **Done 2026-12-12** (Claude, through the Supabase connector): the 5 migrations applied, `rules: 143/143 OK`
+   (two D5 cases and the `emp3` activity in `rules.sql` fixed first).
 5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.
 6. SQL editor: `vault.create_secret(<function URL>, 'push_function_url')` and
    `vault.create_secret(<PUSH_SECRET>, 'push_secret')`.

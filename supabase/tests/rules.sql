@@ -42,7 +42,7 @@ begin
   insert into public.employer_profiles (id, name, activity, commune_id, address, verified)
   values ((ids->>'emp2')::uuid, 'Association Test', 'association', 556, '3 rue Larbi Ben Mhidi', true),
          -- emp3: Annaba, ~400 km from the Algiers students (cases 140+).
-         ((ids->>'emp3')::uuid, 'Plonge Test', 'restaurant', 842, '1 cours de la Révolution', false);
+         ((ids->>'emp3')::uuid, 'Plonge Test', 'food', 842, '1 cours de la Révolution', false);
 
   for t in select * from (values
     -- who, name, sql, expected value (or error:<regex>)
@@ -392,10 +392,11 @@ begin
     (89, 'stu1', 'students get no count',
      $q$select public.available_students(558, 'recurring', null, null, 96::smallint, '08:00', '14:00')::text$q$,
      '0'),
-    -- ── D5 « Nous écrire » (no RETURNING: users may not read the table) ───
+    -- ── D5 « Nous écrire » (no RETURNING: users may not read the table; the CTE
+    -- gives EXECUTE … INTO a row) ───
     (89.1, 'stu1', 'a user writes to the team',
-     $q$insert into public.support_messages (user_id, subject, message)
-        values (auth.uid(), 'bug', 'La page ne se charge pas.')$q$, 'null'),
+     $q$with i as (insert into public.support_messages (user_id, subject, message)
+        values (auth.uid(), 'bug', 'La page ne se charge pas.')) select null::text$q$, 'null'),
     (89.2, 'stu1', 'not in someone else''s name',
      $q$insert into public.support_messages (user_id, subject, message)
         values ('{stu2}', 'bug', 'La page ne se charge pas.')$q$, 'error:row-level security'),
@@ -405,8 +406,8 @@ begin
      $q$insert into public.support_messages (user_id, subject, message)
         values (auth.uid(), 'other', 'aide')$q$, 'error:support_messages_message_check'),
     (89.5, 'stu1', 'the 6th message of the day is refused',
-     $q$insert into public.support_messages (user_id, subject, message)
-        select auth.uid(), 'other', 'Encore une question.' from generate_series(1, 5)$q$,
+     $q$with i as (insert into public.support_messages (user_id, subject, message)
+        select auth.uid(), 'other', 'Encore une question.' from generate_series(1, 5)) select null::text$q$,
      'error:too_many_messages'),
     (89.6, 'anon', 'anon cannot write',
      $q$insert into public.support_messages (user_id, subject, message)
