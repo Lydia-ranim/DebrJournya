@@ -50,6 +50,14 @@ abstract final class AppTheme {
           onSurfaceVariant: c.textSecondary,
           outline: c.line,
           error: c.danger,
+          // Material's own dialogs and pickers (C3 date / time) read these:
+          // without them they show greens generated from the seed colour.
+          primaryContainer: c.greenTile,
+          onPrimaryContainer: c.textPrimary,
+          secondaryContainer: c.greenTile,
+          onSecondaryContainer: c.textPrimary,
+          surfaceContainerHigh: c.surface,
+          surfaceContainerHighest: c.segmentTrack,
         );
 
     TextStyle t(double size, FontWeight w, {double? height, Color? color}) =>

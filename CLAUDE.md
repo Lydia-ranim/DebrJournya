@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 711 Flutter tests + 7 for the push Edge Function (on Linux, 2026-12-12: all green except the E1 `e1_cv` and D2 `d2_settings` goldens, ×4 each, stale since « CV importé » / « Visible par les employeurs »: look at them, then re-render), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 715 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -42,9 +42,10 @@ decision is made or an open question is answered, update the relevant section in
 | Settings, account deletion, offline lists, FR/AR, dark, D5 help / privacy / terms, CV E1/E3/E4 (F9) | D1 + reminder (F10), D4 (F11), C2 (F12) |
 
 How far « tested » goes: every screen has widget + golden tests; the server rules were run on the live
-database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**.
-**Not verified yet:** a real sign-up with a code, Google sign-in on a phone, the employer side on a device,
-the feed and applications against the real server, push notifications (§9) end to end. Known gaps to fix with F8: a one-day post stays open until
+database (rolled back); the student side was walked through on an Android 10 emulator **on fake data**; on
+2026-12-12 both sides were walked through on a Galaxy A15 (Android 16) **against the live project**, and a push
+(« Candidature refusée ») arrived on the phone. **Not verified yet:** a real sign-up with a code (SMTP, below),
+Google sign-in on a phone. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
 **Live problems (auth + function logs, rechecked 2026-12-12 17:14 UTC)** — recheck the logs before relying on
@@ -61,9 +62,6 @@ true`, made in SQL for the phone test of 2026-12-12; keep until the user says): 
 3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
    the right deep link, but the app never exchanged it (no `/token` request): no session. Cause unknown, and
    so is the device used: reproduce on an Android phone first (the Linux window can't receive the link).
-4. **Push: nothing is delivered.** The Edge Function `push` answers 500: `FCM_SERVICE_ACCOUNT: private_key is not
-   a PEM key` (2026-12-12, 16:01–16:59). The secret holds a 31-character value, not the service-account JSON.
-   Phones register their token and `notifications` rows are written; only the FCM send fails.
 
 ## 1. What the app is
 
@@ -451,7 +449,9 @@ No metal parts. Pad on the left.
   a page banner and refreshes the lists; a tap opens C6 for that post or B10. Firebase config comes from
   `google-services.json` through `tool/firebase_android_values.py` (both files gitignored; no Gradle plugin). iOS:
   no push yet. Setup and checks: `Docs/setup/push_notifications.md`. The SQL is applied on the live database
-  (2026-12-12, `rules.sql` 143/143). **Not verified yet:** the function against FCM, a push on a phone.
+  (2026-12-12, `rules.sql` 143/143). Verified 2026-12-12 on a Galaxy A15: refusal → `push` 200 → « Candidature refusée » on the phone (after
+  `FCM_SERVICE_ACCOUNT` was replaced by the whole service-account JSON; a broken value answers 500 « private_key is
+  not a PEM key »).
 - **D5 (2026-12-10):** one screen `features/help/help_screen.dart` on three tabs (`/help`, `/privacy`, `/terms`; the
   last two also before sign-in). FAQ and the privacy / terms texts written by Claude from §3 (**to be checked by
   someone who knows Law 18-07 before launch**). « Nous écrire » saves to `support_messages` (no read access for
@@ -520,7 +520,9 @@ No metal parts. Pad on the left.
   screens offer « Réessayer ». The B1–B3 draft is saved on the phone as it is typed (`PrefKeys.studentDraft`,
   cleared at the end of B3 and at sign-out). Coming back to the app reloads « Mes candidatures », the applicants
   and the employer's posts (`PushScope`, `AppLifecycleListener`). B9 scrolls its contact refusal into view.
-  `c8InviteSent` has no final full stop (the short name ends with one).
+  `c8InviteSent` has no final full stop (the short name ends with one). Material pickers and dialogs take
+  their container colours from the tokens (`AppTheme`), not from the seed. C8: « Libre … » sits beside the
+  button and wraps there, as in the mockup (stacked only when narrower than 96 pt).
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).

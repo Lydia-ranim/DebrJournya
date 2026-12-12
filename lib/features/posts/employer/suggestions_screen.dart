@@ -168,6 +168,12 @@ class _SuggestionCard extends ConsumerWidget {
   static const _button = 44.0;
   static const _buttonWidth = 172.0;
 
+  /// Room « Invitation envoyée » / « Inviter à postuler » takes on the row.
+  static const _actionWidth = _buttonWidth;
+
+  /// Narrower than this, « Libre … » goes above the button.
+  static const _freeMin = 96.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context);
@@ -225,68 +231,88 @@ class _SuggestionCard extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: _rowGap),
-          Wrap(
-            spacing: Space.md,
-            runSpacing: Space.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              if (free.isNotEmpty)
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 150),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(top: 2),
-                        child: Icon(
-                          LucideIcons.calendar,
-                          size: _icon,
-                          color: c.textSecondary,
-                        ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final freeRow = Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(top: 2),
+                    child: Icon(
+                      LucideIcons.calendar,
+                      size: _icon,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(child: Text(l.c8Free(free), style: type.meta)),
+                ],
+              );
+              final action = invited
+                  ? Container(
+                      key: const ValueKey('c8-invited'),
+                      height: _button,
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 16,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(child: Text(l.c8Free(free), style: type.meta)),
-                    ],
-                  ),
-                ),
-              if (invited)
-                Container(
-                  key: const ValueKey('c8-invited'),
-                  height: _button,
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: 16,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.segmentTrack,
-                    borderRadius: BorderRadius.circular(Radii.pill),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        LucideIcons.check,
-                        size: _icon,
-                        color: c.textPrimary,
+                      decoration: BoxDecoration(
+                        color: c.segmentTrack,
+                        borderRadius: BorderRadius.circular(Radii.pill),
                       ),
-                      const SizedBox(width: 6),
-                      Text(l.c8Invited, style: type.buttonSmall),
-                    ],
-                  ),
-                )
-              else
-                AppButton(
-                  key: const ValueKey('c8-invite'),
-                  label: l.c8Invite,
-                  icon: LucideIcons.sendDir,
-                  width: _buttonWidth,
-                  height: _button,
-                  textStyle: type.buttonSmall,
-                  loading: sending,
-                  onPressed: sending ? null : onInvite,
-                ),
-            ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.check,
+                            size: _icon,
+                            color: c.textPrimary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(l.c8Invited, style: type.buttonSmall),
+                        ],
+                      ),
+                    )
+                  : AppButton(
+                      key: const ValueKey('c8-invite'),
+                      label: l.c8Invite,
+                      icon: LucideIcons.sendDir,
+                      width: _buttonWidth,
+                      height: _button,
+                      textStyle: type.buttonSmall,
+                      loading: sending,
+                      onPressed: sending ? null : onInvite,
+                    );
+              final roomForText = box.maxWidth - _actionWidth - Space.md;
+              // As in the mockup: the text beside the button, wrapping there;
+              // stacked only when that would leave it too narrow.
+              if (free.isEmpty) {
+                return Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: action,
+                );
+              }
+              if (roomForText < _freeMin) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    freeRow,
+                    const SizedBox(height: Space.sm),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: action,
+                    ),
+                  ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: freeRow),
+                  const SizedBox(width: Space.md),
+                  action,
+                ],
+              );
+            },
           ),
         ],
       ),

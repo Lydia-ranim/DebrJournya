@@ -109,6 +109,33 @@ void main() {
       );
     });
 
+    // Seen on a phone (411 pt wide): a long « Libre … » pushed the button to
+    // its own line and stayed squeezed to half the card. As in the mockup,
+    // the text sits beside the button and wraps there.
+    for (final width in [360.0, 411.0]) {
+      testWidgets('« Libre … » sits beside the button at $width pt', (
+        tester,
+      ) async {
+        tester.view.physicalSize = Size(width, 2400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final b = testBackend();
+        await tester.pumpWidget(
+          harness(c8(), overrides: signedInAs(employer, backend: b)),
+        );
+        await tester.pumpAndSettle();
+        final card = find.byKey(const ValueKey('c8-$student'));
+        final free = tester.getRect(
+          find.descendant(of: card, matching: find.textContaining('Libre')),
+        );
+        final button = tester.getRect(
+          find.descendant(of: card, matching: find.text(fr.c8Invite)),
+        );
+        expect(free.top, lessThan(button.bottom));
+        expect(free.bottom, greaterThan(button.top));
+      });
+    }
+
     testWidgets('empty state when nobody fits', (tester) async {
       await tall(tester);
       final b = testBackend();
