@@ -1,0 +1,30 @@
+{
+  // F5 / Run: the app on the live Supabase project, with the URL and the
+  // publishable key read from env/dev.json (gitignored; copy
+  // env/dev.example.json and ask for the values). Without that file the app
+  // falls back to the fake data: use « fake data » for UI work.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DebrJournya (Supabase)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=env/dev.json"]
+    },
+    {
+      "name": "DebrJournya (Supabase, release)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "flutterMode": "release",
+      "args": ["--dart-define-from-file=env/dev.json"]
+    },
+    {
+      "name": "DebrJournya (fake data)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    }
+  ]
+}
