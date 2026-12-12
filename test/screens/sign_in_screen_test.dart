@@ -114,21 +114,29 @@ void main() {
     });
   }
 
-  testWidgets('Google opens its sign-in; Facebook is hidden for now', (
+  testWidgets('no Google or Facebook button (both switched off), no « ou »', (
     tester,
   ) async {
-    final repo = repo0();
     await tester.pumpWidget(
       harness(
         const SignInScreen(),
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [authRepositoryProvider.overrideWithValue(repo0())],
       ),
     );
+    expect(find.text('Continuer avec Google'), findsNothing);
     expect(find.text('Continuer avec Facebook'), findsNothing);
-    await tester.ensureVisible(find.text('Continuer avec Google'));
+    expect(find.text('ou'), findsNothing);
+  });
+
+  testWidgets('the Google button works when switched on', (tester) async {
+    final opened = <SocialProvider>[];
+    await tester.pumpWidget(
+      harness(
+        Scaffold(body: SocialButtons(onPressed: opened.add, showGoogle: true)),
+      ),
+    );
     await tester.tap(find.text('Continuer avec Google'));
-    await _wait(tester, 200);
-    expect(repo.socialOpened, [SocialProvider.google]);
+    expect(opened, [SocialProvider.google]);
   });
 
   testWidgets('the Facebook button works when switched on', (tester) async {

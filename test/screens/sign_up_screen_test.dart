@@ -101,26 +101,19 @@ void main() {
     );
   });
 
-  testWidgets('social sign-up needs the consent box', (tester) async {
-    final repo = FakeAuthRepository(delay: Duration.zero);
+  testWidgets('no Google button on sign-up (switched off)', (tester) async {
     await tester.pumpWidget(
       harness(
         const SignUpScreen(),
-        overrides: [authRepositoryProvider.overrideWithValue(repo)],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            FakeAuthRepository(delay: Duration.zero),
+          ),
+        ],
       ),
     );
-    await tester.ensureVisible(find.text('Continuer avec Google'));
-    await tester.tap(find.text('Continuer avec Google'));
-    await _wait(tester, 200);
-    expect(repo.socialOpened, isEmpty);
-
-    await tester.ensureVisible(find.textContaining('J’accepte'));
-    await tester.tapOnText(find.textRange.ofSubstring('J’accepte les'));
-    await tester.pump();
-    await tester.ensureVisible(find.text('Continuer avec Google'));
-    await tester.tap(find.text('Continuer avec Google'));
-    await _wait(tester, 200);
-    expect(repo.socialOpened, [SocialProvider.google]);
+    expect(find.text('Continuer avec Google'), findsNothing);
+    expect(find.text('ou'), findsNothing);
   });
 
   testWidgets('an address the server refuses is shown on the field', (

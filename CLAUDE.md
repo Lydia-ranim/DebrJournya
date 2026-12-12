@@ -159,7 +159,7 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 
 | Rule | Value | Where |
 |---|---|---|
-| Sign-in | E-mail + password, the address confirmed by an e-mailed code (8 digits), or Google (§9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
+| Sign-in | E-mail + password, the address confirmed by an e-mailed code (8 digits). Google is built but hidden (`Features.googleLogin`, §9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
 | Code errors | "Code incorrect, il te reste N essais" (3 per code), "Code expiré", "Trop de demandes". Resend after 60 s | A5, server |
 | Contact reveal | Phone returned by the API **only** for an `accepted` application. Block phone numbers & links in all free text before acceptance | D3, server |
 | Paid posts | Pay amount mandatory. Unpaid posts show "Non rémunéré" everywhere | C3, all cards |
@@ -470,6 +470,10 @@ No metal parts. Pad on the left.
   crosses wilaya borders where towns touch. The post description is optional; B7 / C5 / the card hide it when empty.
   The application message, the bio and the company description were already optional. Migration
   `20261212090000_optional_description_nearby_feed.sql`, rules cases 140–142.
+- **Google sign-in hidden (user, 2026-12-12):** the « Continuer avec Google » button (and the « ou » above it) is
+  gone from sign-in and sign-up, behind `Features.googleLogin = false` like Facebook. The code, the deep link and
+  the dashboard setup stay; accounts already made with Google keep working. **To do on Linux:** `auth_sign_in`,
+  `auth_sign_up` goldens.
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).
