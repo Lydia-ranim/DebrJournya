@@ -27,7 +27,7 @@ pushed with analyze + tests green (so the branch always works).
       « CV par défaut » switch saved for F6). Accepted applications that started become « via DebrJournya »
       experiences. No server change. **Not done (no mockup action for it, choose later):** E2 template choice,
       photo, reordering, a separate « Télécharger » (the share sheet has « Enregistrer dans Fichiers »).
-      **To do on Linux:** the new `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens. **To check on a phone:** the
+      Goldens done on Linux (2026-12-12). **To check on a phone:** the
       share sheet opens with the PDF (WhatsApp, Gmail, Files) and the PDF opens in a reader, FR and AR.
 - [x] **F6 CV joint + alertes de statut** (2026-12-10): B9 « CV joint » (CV or « Ne pas joindre de CV », default from
       E4 « CV par défaut »); the application stores the CV's language (`applications.cv_language`, migration
@@ -36,8 +36,7 @@ pushed with analyze + tests green (so the branch always works).
       alerts: a count on « Candidatures » for decisions not seen yet (kept on the phone, `decisionsSeen`), cleared on
       that tab; the push banner (already built) shows them live. **Not done:** the employer's copy has no
       « via DebrJournya » experiences (needs an RPC returning the student's past accepted posts for an application
-      with a CV; plan it with B12/F8 history); no badge for « Vue ». **To do on Linux:** `b9_confirm` goldens (new
-      section). **Apply the migration** with the others in §2.
+      with a CV; plan it with B12/F8 history); no badge for « Vue ». `b9_confirm` goldens done on Linux (2026-12-12). **Apply the migration** with the others in §2.
 
 All four are done. Anything not ticked here when a session ends was not finished: start from the last commit.
 
@@ -173,4 +172,4 @@ before** (design D2)? Write the answer in §9.
 | F5 | B5 filters, more than 50 posts (paging) | |
 | F12 | C2 employer verification (upload, badge) | needed for unpaid events (CLAUDE.md §3) |
 | — | release signing key (Play Store refuses the debug key) | keystore kept out of Git |
-| — | goldens re-rendered on Linux (B4, B10, C4, C6, D2, account screens, this batch) | `--update-goldens` after looking |
+| — | ~~goldens re-rendered on Linux~~ done 2026-12-12 (user approved); fix C4 FAB overlap, E3 « Enregistré » margin | |

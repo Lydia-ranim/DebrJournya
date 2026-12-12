@@ -30,7 +30,7 @@ decision is made or an open question is answered, update the relevant section in
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
 
-**Where we are (2026-12-10)** — 661 Flutter tests + 7 for the push Edge Function (all non-golden ones green on a Mac; goldens not re-run on Linux yet), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
+**Where we are (2026-12-10)** — 661 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android build 23–26 MB per ABI (measured before F9 added `pdf` + `share_plus`; not rebuilt since: no Android SDK on the Mac).
 | Built and tested | Must features left |
 |---|---|
 | Language, onboarding, sign-in / sign-up / code, role (F1) | — |
@@ -412,7 +412,8 @@ No metal parts. Pad on the left.
 - B4: the avatar in the greeting opens the « Profil » tab.
 - **Logo after setup (user, 2026-12-02):** every tab of both shells has the logo row (still Jobby + wordmark,
   `BrandHeader`) at the top, via `features/shell/brand_frame.dart`; pushed screens keep their own top bar.
-  **To do on Linux:** look at the new B4, B10, C4 and C6 (tab) renders, then `--update-goldens` those tests.
+  Goldens re-rendered on Linux (2026-12-12). **Known:** on C4 the « Publier » button overlaps the bottom of the last card (the list needs bottom
+  padding under the FAB).
 - **Demo offers on the live project (user, 2026-12-12):** `supabase/seed/demo_posts.sql` adds 4 demo employers
   around Algiers (Alger-Centre, Hydra, Kouba, Bab Ezzouar) and 11 posts so the real feed isn't empty. The accounts
   can't sign in (no password, `.invalid` address, `raw_user_meta_data.demo = true`), so nobody can accept on them
@@ -432,9 +433,7 @@ No metal parts. Pad on the left.
   new address (with « Confirm email » off Supabase would change it at once, `changeEmail` returns true; the app
   handles both); dashboard steps in `Docs/setup/auth_providers.md` §1. A
   Google account shows its address « via Google » and nothing to change. Screens designed by Claude in the B1
-  style (no mockup). **To do on Linux:** look at the new D2 renders (`d2_settings`, now with « Compte ») and the
-  new `d2_change_email` / `d2_change_password` goldens, then `--update-goldens` `test/screens/settings_test.dart`
-  and `test/screens/account_test.dart`.
+  style (no mockup). Goldens re-rendered on Linux (2026-12-12).
 - **Push notifications (user, 2026-12-10, reverses « no push for the beta »):** FCM, three pushes only:
   new application → employer; accepted / refused → student. A trigger writes `public.notifications` (the future D1
   list), which calls the Edge Function `push` through pg_net (URL + shared secret in Vault; without them nothing is
@@ -449,12 +448,12 @@ No metal parts. Pad on the left.
   last two also before sign-in). FAQ and the privacy / terms texts written by Claude from §3 (**to be checked by
   someone who knows Law 18-07 before launch**). « Nous écrire » saves to `support_messages` (no read access for
   users, 5 a day, read in the dashboard); before sign-in the form is replaced by « Connecte-toi pour nous écrire ».
-  D2 has an « À propos » group with the three rows. **To do on Linux:** the new `d5_help`, `d5_privacy` goldens.
+  D2 has an « À propos » group with the three rows. Goldens re-rendered on Linux (2026-12-12).
 - **F4 edit a post (2026-12-10, decided by Claude, confirm):** C5 « Modifier » → C3 in edit mode (`editing:`), saved
   directly (no preview). The type never changes; once someone is accepted the dates, hours and pay are locked (they
   agreed to them); places can't go below the accepted count and set « Pourvue » / « Ouverte »; a closed post can't
   change. SQL: `private.guard_post_update` (depth 1 only, so accepting still works). Applicants' stored match is not
-  recomputed. **To do on Linux:** `c5_post` goldens now show « Modifier » next to « Clôturer » (as in the mockup).
+  recomputed. `c5_post` goldens show « Modifier » next to « Clôturer » (as in the mockup); goldens re-rendered on Linux (2026-12-12).
 - **F9 CV (2026-12-10, designed by Claude where the mockups had no answer, confirm):** E1 is the « Mon CV » tab, E3
   `/cv/edit`, E4 `/cv/export` (`features/cv/`). The CV = the profile + accepted applications that started (« via
   DebrJournya »; unpaid → « Bénévolat ») + `CvExtras` kept **only on the phone** (prefs `cv.extras`: summary if
@@ -463,13 +462,13 @@ No metal parts. Pad on the left.
   go through `directionRuns` (the pdf package drops spaces at script changes). E4 shares it (`FileSharer`); no
   « Télécharger » (the share sheet saves to Files), no E2, photo or reordering yet. « CV par défaut » (`cv.attach`,
   on by default) is read by F6. E1 « Mes infos » edits the profile and comes back to E1 (`editReturn`).
-  **To do on Linux:** the `e1_cv`, `e3_cv_edit`, `e4_cv_export` goldens.
+  Goldens re-rendered on Linux (2026-12-12). **Known:** on E3 « Enregistré » sits closer to the edge than the 20 pt page margin.
 - **F6 CV joint (2026-12-10, decided by Claude, confirm):** no CV file is uploaded. The application stores only the CV
   language (`applications.cv_language`, null = none, set once); C7 « Voir » (`/candidate/:id/cv`) draws the CV on the
   employer's phone from `post_applicants` (profile fields, no phone / e-mail; the student's phone-only parts and
   « via DebrJournya » experiences are not included yet). B9 offers the CV or « Ne pas joindre de CV », preset from
   « CV par défaut ». Status alerts = a count on « Candidatures » (decisions newer than `decisionsSeen`, phone only;
-  the first list loaded counts as seen). **To do on Linux:** `b9_confirm` goldens.
+  the first list loaded counts as seen). Goldens re-rendered on Linux (2026-12-12).
 - **Nearby feed, optional description (user, 2026-12-12):** « Pour toi » (the default tab) only suggests posts
   within 30 km of the student's commune that fit their free slots (a student in Annaba gets no Batna suggestions);
   « Tout » and its search show every post, wherever it is, for when they want to look further. 30 km was picked by Claude (confirm): it covers a big city and its suburbs and
@@ -478,8 +477,7 @@ No metal parts. Pad on the left.
   `20261212090000_optional_description_nearby_feed.sql`, rules cases 140–142.
 - **Google sign-in hidden (user, 2026-12-12):** the « Continuer avec Google » button (and the « ou » above it) is
   gone from sign-in and sign-up, behind `Features.googleLogin = false` like Facebook. The code, the deep link and
-  the dashboard setup stay; accounts already made with Google keep working. **To do on Linux:** `auth_sign_in`,
-  `auth_sign_up` goldens.
+  the dashboard setup stay; accounts already made with Google keep working. Goldens re-rendered on Linux (2026-12-12).
 - **Next, asked by the user (2026-12-02), not built:** sign-in with a username or e-mail (needs a username
   column, a migration and a lookup that doesn't leak e-mails — plan it first); a richer employer side with a
   logo upload (Storage + image picker, design first).
