@@ -17,6 +17,7 @@ import '../../core/widgets/state_view.dart';
 import '../../core/widgets/text_action.dart';
 import '../applications/domain/application.dart';
 import '../student/domain/student_profile.dart';
+import 'cv_file_card.dart';
 import 'cv_widgets.dart';
 import 'data/cv_providers.dart';
 import 'data/cv_store.dart';
@@ -257,6 +258,13 @@ class _CvScreenState extends ConsumerState<CvScreen>
             done: progress.interests,
             label: l.cvItemInterests,
             onAdd: () => widget.onOpen(CvSection.interests),
+          ),
+          const SizedBox(height: _buttonsToSection),
+          SectionLabel(l.cvFileSection),
+          const SizedBox(height: _sectionToList + 4),
+          CvFileCard(
+            onMessage: (message, icon) => showMessage(message, icon: icon),
+            onFailure: showFailure,
           ),
         ],
       ),

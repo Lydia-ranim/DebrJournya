@@ -24,6 +24,19 @@ abstract final class Fmt {
   /// cells (`bit = day * 4 + slot`); more than three are grouped by moment
   /// (« sam. & dim. soir »).
   static String freeSlots(AppLocalizations l, int cells) {
+    final parts = _slotParts(l, cells);
+    if (parts.isEmpty) return '';
+    return l.fmtFreeSlots(upperFirst(_and(l, parts)), _bitCount(cells));
+  }
+
+  /// The same moments without the sentence, for another person's slots
+  /// (C8): « sam. & dim. matin ».
+  static String freeMoments(AppLocalizations l, int cells) {
+    final parts = _slotParts(l, cells);
+    return parts.isEmpty ? '' : _lowerFirst(_and(l, parts));
+  }
+
+  static List<String> _slotParts(AppLocalizations l, int cells) {
     final parts = <String>[];
     if (_bitCount(cells) <= 3) {
       for (final day in weekOrder) {
@@ -53,8 +66,7 @@ abstract final class Fmt {
         parts.add(l.fmtDaySlot(_lowerFirst(Fmt.days(l, days)), _and(l, slots)));
       }
     }
-    if (parts.isEmpty) return '';
-    return l.fmtFreeSlots(upperFirst(_and(l, parts)), _bitCount(cells));
+    return parts;
   }
 
   /// `a`, `a et b`, `a, b et c`.

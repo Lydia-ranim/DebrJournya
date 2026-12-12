@@ -2296,4 +2296,136 @@ class AppLocalizationsAr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get cvFileSection => 'سيرتك الذاتية الخاصة (PDF)';
+
+  @override
+  String get cvFileEmptyTitle => 'استيراد سيرتي الذاتية';
+
+  @override
+  String get cvFileEmptyText =>
+      'لديك سيرة ذاتية جاهزة؟ أضفها بصيغة PDF (5 ميغابايت كحد أقصى) لإرفاقها بطلباتك.';
+
+  @override
+  String get cvFileImport => 'استيراد ملف PDF';
+
+  @override
+  String get cvFileReplace => 'استبدال';
+
+  @override
+  String get cvFileRemove => 'حذف';
+
+  @override
+  String get cvFileReady => 'تم استيراد الملف، وهو جاهز للإرفاق بطلباتك.';
+
+  @override
+  String get cvFileWarning =>
+      'يرى صاحب العمل هذا الملف كما هو، بما فيه من معلومات اتصال.';
+
+  @override
+  String get cvFileUploaded => 'تم استيراد السيرة الذاتية.';
+
+  @override
+  String get cvFileRemoved => 'تم حذف السيرة الذاتية المستوردة.';
+
+  @override
+  String get cvFileTooBig => 'حجم هذا الملف يتجاوز 5 ميغابايت.';
+
+  @override
+  String get cvFileNotPdf => 'اختر ملفًا بصيغة PDF.';
+
+  @override
+  String cvFileShareName(String name) {
+    return 'CV $name.pdf';
+  }
+
+  @override
+  String get cvNameFile => 'سيرة ذاتية مستوردة (PDF)';
+
+  @override
+  String get b9CvFileTitle => 'سيرتي الذاتية المستوردة';
+
+  @override
+  String b9CvFileText(String name) {
+    return '$name · تُرسل كما هي';
+  }
+
+  @override
+  String get c7CvFileInfo => 'ملف PDF أرسله الطالب';
+
+  @override
+  String get c7CvFileText =>
+      'أرفق الطالب سيرته الذاتية الخاصة بصيغة PDF. افتحها لقراءتها أو حفظها أو طباعتها.';
+
+  @override
+  String get c7CvFileOpen => 'فتح ملف PDF';
+
+  @override
+  String get c7CvOpenFailed => 'هذه السيرة الذاتية لم تعد متاحة.';
+
+  @override
+  String get c5Suggested => 'مترشحون مقترحون';
+
+  @override
+  String c5SuggestedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طالب متاح يناسبون إعلانك',
+      many: '$count طالبًا متاحًا يناسبون إعلانك',
+      few: '$count طلاب متاحين يناسبون إعلانك',
+      two: 'طالبان متاحان يناسبان إعلانك',
+      one: 'طالب واحد متاح يناسب إعلانك',
+      zero: 'لا يوجد طالب متاح حاليًا',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get c5SuggestedLoading => 'طلاب متاحون بالقرب منك';
+
+  @override
+  String get c8Title => 'اقتراحات';
+
+  @override
+  String get c8Lead =>
+      'طلاب متفرغون في أوقاتك، على بعد أقل من 30 كم، مرتبون حسب نسبة التوافق.';
+
+  @override
+  String get c8Invite => 'ادعُه للتقديم';
+
+  @override
+  String get c8Invited => 'تم إرسال الدعوة';
+
+  @override
+  String c8InviteSent(String name) {
+    return 'تم إرسال الدعوة إلى $name.';
+  }
+
+  @override
+  String c8Free(String slots) {
+    return 'متفرغ $slots';
+  }
+
+  @override
+  String get c8EmptyTitle => 'لا توجد اقتراحات بعد';
+
+  @override
+  String get c8EmptyText =>
+      'لا يوجد حاليًا طالب متفرغ في هذه الأوقات على بعد أقل من 30 كم. يبقى إعلانك ظاهرًا في القائمة.';
+
+  @override
+  String get d2Visible => 'مرئي لأصحاب العمل';
+
+  @override
+  String get d2VisibleText => 'يمكنهم دعوتك للتقديم';
+
+  @override
+  String b10InvitedBy(String employer) {
+    return '$employer يدعوك للتقديم';
+  }
+
+  @override
+  String get b10InvitationSee => 'عرض الفرصة';
 }

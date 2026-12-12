@@ -494,7 +494,84 @@ begin
           (select count(*) from public.feed(p_search => 'Plonge Annaba')))$q$, '0 1 1'),
     (142, 'stu2', 'that post is still returned when asked by id',
      $q$select count(*)::text from public.feed(p_id => (select id from public.posts where title = 'Plonge Annaba'))$q$,
-     '1')
+     '1'),
+    -- ── C8 suggestions, invitations, « Visible » (20261212120000) ────────
+    -- stu1 and emp1 are deleted by now (93, 95): emp2 (Alger-Centre) posts a
+    -- fresh weekend-morning mission; stu2 (Bab Ezzouar, ~11 km, every morning)
+    -- fits it, stu3 has no free slot.
+    (150, 'emp2', 'emp2 posts a weekend-morning mission',
+     $q$insert into public.posts (employer_id, kind, title, category, paid, pay_amount, pay_unit, schedule,
+        days, start_time, end_time, commune_id, address, places, description)
+        values (auth.uid(), 'mission', 'Accueil C8', 'service', true, 1000, 'day', 'recurring', 96,
+                '08:00', '12:00', 556, '3 rue Larbi Ben Mhidi', 2, 'Accueil le week-end.') returning 'ok'$q$, 'ok'),
+    (151, 'emp2', 'C8 suggests a free student nearby',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu2}'$q$, '1'),
+    (152, 'emp2', 'C8 leaves out a student with no matching slot',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu3}'$q$, '0'),
+    (153, 'emp2', 'C8 shows a first name and initial only',
+     $q$select short_name from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu2}'$q$, 'Karim T.'),
+    (154, 'emp3', 'no suggestions for another employer''s post',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))$q$, '0'),
+    (155, 'stu2', 'a student gets no suggestions',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))$q$, '0'),
+    (156, 'emp2', 'employer invites a suggested student',
+     $q$insert into public.invitations (post_id, student_id)
+        values ((select id from public.posts where title = 'Accueil C8'), '{stu2}') returning 'ok'$q$, 'ok'),
+    (157, 'emp2', 'cannot invite a student C8 does not show',
+     $q$insert into public.invitations (post_id, student_id)
+        values ((select id from public.posts where title = 'Accueil C8'), '{stu3}') returning 'ok'$q$,
+     'error:row-level security'),
+    (158, 'stu2', 'the invited student sees the invitation',
+     $q$select count(*)::text from public.my_invitations() where title = 'Accueil C8'$q$, '1'),
+    (159, 'stu3', 'another student does not see it',
+     $q$select count(*)::text from public.invitations$q$, '0'),
+    (160, 'stu2', 'a student turns « Visible par les employeurs » off',
+     $q$update public.student_profiles set visible_to_employers = false where id = auth.uid() returning 'ok'$q$, 'ok'),
+    (161, 'emp2', 'then C8 no longer shows them',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu2}'$q$, '0'),
+    (162, 'stu2', 'and back on',
+     $q$update public.student_profiles set visible_to_employers = true where id = auth.uid() returning 'ok'$q$, 'ok'),
+    (163, 'stu2', 'the invited student applies',
+     $q$insert into public.applications (post_id, student_id)
+        values ((select id from public.posts where title = 'Accueil C8'), auth.uid()) returning 'ok'$q$, 'ok'),
+    (164, 'emp2', 'an applicant leaves C8 (C6 shows them)',
+     $q$select count(*)::text from public.post_suggestions((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu2}'$q$, '0'),
+    (165, 'stu2', 'and the invitation leaves B10',
+     $q$select count(*)::text from public.my_invitations() where title = 'Accueil C8'$q$, '0'),
+    -- ── « CV importé » (stu3) ────────────────────────────────────────────
+    (166, 'stu3', 'cannot join a CV file without having uploaded one',
+     $q$insert into public.applications (post_id, student_id, cv_file)
+        values ((select id from public.posts where title = 'Accueil C8'), auth.uid(), true) returning 'ok'$q$,
+     'error:cv_file_missing'),
+    (167, 'stu3', 'the uploaded file''s name is saved on the profile',
+     $q$update public.student_profiles set cv_file_name = 'cv.pdf' where id = auth.uid() returning 'ok'$q$, 'ok'),
+    (168, 'stu3', 'the file and the drawn CV cannot both be joined',
+     $q$insert into public.applications (post_id, student_id, cv_file, cv_language)
+        values ((select id from public.posts where title = 'Accueil C8'), auth.uid(), true, 'fr') returning 'ok'$q$,
+     'error:applications_cv_one'),
+    (169, 'stu3', 'the student joins their CV file',
+     $q$insert into public.applications (post_id, student_id, cv_file)
+        values ((select id from public.posts where title = 'Accueil C8'), auth.uid(), true) returning 'ok'$q$, 'ok'),
+    (170, 'emp2', 'C6 / C7 see that the CV file is joined',
+     $q$select cv_file::text from public.post_applicants((select id from public.posts where title = 'Accueil C8'))
+        where student_id = '{stu3}'$q$, 'true'),
+    (171, 'emp2', 'that employer may read the file',
+     $q$select private.cv_file_joined('{stu3}')::text$q$, 'true'),
+    (172, 'emp3', 'another employer may not',
+     $q$select private.cv_file_joined('{stu3}')::text$q$, 'false'),
+    (173, 'stu3', 'a student writes in their own CV folder',
+     $q$insert into storage.objects (bucket_id, name) values ('cvs', auth.uid() || '/cv.pdf') returning 'ok'$q$, 'ok'),
+    (174, 'stu3', 'not in another student''s folder',
+     $q$insert into storage.objects (bucket_id, name) values ('cvs', '{stu2}/cv.pdf') returning 'ok'$q$,
+     'error:row-level security'),
+    (175, 'emp2', 'an employer cannot write in the CV bucket',
+     $q$insert into storage.objects (bucket_id, name) values ('cvs', auth.uid() || '/cv.pdf') returning 'ok'$q$,
+     'error:row-level security')
   ) as v(n, who, name, sql, expect) order by n
   loop
     total := total + 1;

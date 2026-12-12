@@ -136,6 +136,7 @@ class Applicant {
     this.matchingCells = 0,
     this.postSkills = const [],
     this.cvLanguage,
+    this.cvFile = false,
   });
 
   final String id;
@@ -163,6 +164,12 @@ class Applicant {
   /// none was joined.
   final String? cvLanguage;
 
+  /// « CV importé »: the student joined the PDF they uploaded instead.
+  final bool cvFile;
+
+  /// Some CV was joined (drawn or uploaded).
+  bool get hasCv => cvFile || cvLanguage != null;
+
   factory Applicant.fromRow(Map<String, dynamic> r) => Applicant(
     id: r['id'] as String,
     postId: r['post_id'] as String,
@@ -183,6 +190,7 @@ class Applicant {
     matchingCells: r['matching_cells'] as int? ?? 0,
     postSkills: Rows.strings(r['post_skills']),
     cvLanguage: r['cv_language'] as String?,
+    cvFile: r['cv_file'] as bool? ?? false,
   );
 }
 

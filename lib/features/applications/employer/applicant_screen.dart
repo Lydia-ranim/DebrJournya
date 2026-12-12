@@ -255,7 +255,7 @@ class _ApplicantScreenState extends ConsumerState<ApplicantScreen>
         SectionLabel(l.c7Skills),
         const SizedBox(height: _labelGap),
         _Chips(applicant: a, lang: lang),
-        if (a.cvLanguage != null && widget.onOpenCv != null) ...[
+        if (a.hasCv && widget.onOpenCv != null) ...[
           const SizedBox(height: _sectionGap),
           SectionLabel(l.cvAttached),
           const SizedBox(height: _labelGap),
@@ -318,10 +318,17 @@ class _CvCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  applicant.cvLanguage == 'ar' ? l.cvNameAr : l.cvNameFr,
+                  applicant.cvFile
+                      ? l.cvNameFile
+                      : applicant.cvLanguage == 'ar'
+                      ? l.cvNameAr
+                      : l.cvNameFr,
                   style: type.optionTitle,
                 ),
-                Text(l.c7CvInfo, style: type.optionText),
+                Text(
+                  applicant.cvFile ? l.c7CvFileInfo : l.c7CvInfo,
+                  style: type.optionText,
+                ),
               ],
             ),
           ),

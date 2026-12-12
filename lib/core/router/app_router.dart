@@ -36,6 +36,7 @@ import '../../features/posts/domain/post.dart';
 import '../../features/posts/employer/my_posts_screen.dart';
 import '../../features/posts/employer/new_post_screen.dart';
 import '../../features/posts/employer/post_admin_screen.dart';
+import '../../features/posts/employer/suggestions_screen.dart';
 import '../../features/posts/employer/post_preview_screen.dart';
 import '../../features/posts/employer/post_published_screen.dart';
 import '../../features/posts/student/feed_screen.dart';
@@ -140,6 +141,9 @@ abstract final class Routes {
 
   /// C6 for one post, from C5.
   static String postCandidates(String id) => '${employerPost(id)}/candidates';
+
+  /// C8 « Candidats suggérés » for one post, from C5.
+  static String postSuggestions(String id) => '${employerPost(id)}/suggestions';
 
   /// F4: C3 on a published post (extra: the [Post]).
   static String editPost(String id) => '${employerPost(id)}/edit';
@@ -598,6 +602,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                       onSeeCandidates: () => router.push(
                         Routes.postCandidates(state.pathParameters['id']!),
                       ),
+                      onSeeSuggestions: () => router.push(
+                        Routes.postSuggestions(state.pathParameters['id']!),
+                      ),
                       onEdit: (post) async =>
                           await router.push<bool>(
                             Routes.editPost(post.id),
@@ -617,6 +624,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                           onBack: () => router.pop(false),
                           onSaved: () => router.pop(true),
                         ),
+                      ),
+                      GoRoute(
+                        path: 'suggestions',
+                        parentNavigatorKey: rootKey,
+                        builder: (context, state) {
+                          final id = state.pathParameters['id']!;
+                          return SuggestionsScreen(
+                            postId: id,
+                            onBack: () => router.canPop()
+                                ? router.pop()
+                                : router.go(Routes.employerPost(id)),
+                          );
+                        },
                       ),
                       GoRoute(
                         path: 'candidates',
@@ -782,6 +802,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.studentApplications,
                 builder: (context, state) => MyApplicationsScreen(
                   onOpen: (a) => router.push(Routes.applicationPost(a.postId)),
+                  onOpenInvitation: (postId) =>
+                      router.push(Routes.applicationPost(postId)),
                   onSeeContact: (a) =>
                       router.push(Routes.contact(a.id, a.postId)),
                   onBrowse: () => router.go(Routes.studentHome),

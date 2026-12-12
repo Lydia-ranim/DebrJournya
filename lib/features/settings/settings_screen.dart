@@ -22,6 +22,8 @@ import '../auth/data/auth_repository.dart';
 import '../auth/data/profile_repository.dart';
 import '../employer/data/employer_repository.dart';
 import '../help/help_screen.dart';
+import '../student/data/student_repository.dart';
+import '../student/domain/student_profile.dart';
 import '../student/student_draft.dart';
 import 'data/account_repository.dart';
 
@@ -193,6 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                 label: l.availTitle,
                 onTap: idle ? widget.onAvailability : null,
               ),
+            if (_student) _VisibleTile(onFailure: showFailure, enabled: idle),
           ],
         ),
         if (widget.onHelp case final help?) ...[
@@ -358,6 +361,63 @@ class _AccountCard extends ConsumerWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// C8: « Visible par les employeurs ». On, employers with an open post
+/// nearby may find the student among « Candidats suggérés » and invite them.
+class _VisibleTile extends ConsumerStatefulWidget {
+  const _VisibleTile({required this.onFailure, required this.enabled});
+
+  final ValueChanged<Object> onFailure;
+  final bool enabled;
+
+  @override
+  ConsumerState<_VisibleTile> createState() => _VisibleTileState();
+}
+
+class _VisibleTileState extends ConsumerState<_VisibleTile> {
+  var _saving = false;
+
+  Future<void> _set(StudentProfile p, bool on) async {
+    setState(() => _saving = true);
+    try {
+      await ref
+          .read(studentRepositoryProvider)
+          .save(p.copyWith(visibleToEmployers: on));
+      ref.invalidate(myStudentProfileProvider);
+    } catch (e) {
+      if (mounted) widget.onFailure(e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final profile = ref.watch(myStudentProfileProvider).value;
+    final on = profile?.visibleToEmployers ?? true;
+    final canChange = widget.enabled && !_saving && profile != null;
+    return SettingsTile(
+      key: const ValueKey('d2-visible'),
+      icon: LucideIcons.eye,
+      label: l.d2Visible,
+      detail: l.d2VisibleText,
+      onTap: canChange ? () => _set(profile, !on) : null,
+      trailing: Switch(
+        key: const ValueKey('d2-visible-switch'),
+        value: on,
+        onChanged: canChange ? (v) => _set(profile, v) : null,
+        thumbColor: WidgetStatePropertyAll(c.paper),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) =>
+              s.contains(WidgetState.selected) ? c.brandAccent : c.dotInactive,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
     );
   }

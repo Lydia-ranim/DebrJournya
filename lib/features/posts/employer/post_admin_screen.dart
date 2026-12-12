@@ -20,6 +20,7 @@ import '../../../core/widgets/loading_dots.dart';
 import '../../../core/widgets/page_notice.dart';
 import '../../../core/widgets/top_bar.dart';
 import '../data/post_repository.dart';
+import '../data/suggestion_repository.dart';
 import '../domain/post.dart';
 import '../widgets/post_labels.dart';
 
@@ -31,12 +32,16 @@ class PostAdminScreen extends ConsumerStatefulWidget {
     required this.postId,
     required this.onBack,
     required this.onSeeCandidates,
+    this.onSeeSuggestions,
     this.onEdit,
   });
 
   final String postId;
   final VoidCallback onBack;
   final VoidCallback onSeeCandidates;
+
+  /// C8 « Candidats suggérés » (shown while the post is open).
+  final VoidCallback? onSeeSuggestions;
 
   /// F4 « Modifier » (C3 on this post); true once saved.
   final Future<bool> Function(Post post)? onEdit;
@@ -239,27 +244,35 @@ class _PostAdminScreenState extends ConsumerState<PostAdminScreen>
         ),
         const SizedBox(height: _statsToAction),
         AppCard(
-          onTap: widget.onSeeCandidates,
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 15, 14, 15),
-          child: Row(
+          padding: EdgeInsets.zero,
+          child: Column(
             children: [
-              IconTile(
-                color: c.greenTile,
-                size: 40,
-                child: Icon(LucideIcons.users, size: 20, color: c.textPrimary),
+              _ActionRow(
+                icon: LucideIcons.users,
+                tile: c.greenTile,
+                title: l.c5SeeCandidates,
+                text: candidates.toString(),
+                onTap: widget.onSeeCandidates,
               ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.c5SeeCandidates, style: type.optionTitle),
-                    Text(candidates.toString(), style: type.optionText),
-                  ],
+              if (widget.onSeeSuggestions case final open?
+                  when post.status == PostStatus.open && !post.isPast) ...[
+                Divider(
+                  height: Sizes.border,
+                  thickness: Sizes.border,
+                  color: c.line,
                 ),
-              ),
-              const SizedBox(width: Space.sm),
-              Icon(LucideIcons.chevronRightDir, size: 20, color: c.textPrimary),
+                _ActionRow(
+                  key: const ValueKey('c5-suggestions'),
+                  icon: LucideIcons.sparkles,
+                  tile: c.blueTile,
+                  title: l.c5Suggested,
+                  text: switch (ref.watch(suggestionsProvider(post.id))) {
+                    AsyncData(:final value) => l.c5SuggestedCount(value.length),
+                    _ => l.c5SuggestedLoading,
+                  },
+                  onTap: open,
+                ),
+              ],
             ],
           ),
         ),
@@ -362,6 +375,57 @@ class _Stat extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A tappable row of C5's action card: tile, title, line, chevron.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    super.key,
+    required this.icon,
+    required this.tile,
+    required this.title,
+    required this.text,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color tile;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final type = context.type;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 15, 14, 15),
+        child: Row(
+          children: [
+            IconTile(
+              color: tile,
+              size: 40,
+              child: Icon(icon, size: 20, color: c.textPrimary),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: type.optionTitle),
+                  Text(text, style: type.optionText),
+                ],
+              ),
+            ),
+            const SizedBox(width: Space.sm),
+            Icon(LucideIcons.chevronRightDir, size: 20, color: c.textPrimary),
           ],
         ),
       ),

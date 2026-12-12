@@ -2895,5 +2895,175 @@
         "type": "int"
       }
     }
+  },
+  "cvFileSection": "Ton propre CV (PDF)",
+  "@cvFileSection": {
+    "description": "E1: section label of the uploaded-CV card (second option next to the CV the app builds)."
+  },
+  "cvFileEmptyTitle": "Importer mon CV",
+  "@cvFileEmptyTitle": {
+    "description": "E1 « CV importé » card title when no file was uploaded yet."
+  },
+  "cvFileEmptyText": "Tu as déjà un CV ? Ajoute-le en PDF (5 Mo max) pour le joindre à tes candidatures.",
+  "@cvFileEmptyText": {
+    "description": "E1 « CV importé » card text when no file was uploaded yet."
+  },
+  "cvFileImport": "Importer un PDF",
+  "@cvFileImport": {
+    "description": "E1 « CV importé »: button that opens the file picker."
+  },
+  "cvFileReplace": "Remplacer",
+  "@cvFileReplace": {
+    "description": "E1 « CV importé »: button to pick another PDF."
+  },
+  "cvFileRemove": "Supprimer",
+  "@cvFileRemove": {
+    "description": "E1 « CV importé »: button to delete the uploaded PDF."
+  },
+  "cvFileReady": "PDF importé, prêt à joindre à tes candidatures.",
+  "@cvFileReady": {
+    "description": "E1 « CV importé » card text under the file name."
+  },
+  "cvFileWarning": "L’employeur voit ce fichier tel quel, coordonnées comprises.",
+  "@cvFileWarning": {
+    "description": "E1 « CV importé »: warning that the uploaded file is shared as it is."
+  },
+  "cvFileUploaded": "CV importé.",
+  "@cvFileUploaded": {
+    "description": "E1 notice after the PDF was uploaded."
+  },
+  "cvFileRemoved": "CV importé supprimé.",
+  "@cvFileRemoved": {
+    "description": "E1 notice after the uploaded PDF was deleted."
+  },
+  "cvFileTooBig": "Ce fichier dépasse 5 Mo.",
+  "@cvFileTooBig": {
+    "description": "E1 notice: the picked file is over 5 MB."
+  },
+  "cvFileNotPdf": "Choisis un fichier PDF.",
+  "@cvFileNotPdf": {
+    "description": "E1 notice: the picked file is not a PDF."
+  },
+  "cvFileShareName": "CV {name}.pdf",
+  "@cvFileShareName": {
+    "description": "C7 → CV: file name of an applicant's uploaded PDF in the share sheet.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cvNameFile": "CV importé (PDF)",
+  "@cvNameFile": {
+    "description": "C7: name of the CV card when the student joined their uploaded PDF."
+  },
+  "b9CvFileTitle": "Mon CV importé",
+  "@b9CvFileTitle": {
+    "description": "B9: option to join the uploaded PDF instead of the built CV."
+  },
+  "b9CvFileText": "{name} · envoyé tel quel",
+  "@b9CvFileText": {
+    "description": "B9: description of the uploaded-PDF option ({name} = file name).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "c7CvFileInfo": "Fichier PDF envoyé par l’étudiant",
+  "@c7CvFileInfo": {
+    "description": "C7: line under « CV importé (PDF) »."
+  },
+  "c7CvFileText": "L’étudiant a joint son propre CV en PDF. Ouvre-le pour le lire, l’enregistrer ou l’imprimer.",
+  "@c7CvFileText": {
+    "description": "C7 → CV, uploaded PDF: text above « Ouvrir le PDF »."
+  },
+  "c7CvFileOpen": "Ouvrir le PDF",
+  "@c7CvFileOpen": {
+    "description": "C7 → CV, uploaded PDF: button opening it in the system sheet."
+  },
+  "c7CvOpenFailed": "Ce CV n’est plus disponible.",
+  "@c7CvOpenFailed": {
+    "description": "C7 → CV: the uploaded PDF could not be downloaded (removed or not allowed)."
+  },
+  "c5Suggested": "Candidats suggérés",
+  "@c5Suggested": {
+    "description": "C5 row title opening C8."
+  },
+  "c5SuggestedCount": "{count, plural, =0{Aucun étudiant disponible pour l’instant} =1{1 étudiant disponible qui correspond} other{{count} étudiants disponibles qui correspondent}}",
+  "@c5SuggestedCount": {
+    "description": "C5 row subtitle: number of students C8 suggests.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "c5SuggestedLoading": "Étudiants disponibles près de toi",
+  "@c5SuggestedLoading": {
+    "description": "C5 « Candidats suggérés » subtitle while the count loads."
+  },
+  "c8Title": "Suggestions",
+  "@c8Title": {
+    "description": "C8 top bar title."
+  },
+  "c8Lead": "Étudiants libres sur tes créneaux, à moins de 30 km, classés par correspondance.",
+  "@c8Lead": {
+    "description": "C8 lead under the title."
+  },
+  "c8Invite": "Inviter à postuler",
+  "@c8Invite": {
+    "description": "C8 card button."
+  },
+  "c8Invited": "Invitation envoyée",
+  "@c8Invited": {
+    "description": "C8 card state once invited."
+  },
+  "c8InviteSent": "Invitation envoyée à {name}.",
+  "@c8InviteSent": {
+    "description": "C8 notice after inviting ({name} = « Lina B. »).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "c8Free": "Libre {slots}",
+  "@c8Free": {
+    "description": "C8 card: the student's free moments on the post's slots ({slots} = « sam. & dim. matin »).",
+    "placeholders": {
+      "slots": {
+        "type": "String"
+      }
+    }
+  },
+  "c8EmptyTitle": "Pas encore de suggestion",
+  "@c8EmptyTitle": {
+    "description": "C8 empty state title."
+  },
+  "c8EmptyText": "Aucun étudiant libre sur ces créneaux à moins de 30 km pour l’instant. Ton annonce reste visible dans le fil.",
+  "@c8EmptyText": {
+    "description": "C8 empty state text."
+  },
+  "d2Visible": "Visible par les employeurs",
+  "@d2Visible": {
+    "description": "D2 (student): switch to appear in employers' « Candidats suggérés »."
+  },
+  "d2VisibleText": "Ils peuvent t’inviter à postuler",
+  "@d2VisibleText": {
+    "description": "D2 (student): one line under « Visible par les employeurs »."
+  },
+  "b10InvitedBy": "{employer} t’invite à postuler",
+  "@b10InvitedBy": {
+    "description": "B10 invitation card header ({employer} = business name).",
+    "placeholders": {
+      "employer": {
+        "type": "String"
+      }
+    }
+  },
+  "b10InvitationSee": "Voir l’offre",
+  "@b10InvitationSee": {
+    "description": "B10 invitation card button opening the post (B7)."
   }
 }

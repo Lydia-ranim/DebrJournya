@@ -204,6 +204,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Supprimer mon compte'));
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
       expect(find.text('Supprimer ton compte ?'), findsOneWidget);
@@ -225,6 +226,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Supprimer mon compte'));
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Annuler'));
@@ -249,6 +251,7 @@ void main() {
       // The profile can't load either: the account's e-mail stands in
       // (and stays in « Compte »).
       expect(find.text('yasmine@example.com'), findsNWidgets(2));
+      await tester.ensureVisible(find.text('Supprimer mon compte'));
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Oui, supprimer'));
@@ -314,6 +317,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Supprimer mon compte'));
       await tester.tap(find.text('Supprimer mon compte'));
       await tester.pumpAndSettle();
       expect(find.textContaining('annonces'), findsWidgets);

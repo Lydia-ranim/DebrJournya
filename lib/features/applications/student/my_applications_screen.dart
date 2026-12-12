@@ -14,6 +14,8 @@ import '../../../core/widgets/loading_dots.dart';
 import '../../../core/widgets/state_view.dart';
 import '../../../core/widgets/status_banner.dart';
 import '../../../core/widgets/underline_tabs.dart';
+import '../../posts/data/suggestion_repository.dart';
+import '../../posts/domain/suggestion.dart';
 import '../../posts/student/post_card.dart';
 import '../data/application_repository.dart';
 import '../domain/application.dart';
@@ -28,10 +30,14 @@ class MyApplicationsScreen extends ConsumerStatefulWidget {
     required this.onOpen,
     required this.onSeeContact,
     required this.onBrowse,
+    this.onOpenInvitation,
   });
 
   /// Tap on a card: the post (B7).
   final ValueChanged<MyApplication> onOpen;
+
+  /// « Voir l’offre » on an invitation (C8): that post's id (B7).
+  final ValueChanged<String>? onOpenInvitation;
 
   /// « Voir le contact » on an accepted application (D3).
   final ValueChanged<MyApplication> onSeeContact;
@@ -82,6 +88,10 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
     final past = apps.where((a) => !a.isActive).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     final shown = _past ? past : active;
+    // C8 invitations sit on top of « Actives »; none while offline.
+    final invitations = widget.onOpenInvitation == null || _past
+        ? const <Invitation>[]
+        : ref.watch(myInvitationsProvider).value ?? const <Invitation>[];
 
     final Widget body;
     if (value == null && result.hasError) {
@@ -93,7 +103,7 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
       );
     } else if (value == null) {
       body = const Center(child: LoadingDots());
-    } else if (apps.isEmpty) {
+    } else if (apps.isEmpty && invitations.isEmpty) {
       body = _centered(
         StateView(
           badge: const StateTile(icon: LucideIcons.send),
@@ -109,7 +119,9 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
     } else {
       body = RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(myApplicationsProvider);
+          ref
+            ..invalidate(myApplicationsProvider)
+            ..invalidate(myInvitationsProvider);
           await ref.read(myApplicationsProvider.future);
         },
         child: ListView(
@@ -122,6 +134,14 @@ class _MyApplicationsScreenState extends ConsumerState<MyApplicationsScreen> {
           children: [
             if (value.offline) ...[
               StatusBanner(icon: LucideIcons.wifiOff, message: l.b10Offline),
+              const SizedBox(height: _cardGap),
+            ],
+            for (final i in invitations) ...[
+              InvitationCard(
+                key: ValueKey('invitation-${i.postId}'),
+                invitation: i,
+                onOpen: () => widget.onOpenInvitation!(i.postId),
+              ),
               const SizedBox(height: _cardGap),
             ],
             if (shown.isEmpty)
@@ -270,6 +290,75 @@ class ApplicationCard extends StatelessWidget {
             ),
             const SizedBox(height: _belowButton),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// C8: an employer invited the student to apply: « Café X t’invite à
+/// postuler », the post, « Voir l’offre ».
+class InvitationCard extends StatelessWidget {
+  const InvitationCard({
+    super.key,
+    required this.invitation,
+    required this.onOpen,
+  });
+
+  final Invitation invitation;
+  final VoidCallback onOpen;
+
+  static const _padding = EdgeInsetsDirectional.fromSTEB(16, 15, 16, 15);
+  static const _icon = 18.0;
+  static const _iconGap = 8.0;
+  static const _headToTitle = 8.0;
+  static const _titleToButton = 12.0;
+  static const _button = 44.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final c = context.colors;
+    final type = context.type;
+    final i = invitation;
+    return AppCard(
+      radius: Radii.box,
+      padding: _padding,
+      onTap: onOpen,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.mailOpen, size: _icon, color: c.brandAccent),
+              const SizedBox(width: _iconGap),
+              Expanded(
+                child: Text(
+                  l.b10InvitedBy(isolate(i.employerName)),
+                  style: type.meta,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: _headToTitle),
+          Text(
+            i.title,
+            style: type.optionTitle,
+            textDirection: textDirectionOf(i.title),
+            textAlign: startAlign(context),
+          ),
+          const SizedBox(height: _titleToButton),
+          AppButton(
+            label: l.b10InvitationSee,
+            icon: LucideIcons.eye,
+            trailingIcon: LucideIcons.chevronRightDir,
+            variant: AppButtonVariant.outline,
+            height: _button,
+            textStyle: type.buttonSmall,
+            onPressed: onOpen,
+          ),
         ],
       ),
     );

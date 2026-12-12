@@ -3655,6 +3655,216 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{1 nouvelle réponse} other{{count} nouvelles réponses}}'**
   String navApplicationsNew(int count);
+
+  /// E1: section label of the uploaded-CV card (second option next to the CV the app builds).
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton propre CV (PDF)'**
+  String get cvFileSection;
+
+  /// E1 « CV importé » card title when no file was uploaded yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer mon CV'**
+  String get cvFileEmptyTitle;
+
+  /// E1 « CV importé » card text when no file was uploaded yet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tu as déjà un CV ? Ajoute-le en PDF (5 Mo max) pour le joindre à tes candidatures.'**
+  String get cvFileEmptyText;
+
+  /// E1 « CV importé »: button that opens the file picker.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer un PDF'**
+  String get cvFileImport;
+
+  /// E1 « CV importé »: button to pick another PDF.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remplacer'**
+  String get cvFileReplace;
+
+  /// E1 « CV importé »: button to delete the uploaded PDF.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get cvFileRemove;
+
+  /// E1 « CV importé » card text under the file name.
+  ///
+  /// In fr, this message translates to:
+  /// **'PDF importé, prêt à joindre à tes candidatures.'**
+  String get cvFileReady;
+
+  /// E1 « CV importé »: warning that the uploaded file is shared as it is.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’employeur voit ce fichier tel quel, coordonnées comprises.'**
+  String get cvFileWarning;
+
+  /// E1 notice after the PDF was uploaded.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV importé.'**
+  String get cvFileUploaded;
+
+  /// E1 notice after the uploaded PDF was deleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV importé supprimé.'**
+  String get cvFileRemoved;
+
+  /// E1 notice: the picked file is over 5 MB.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier dépasse 5 Mo.'**
+  String get cvFileTooBig;
+
+  /// E1 notice: the picked file is not a PDF.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisis un fichier PDF.'**
+  String get cvFileNotPdf;
+
+  /// C7 → CV: file name of an applicant's uploaded PDF in the share sheet.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV {name}.pdf'**
+  String cvFileShareName(String name);
+
+  /// C7: name of the CV card when the student joined their uploaded PDF.
+  ///
+  /// In fr, this message translates to:
+  /// **'CV importé (PDF)'**
+  String get cvNameFile;
+
+  /// B9: option to join the uploaded PDF instead of the built CV.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon CV importé'**
+  String get b9CvFileTitle;
+
+  /// B9: description of the uploaded-PDF option ({name} = file name).
+  ///
+  /// In fr, this message translates to:
+  /// **'{name} · envoyé tel quel'**
+  String b9CvFileText(String name);
+
+  /// C7: line under « CV importé (PDF) ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichier PDF envoyé par l’étudiant'**
+  String get c7CvFileInfo;
+
+  /// C7 → CV, uploaded PDF: text above « Ouvrir le PDF ».
+  ///
+  /// In fr, this message translates to:
+  /// **'L’étudiant a joint son propre CV en PDF. Ouvre-le pour le lire, l’enregistrer ou l’imprimer.'**
+  String get c7CvFileText;
+
+  /// C7 → CV, uploaded PDF: button opening it in the system sheet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le PDF'**
+  String get c7CvFileOpen;
+
+  /// C7 → CV: the uploaded PDF could not be downloaded (removed or not allowed).
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce CV n’est plus disponible.'**
+  String get c7CvOpenFailed;
+
+  /// C5 row title opening C8.
+  ///
+  /// In fr, this message translates to:
+  /// **'Candidats suggérés'**
+  String get c5Suggested;
+
+  /// C5 row subtitle: number of students C8 suggests.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Aucun étudiant disponible pour l’instant} =1{1 étudiant disponible qui correspond} other{{count} étudiants disponibles qui correspondent}}'**
+  String c5SuggestedCount(int count);
+
+  /// C5 « Candidats suggérés » subtitle while the count loads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étudiants disponibles près de toi'**
+  String get c5SuggestedLoading;
+
+  /// C8 top bar title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suggestions'**
+  String get c8Title;
+
+  /// C8 lead under the title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Étudiants libres sur tes créneaux, à moins de 30 km, classés par correspondance.'**
+  String get c8Lead;
+
+  /// C8 card button.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter à postuler'**
+  String get c8Invite;
+
+  /// C8 card state once invited.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation envoyée'**
+  String get c8Invited;
+
+  /// C8 notice after inviting ({name} = « Lina B. »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation envoyée à {name}.'**
+  String c8InviteSent(String name);
+
+  /// C8 card: the student's free moments on the post's slots ({slots} = « sam. & dim. matin »).
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre {slots}'**
+  String c8Free(String slots);
+
+  /// C8 empty state title.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de suggestion'**
+  String get c8EmptyTitle;
+
+  /// C8 empty state text.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun étudiant libre sur ces créneaux à moins de 30 km pour l’instant. Ton annonce reste visible dans le fil.'**
+  String get c8EmptyText;
+
+  /// D2 (student): switch to appear in employers' « Candidats suggérés ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Visible par les employeurs'**
+  String get d2Visible;
+
+  /// D2 (student): one line under « Visible par les employeurs ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils peuvent t’inviter à postuler'**
+  String get d2VisibleText;
+
+  /// B10 invitation card header ({employer} = business name).
+  ///
+  /// In fr, this message translates to:
+  /// **'{employer} t’invite à postuler'**
+  String b10InvitedBy(String employer);
+
+  /// B10 invitation card button opening the post (B7).
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir l’offre'**
+  String get b10InvitationSee;
 }
 
 class _AppLocalizationsDelegate

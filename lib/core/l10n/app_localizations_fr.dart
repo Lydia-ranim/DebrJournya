@@ -2272,4 +2272,133 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get cvFileSection => 'Ton propre CV (PDF)';
+
+  @override
+  String get cvFileEmptyTitle => 'Importer mon CV';
+
+  @override
+  String get cvFileEmptyText =>
+      'Tu as déjà un CV ? Ajoute-le en PDF (5 Mo max) pour le joindre à tes candidatures.';
+
+  @override
+  String get cvFileImport => 'Importer un PDF';
+
+  @override
+  String get cvFileReplace => 'Remplacer';
+
+  @override
+  String get cvFileRemove => 'Supprimer';
+
+  @override
+  String get cvFileReady => 'PDF importé, prêt à joindre à tes candidatures.';
+
+  @override
+  String get cvFileWarning =>
+      'L’employeur voit ce fichier tel quel, coordonnées comprises.';
+
+  @override
+  String get cvFileUploaded => 'CV importé.';
+
+  @override
+  String get cvFileRemoved => 'CV importé supprimé.';
+
+  @override
+  String get cvFileTooBig => 'Ce fichier dépasse 5 Mo.';
+
+  @override
+  String get cvFileNotPdf => 'Choisis un fichier PDF.';
+
+  @override
+  String cvFileShareName(String name) {
+    return 'CV $name.pdf';
+  }
+
+  @override
+  String get cvNameFile => 'CV importé (PDF)';
+
+  @override
+  String get b9CvFileTitle => 'Mon CV importé';
+
+  @override
+  String b9CvFileText(String name) {
+    return '$name · envoyé tel quel';
+  }
+
+  @override
+  String get c7CvFileInfo => 'Fichier PDF envoyé par l’étudiant';
+
+  @override
+  String get c7CvFileText =>
+      'L’étudiant a joint son propre CV en PDF. Ouvre-le pour le lire, l’enregistrer ou l’imprimer.';
+
+  @override
+  String get c7CvFileOpen => 'Ouvrir le PDF';
+
+  @override
+  String get c7CvOpenFailed => 'Ce CV n’est plus disponible.';
+
+  @override
+  String get c5Suggested => 'Candidats suggérés';
+
+  @override
+  String c5SuggestedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count étudiants disponibles qui correspondent',
+      one: '1 étudiant disponible qui correspond',
+      zero: 'Aucun étudiant disponible pour l’instant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get c5SuggestedLoading => 'Étudiants disponibles près de toi';
+
+  @override
+  String get c8Title => 'Suggestions';
+
+  @override
+  String get c8Lead =>
+      'Étudiants libres sur tes créneaux, à moins de 30 km, classés par correspondance.';
+
+  @override
+  String get c8Invite => 'Inviter à postuler';
+
+  @override
+  String get c8Invited => 'Invitation envoyée';
+
+  @override
+  String c8InviteSent(String name) {
+    return 'Invitation envoyée à $name.';
+  }
+
+  @override
+  String c8Free(String slots) {
+    return 'Libre $slots';
+  }
+
+  @override
+  String get c8EmptyTitle => 'Pas encore de suggestion';
+
+  @override
+  String get c8EmptyText =>
+      'Aucun étudiant libre sur ces créneaux à moins de 30 km pour l’instant. Ton annonce reste visible dans le fil.';
+
+  @override
+  String get d2Visible => 'Visible par les employeurs';
+
+  @override
+  String get d2VisibleText => 'Ils peuvent t’inviter à postuler';
+
+  @override
+  String b10InvitedBy(String employer) {
+    return '$employer t’invite à postuler';
+  }
+
+  @override
+  String get b10InvitationSee => 'Voir l’offre';
 }

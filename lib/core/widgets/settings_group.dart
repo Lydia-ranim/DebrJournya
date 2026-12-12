@@ -55,6 +55,7 @@ class SettingsTile extends StatelessWidget {
     this.chevron = true,
     this.danger = false,
     this.busy = false,
+    this.trailing,
   });
 
   final IconData icon;
@@ -65,6 +66,9 @@ class SettingsTile extends StatelessWidget {
   final bool chevron;
   final bool danger;
   final bool busy;
+
+  /// Shown at the end instead of the chevron (a switch).
+  final Widget? trailing;
 
   static const _padding = EdgeInsetsDirectional.fromSTEB(16, 14, 16, 14);
   static const _icon = 18.0;
@@ -117,7 +121,10 @@ class SettingsTile extends StatelessWidget {
               ],
               if (busy)
                 LoadingDots(colors: [ink, ink, ink])
-              else if (chevron && !danger) ...[
+              else if (trailing case final t?) ...[
+                const SizedBox(width: _labelToValue),
+                t,
+              ] else if (chevron && !danger) ...[
                 const SizedBox(width: _valueToChevron),
                 Icon(
                   LucideIcons.chevronRightDir,

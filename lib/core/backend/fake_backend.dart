@@ -1,8 +1,12 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/applications/domain/application.dart';
 import '../../features/employer/domain/employer_profile.dart';
 import '../../features/posts/domain/post.dart';
+import '../../features/posts/domain/suggestion.dart';
 import '../../features/student/domain/student_profile.dart';
 import '../geo/geo.dart';
 import '../matching/match.dart';
@@ -30,14 +34,25 @@ class FakeBackend {
   }) : now = clock ?? DateTime.now;
 
   /// A backend holding the mockups' sample data (Batna), see [FakeSeed].
+  /// [nationwide] adds employers, posts and students in other wilayas
+  /// (Alger, Oran, Constantine, Annaba…), as the app run without
+  /// `env/dev.json` does; tests keep the Batna data only.
   factory FakeBackend.seeded({
     required Geo geo,
     DateTime Function()? clock,
     bool offline = false,
     Duration delay = Duration.zero,
-  }) =>
-      FakeBackend(geo: geo, clock: clock, offline: offline, delay: delay)
-        .._seed();
+    bool nationwide = false,
+  }) {
+    final b = FakeBackend(
+      geo: geo,
+      clock: clock,
+      offline: offline,
+      delay: delay,
+    ).._seed();
+    if (nationwide) b._seedNationwide();
+    return b;
+  }
 
   final Geo geo;
   final DateTime Function() now;
@@ -53,6 +68,12 @@ class FakeBackend {
   final _employers = <String, EmployerProfile>{};
   final _posts = <String, _PostRow>{};
   final _apps = <String, _AppRow>{};
+
+  /// « CV importé »: each student's uploaded PDF (`cvs/<uid>/cv.pdf`).
+  final _cvFiles = <String, ({String name, Uint8List bytes})>{};
+
+  /// C8 invitations: (post id, student id) → when.
+  final _invites = <(String, String), DateTime>{};
   var _seq = 0;
 
   /// Number of calls that reached the backend (for tests).
@@ -84,6 +105,14 @@ class FakeBackend {
           phone: '',
         );
       });
+      final files = Map<String, dynamic>.from(saved['cvFiles'] as Map? ?? {});
+      files.forEach((uid, f) {
+        final m = Map<String, dynamic>.from(f as Map);
+        _cvFiles[uid] = (
+          name: m['name'] as String,
+          bytes: base64Decode(m['bytes'] as String),
+        );
+      });
     } on Object {
       // Unreadable: the sample data only.
     }
@@ -95,6 +124,10 @@ class FakeBackend {
     'employers': {
       for (final e in _employers.entries)
         e.key: {...e.value.toRow(), 'verified': e.value.verified},
+    },
+    'cvFiles': {
+      for (final e in _cvFiles.entries)
+        e.key: {'name': e.value.name, 'bytes': base64Encode(e.value.bytes)},
     },
   });
 
@@ -120,6 +153,59 @@ class FakeBackend {
     await _step();
     return _students[uid]?.copyWith(phone: _phones[uid] ?? '');
   }
+
+  // ----------------------------------------------------------- CV importé
+
+  /// The name of the PDF [uid] uploaded, or null.
+  Future<String?> cvFileName(String uid) async {
+    await _step();
+    return _cvFiles[uid]?.name;
+  }
+
+  /// Same checks as the `cvs` bucket: students only, PDF, at most 5 MB.
+  Future<void> uploadCvFile(String uid, String name, Uint8List bytes) async {
+    await _step();
+    if (!_students.containsKey(uid)) throw const ProfileIncompleteException();
+    if (bytes.length > CvFileTooBigException.maxBytes) {
+      throw const CvFileTooBigException();
+    }
+    if (!isPdf(bytes)) throw const CvFileNotPdfException();
+    final n = name.trim();
+    _cvFiles[uid] = (
+      name: n.isEmpty ? 'cv.pdf' : (n.length > 120 ? n.substring(0, 120) : n),
+      bytes: bytes,
+    );
+    _saved();
+  }
+
+  Future<void> removeCvFile(String uid) async {
+    await _step();
+    _cvFiles.remove(uid);
+    _saved();
+  }
+
+  /// [studentId]'s PDF, for themselves or for an employer who received an
+  /// application with it joined (`cvs_select`); null otherwise.
+  Future<Uint8List?> downloadCvFile(String uid, String studentId) async {
+    await _step();
+    final allowed =
+        uid == studentId ||
+        _apps.values.any(
+          (a) =>
+              a.studentId == studentId &&
+              a.cvFile &&
+              _posts[a.postId]?.employerId == uid,
+        );
+    return allowed ? _cvFiles[studentId]?.bytes : null;
+  }
+
+  /// A PDF starts with `%PDF`.
+  static bool isPdf(Uint8List bytes) =>
+      bytes.length >= 4 &&
+      bytes[0] == 0x25 &&
+      bytes[1] == 0x50 &&
+      bytes[2] == 0x44 &&
+      bytes[3] == 0x46;
 
   Future<void> saveStudent(String uid, StudentProfile p) async {
     await _step();
@@ -384,11 +470,18 @@ class FakeBackend {
     String postId,
     String message, {
     String? cvLanguage,
+    bool cvFile = false,
   }) async {
     await _step();
     _guard([message]);
     if (cvLanguage != null && cvLanguage != 'fr' && cvLanguage != 'ar') {
       throw const ServerException('check_violation');
+    }
+    if (cvFile && cvLanguage != null) {
+      throw const ServerException('applications_cv_one');
+    }
+    if (cvFile && !_cvFiles.containsKey(uid)) {
+      throw const ServerException('cv_file_missing');
     }
     if (message.length > 300) throw const ServerException('check_violation');
     final p = _posts[postId];
@@ -408,14 +501,10 @@ class FakeBackend {
       geo.commune(p.draft.communeId)!,
     );
     final id = _newId('app');
-    _apps[id] = _AppRow(
-      id,
-      postId,
-      uid,
-      message.trim(),
-      _score(p.draft, me, km),
-      now(),
-    )..cvLanguage = cvLanguage;
+    _apps[id] =
+        _AppRow(id, postId, uid, message.trim(), _score(p.draft, me, km), now())
+          ..cvLanguage = cvLanguage
+          ..cvFile = cvFile;
   }
 
   /// `my_applications()`, newest first.
@@ -487,8 +576,100 @@ class FakeBackend {
             matchingCells: matchingCells(p.draft.schedule, s.availability),
             postSkills: p.draft.skills,
             cvLanguage: a.cvLanguage,
+            cvFile: a.cvFile,
           ),
     ];
+  }
+
+  // ------------------------------------------------------ C8 suggestions
+
+  /// `post_suggestions(…)`: for the caller's open post, visible onboarded
+  /// students within [feedMaxKm] who are free on some of its slots and have
+  /// not applied, best match first (at most 30).
+  Future<List<SuggestedStudent>> suggestions(String uid, String postId) async {
+    await _step();
+    return _suggestions(uid, postId);
+  }
+
+  List<SuggestedStudent> _suggestions(String uid, String postId) {
+    final p = _posts[postId];
+    if (p == null ||
+        p.employerId != uid ||
+        p.status != PostStatus.open ||
+        _past(p)) {
+      return const [];
+    }
+    final here = geo.commune(p.draft.communeId);
+    if (here == null) return const [];
+    final rows = <(SuggestedStudent, double)>[];
+    _students.forEach((id, s) {
+      final there = geo.commune(s.communeId);
+      if (!s.onboarded || !s.visibleToEmployers || there == null) return;
+      if (_apps.values.any((a) => a.postId == postId && a.studentId == id)) {
+        return;
+      }
+      final km = Geo.km(here, there);
+      if (km > feedMaxKm) return;
+      if (availabilityFit(p.draft.schedule, s.availability) <= 0) return;
+      rows.add((
+        SuggestedStudent(
+          studentId: id,
+          shortName: SuggestedStudent.shorten(s.fullName),
+          field: s.field,
+          year: s.year,
+          communeId: s.communeId,
+          match: _score(p.draft, s, km),
+          matchingCells: matchingCells(p.draft.schedule, s.availability),
+          invited: _invites.containsKey((postId, id)),
+        ),
+        km,
+      ));
+    });
+    rows.sort((a, b) {
+      final byMatch = b.$1.match.compareTo(a.$1.match);
+      return byMatch != 0 ? byMatch : a.$2.compareTo(b.$2);
+    });
+    return [for (final r in rows.take(30)) r.$1];
+  }
+
+  /// `invitations` insert: only for a student [suggestions] shows.
+  Future<void> invite(String uid, String postId, String studentId) async {
+    await _step();
+    final ok = _suggestions(uid, postId).any((s) => s.studentId == studentId);
+    if (!ok) throw const ServerException('row-level security');
+    _invites.putIfAbsent((postId, studentId), now);
+  }
+
+  /// `my_invitations()`: open posts the student was invited to and hasn't
+  /// applied to, newest first.
+  Future<List<Invitation>> myInvitations(String uid) async {
+    await _step();
+    final rows = <Invitation>[];
+    _invites.forEach((key, at) {
+      final (postId, studentId) = key;
+      final p = _posts[postId];
+      if (studentId != uid ||
+          p == null ||
+          p.status != PostStatus.open ||
+          _past(p) ||
+          _apps.values.any((a) => a.postId == postId && a.studentId == uid)) {
+        return;
+      }
+      final e = _employers[p.employerId];
+      rows.add(
+        Invitation(
+          postId: postId,
+          title: p.draft.title,
+          kind: p.draft.kind,
+          employerName: e?.name ?? '',
+          employerVerified: e?.verified ?? false,
+          communeId: p.draft.communeId,
+          createdAt: at,
+        ),
+      );
+    });
+    rows.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return rows;
   }
 
   /// Employer opened the application: Envoyée → Vue.
@@ -593,6 +774,8 @@ class FakeBackend {
     _students.remove(uid);
     _employers.remove(uid);
     _phones.remove(uid);
+    _cvFiles.remove(uid);
+    _invites.removeWhere((k, _) => k.$2 == uid || posts.contains(k.$1));
     supportMessages.removeWhere((m) => m.uid == uid);
     _supportTimes.remove(uid);
     _saved();
@@ -632,6 +815,9 @@ class _AppRow {
 
   /// F6: the joined CV's language; null = no CV.
   String? cvLanguage;
+
+  /// « CV importé »: the uploaded PDF was joined instead.
+  bool cvFile = false;
 }
 
 /// The backend every fake repository shares. Tests override it with their
@@ -640,6 +826,7 @@ final fakeBackendProvider = Provider<FakeBackend>((ref) {
   final backend = FakeBackend.seeded(
     geo: ref.watch(geoProvider),
     clock: ref.watch(clockProvider),
+    nationwide: true,
   );
   final store = fakeStoreOf(ref, 'backend');
   if (store != null) backend.remember(store);

@@ -105,7 +105,8 @@ Source documents (authoritative, read them when a detail matters):
 │                                  Profile repositories, Supabase + fake; domain/: credentials, phone;
 │                                  logic/: CodeBloc + the form Cubits), role/ (A6)
 ├─ supabase/migrations/  SQL applied to the Supabase project (keep in sync with what is applied)
-├─ supabase/seed/       demo_posts.sql: demo employers + posts on the live project (not a migration)
+├─ supabase/seed/       demo_posts.sql (Algiers) + demo_wilayas.sql (10 more wilayas, demo students): demo
+│                       data on the live project (not migrations)
 ├─ supabase/functions/push/  Edge Function sending the FCM pushes (tests: push_test.ts, run with node)
 ├─ test/                helpers.dart (fonts, harness, screenGoldens, robustnessTests, resetPrefs),
 │                       screens/<screen>_test.dart + screens/goldens/, lint/ (code rules, ARB parity),
@@ -177,7 +178,7 @@ business rule must be enforced by RLS / database functions, not only in Dart.
 | Reminder | Local notification before an accepted shift (spec: 2h; design D2 says "la veille et 2 h avant") — must work offline | D1/D2 |
 | Location | Students: **commune level only**, never exact position, never shown to employers. Employer addresses are exact. « Pour toi » only suggests posts **within 30 km** of the student's commune (`feedMaxKm`, same in SQL); « Tout » shows every post | B4, B6, server |
 | Post description | Optional (0–1000 chars, no contact details) | C3, server |
-| CV | PDF generated **on the phone**; no CV data sent to a server just to build it | E3/E4 |
+| CV | PDF generated **on the phone**; no CV data sent to a server just to build it. Second option: the student's own PDF (« CV importé », 5 MB max, private bucket `cvs`), readable only by employers it was joined to | E1/E3/E4, B9, C7 |
 | Ads | None inside the apply flow or after acceptance. No third-party ad SDK collecting personal data | F15 |
 | Analytics | Counts and timings only; never names, phones, CV content | — |
 | Account deletion | Must exist (Law 18-07 / ANPDP) | D2 |
@@ -209,7 +210,8 @@ Feed and the student's own applications must open offline from cache.
   `lucide_icons_flutter` (icons — the mockups use Lucide; use the `…Dir` variants for arrows/chevrons so
   they mirror in Arabic), `sqflite` + `path` (local database, §9), `firebase_core` + `firebase_messaging`
   (push, §9; configured from string resources, no Gradle plugin), `pdf` + `share_plus` (F9 CV: PDF made on the
-  phone, shared through the system sheet); dev: `flutter_launcher_icons`,
+  phone, shared through the system sheet), `file_picker` (« CV importé »: pick the student's PDF); dev:
+  `flutter_launcher_icons`,
   `flutter_native_splash`, `sqflite_common_ffi` (runs the database tests on a computer).
 - **State (decided 2026-12-10):** **Riverpod** holds what the whole app shares and gives out the repositories
   (session, language, the B1–B3 draft, the data lists). **Bloc** holds one screen's logic when it is more than a
@@ -464,7 +466,7 @@ No metal parts. Pad on the left.
   on by default) is read by F6. E1 « Mes infos » edits the profile and comes back to E1 (`editReturn`).
   Goldens re-rendered on Linux (2026-12-12). A plain-text TopBar action (E3 « Enregistré ») adds 8 pt at the end
   to sit on the 20 pt margin, like TextAction.
-- **F6 CV joint (2026-12-10, decided by Claude, confirm):** no CV file is uploaded. The application stores only the CV
+- **F6 CV joint (2026-12-10, decided by Claude, confirm; extended 2026-12-12 by « CV importé » below):** no CV file is uploaded. The application stores only the CV
   language (`applications.cv_language`, null = none, set once); C7 « Voir » (`/candidate/:id/cv`) draws the CV on the
   employer's phone from `post_applicants` (profile fields, no phone / e-mail; the student's phone-only parts and
   « via DebrJournya » experiences are not included yet). B9 offers the CV or « Ne pas joindre de CV », preset from
@@ -476,6 +478,31 @@ No metal parts. Pad on the left.
   crosses wilaya borders where towns touch. The post description is optional; B7 / C5 / the card hide it when empty.
   The application message, the bio and the company description were already optional. Migration
   `20261212090000_optional_description_nearby_feed.sql`, rules cases 140–142.
+- **« CV importé », a second CV option (user, 2026-12-12; storage choice confirmed by the user):** E1 has a « Ton
+  propre CV (PDF) » card (`cv_file_card.dart`): import a PDF (5 MB max, checked on the phone and by the bucket),
+  replace, remove. It lives in the private Storage bucket `cvs` at `<student id>/cv.pdf`, its name in
+  `student_profiles.cv_file_name`. B9 offers it as a third choice (drawn CV / my PDF / none) only while there is
+  one; the application stores `cv_file = true` (never with `cv_language`; trigger `cv_file_missing` if no file).
+  C7 shows « CV importé (PDF) »; « Voir » downloads it (`cvs_select`: the student, or an employer who received an
+  application with it joined) and opens the system sheet. **Decided by Claude, confirm:** the file is shared as
+  the student made it, so the « no contact details before acceptance » rule can't apply to it; E1 says so
+  (« L'employeur voit ce fichier tel quel, coordonnées comprises ») and C7 hides the file name. In the preview the
+  file is kept in prefs (`fake.backend`, base64). Migration `20261212120000_cv_upload_suggestions.sql`, rules
+  162–167. **Not applied to the live database yet**: apply it before a build with `env/dev.json` ships (the
+  profile save now sends `visible_to_employers`).
+- **C8 « Candidats suggérés » + invitations (user, 2026-12-12):** C5 has a second row (mockup) with the count;
+  C8 (`posts/employer/suggestions_screen.dart`, `/employer/post/:id/suggestions`) lists, for an open post,
+  onboarded students within 30 km (`feedMaxKm`) free on some of its slots who haven't applied, best match then
+  nearest, 30 max. Shown: « Lina B. » (first name + last word's initial, same in SQL), studies, **commune name**
+  (not km, user's choice), match %, « Libre … » (`Fmt.freeMoments`). « Inviter à postuler » writes `invitations`
+  (only for a student C8 shows: `private.can_invite`). The student sees « Invitations » on top of B10 « Actives »
+  (`my_invitations()`) until they apply or the post closes; no push for it yet. D2 (students) has « Visible par
+  les employeurs » (`student_profiles.visible_to_employers`, on by default). Rules 150–161.
+- **Sample data in every region (user, 2026-12-12):** the preview (`fakeBackendProvider`) seeds
+  `FakeBackend.seeded(nationwide: true)`: on top of Batna, ~25 employers/posts and ~20 students in Alger, Oran,
+  Constantine, Annaba, Sétif, Tlemcen, Béjaïa, Tizi Ouzou, Blida, Biskra, Ouargla (`FakeNation`). Tests keep
+  the Batna data only (`testBackend()`), so goldens don't move. Live: `supabase/seed/demo_wilayas.sql` (run after
+  the migration; demo accounts as in demo_posts.sql, removed the same way).
 - **Google sign-in hidden (user, 2026-12-12):** the « Continuer avec Google » button (and the « ou » above it) is
   gone from sign-in and sign-up, behind `Features.googleLogin = false` like Facebook. The code, the deep link and
   the dashboard setup stay; accounts already made with Google keep working. Goldens re-rendered on Linux (2026-12-12).

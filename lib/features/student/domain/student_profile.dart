@@ -33,6 +33,7 @@ class StudentProfile {
     this.workTypes = const {},
     this.availability = const WeekGrid(),
     this.onboarded = false,
+    this.visibleToEmployers = true,
   });
 
   final String fullName;
@@ -52,6 +53,10 @@ class StudentProfile {
   final WeekGrid availability;
   final bool onboarded;
 
+  /// C8: employers may see this student among « Candidats suggérés »
+  /// (D2 « Visible par les employeurs », on by default).
+  final bool visibleToEmployers;
+
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
   StudentProfile copyWith({
@@ -67,6 +72,7 @@ class StudentProfile {
     Set<WorkType>? workTypes,
     WeekGrid? availability,
     bool? onboarded,
+    bool? visibleToEmployers,
   }) => StudentProfile(
     fullName: fullName ?? this.fullName,
     university: university ?? this.university,
@@ -80,6 +86,7 @@ class StudentProfile {
     workTypes: workTypes ?? this.workTypes,
     availability: availability ?? this.availability,
     onboarded: onboarded ?? this.onboarded,
+    visibleToEmployers: visibleToEmployers ?? this.visibleToEmployers,
   );
 
   /// Columns of `student_profiles` (the phone lives in `profiles`).
@@ -95,6 +102,7 @@ class StudentProfile {
     'work_types': [for (final t in workTypes) t.db],
     'availability': availability.bits,
     'onboarded': onboarded,
+    'visible_to_employers': visibleToEmployers,
   };
 
   factory StudentProfile.fromRow(Map<String, dynamic> r, {String? phone}) =>
@@ -113,5 +121,6 @@ class StudentProfile {
         },
         availability: WeekGrid(r['availability'] as int? ?? 0),
         onboarded: r['onboarded'] as bool? ?? false,
+        visibleToEmployers: r['visible_to_employers'] as bool? ?? true,
       );
 }

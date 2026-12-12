@@ -11,8 +11,14 @@ import '../domain/application.dart';
 /// Applications: a student's (B9, B10) and those an employer receives
 /// (C6, C7), and the contact revealed after acceptance (D3).
 abstract interface class ApplicationRepository {
-  /// [cvLanguage]: the CV joined (F6, `fr` / `ar`), null for none.
-  Future<void> apply(String postId, String message, {String? cvLanguage});
+  /// [cvLanguage]: the drawn CV joined (F6, `fr` / `ar`), null for none;
+  /// [cvFile]: the uploaded PDF joined instead (« CV importé »).
+  Future<void> apply(
+    String postId,
+    String message, {
+    String? cvLanguage,
+    bool cvFile = false,
+  });
 
   /// The student's applications, newest first.
   Future<List<MyApplication>> mine();
@@ -40,15 +46,20 @@ class SupabaseApplicationRepository implements ApplicationRepository {
   ];
 
   @override
-  Future<void> apply(String postId, String message, {String? cvLanguage}) =>
-      guardDb(
-        () => _db.from('applications').insert({
-          'post_id': postId,
-          'student_id': _db.auth.currentUser!.id,
-          'message': message.trim(),
-          'cv_language': ?cvLanguage,
-        }),
-      );
+  Future<void> apply(
+    String postId,
+    String message, {
+    String? cvLanguage,
+    bool cvFile = false,
+  }) => guardDb(
+    () => _db.from('applications').insert({
+      'post_id': postId,
+      'student_id': _db.auth.currentUser!.id,
+      'message': message.trim(),
+      'cv_language': ?cvLanguage,
+      if (cvFile) 'cv_file': true,
+    }),
+  );
 
   @override
   Future<List<MyApplication>> mine() => guardDb(
@@ -104,8 +115,18 @@ class FakeApplicationRepository implements ApplicationRepository {
   final String Function() _uid;
 
   @override
-  Future<void> apply(String postId, String message, {String? cvLanguage}) =>
-      _db.apply(_uid(), postId, message, cvLanguage: cvLanguage);
+  Future<void> apply(
+    String postId,
+    String message, {
+    String? cvLanguage,
+    bool cvFile = false,
+  }) => _db.apply(
+    _uid(),
+    postId,
+    message,
+    cvLanguage: cvLanguage,
+    cvFile: cvFile,
+  );
 
   @override
   Future<List<MyApplication>> mine() => _db.myApplications(_uid());

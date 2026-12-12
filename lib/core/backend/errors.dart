@@ -65,6 +65,18 @@ class TooManyMessagesException implements Exception {
   const TooManyMessagesException();
 }
 
+/// « CV importé »: the file is over [maxBytes] (5 MB, the bucket's limit).
+class CvFileTooBigException implements Exception {
+  const CvFileTooBigException();
+
+  static const maxBytes = 5 * 1024 * 1024;
+}
+
+/// « CV importé »: the file picked is not a PDF.
+class CvFileNotPdfException implements Exception {
+  const CvFileNotPdfException();
+}
+
 class ServerException implements Exception {
   const ServerException([this.detail]);
 
@@ -85,6 +97,16 @@ Exception mapDbError(Object error) {
       error is http.ClientException ||
       error is sb.AuthRetryableFetchException) {
     return const NoConnectionException();
+  }
+  if (error is sb.StorageException) {
+    final text = '${error.statusCode} ${error.message}';
+    if (text.contains('413') || text.toLowerCase().contains('too large')) {
+      return const CvFileTooBigException();
+    }
+    if (text.toLowerCase().contains('mime')) {
+      return const CvFileNotPdfException();
+    }
+    return ServerException(error.message);
   }
   if (error is sb.PostgrestException) {
     final text = '${error.message} ${error.details ?? ''}';
@@ -126,6 +148,8 @@ bool _isAppException(Exception e) =>
     e is TooManyMessagesException ||
     e is PostHasAcceptedException ||
     e is PlacesBelowAcceptedException ||
+    e is CvFileTooBigException ||
+    e is CvFileNotPdfException ||
     e is ServerException;
 
 /// Runs a database call and rethrows its failure as an app exception.

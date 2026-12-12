@@ -23,6 +23,8 @@ import '../../../core/widgets/option_card.dart';
 import '../../../core/widgets/page_notice.dart';
 import '../../../core/widgets/text_area.dart';
 import '../../../core/widgets/top_bar.dart';
+import '../../cv/data/cv_file_repository.dart';
+import '../../posts/data/suggestion_repository.dart';
 import '../../cv/data/cv_providers.dart';
 import '../../cv/data/cv_store.dart';
 import '../../posts/data/post_repository.dart';
@@ -60,8 +62,9 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
   final _message = TextEditingController();
   String? _messageError;
 
-  /// F6: the student's choice on this application; null = « CV par défaut ».
-  bool? _joinCv;
+  /// F6: the student's choice on this application; null = « CV par défaut »
+  /// (the drawn CV, or none).
+  _CvChoice? _cv;
   var _sending = false;
 
   static const maxMessage = 300;
@@ -77,6 +80,13 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     super.dispose();
   }
 
+  /// The choice shown: the tapped one, else « CV par défaut ». The uploaded
+  /// file is offered only while there is one.
+  _CvChoice _choiceOf(bool attachByDefault, bool hasFile) {
+    final c = _cv ?? (attachByDefault ? _CvChoice.drawn : _CvChoice.none);
+    return c == _CvChoice.file && !hasFile ? _CvChoice.none : c;
+  }
+
   Future<void> _send(Post post) async {
     final l = AppLocalizations.of(context);
     final text = _message.text.trim();
@@ -90,18 +100,25 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     });
     String? refusal;
     try {
-      final bool joinCv = _joinCv ?? ref.read(cvAttachProvider);
+      final choice = _choiceOf(
+        ref.read(cvAttachProvider),
+        ref.read(cvFileNameProvider).value != null,
+      );
       await ref
           .read(applicationRepositoryProvider)
           .apply(
             post.id,
             text,
-            cvLanguage: joinCv ? cvLanguage(ref, context, listen: false) : null,
+            cvLanguage: choice == _CvChoice.drawn
+                ? cvLanguage(ref, context, listen: false)
+                : null,
+            cvFile: choice == _CvChoice.file,
           );
       ref
         ..invalidate(feedProvider)
         ..invalidate(postDetailsProvider)
-        ..invalidate(myApplicationsProvider);
+        ..invalidate(myApplicationsProvider)
+        ..invalidate(myInvitationsProvider);
       if (mounted) widget.onSent(post);
     } on ContactInfoException {
       if (mounted) setState(() => _messageError = l.b9MessageContact);
@@ -161,7 +178,8 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
     }
 
     final profile = ref.watch(myStudentProfileProvider).value;
-    final bool joinCv = _joinCv ?? ref.watch(cvAttachProvider);
+    final fileName = ref.watch(cvFileNameProvider).value;
+    final choice = _choiceOf(ref.watch(cvAttachProvider), fileName != null);
     return FormPage(
       topGap: _topGap,
       notice: notice,
@@ -190,17 +208,28 @@ class _ApplyScreenState extends ConsumerState<ApplyScreen>
           description: ref.watch(cvAttachProvider)
               ? l.b9CvText
               : l.b9CvTextPlain,
-          selected: joinCv,
-          onTap: () => setState(() => _joinCv = true),
+          selected: choice == _CvChoice.drawn,
+          onTap: () => setState(() => _cv = _CvChoice.drawn),
         ),
+        if (fileName != null) ...[
+          const SizedBox(height: _optionGap),
+          OptionCard(
+            key: const ValueKey('b9-cv-file'),
+            icon: LucideIcons.fileUp,
+            title: l.b9CvFileTitle,
+            description: l.b9CvFileText(fileName),
+            selected: choice == _CvChoice.file,
+            onTap: () => setState(() => _cv = _CvChoice.file),
+          ),
+        ],
         const SizedBox(height: _optionGap),
         OptionCard(
           key: const ValueKey('b9-no-cv'),
           icon: LucideIcons.fileX,
           title: l.b9CvNone,
           description: l.b9CvNoneText,
-          selected: !joinCv,
-          onTap: () => setState(() => _joinCv = false),
+          selected: choice == _CvChoice.none,
+          onTap: () => setState(() => _cv = _CvChoice.none),
         ),
         const SizedBox(height: _sectionGap),
         TextArea(
@@ -401,3 +430,6 @@ class _WhatIsSent extends StatelessWidget {
     );
   }
 }
+
+/// F6: which CV goes with the application.
+enum _CvChoice { drawn, file, none }
