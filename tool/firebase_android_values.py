@@ -8,7 +8,8 @@ downloading google-services.json from the Firebase console:
 
     python3 -I tool/firebase_android_values.py
 
-Without firebase.xml the app builds and runs with no push notifications.
+Without firebase.xml the app builds and runs on the fake data (no backend,
+no push notifications).
 """
 import json
 import sys

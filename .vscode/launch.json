@@ -1,30 +1,37 @@
 {
-  // F5 / Run: the app on the live Supabase project, with the URL and the
-  // publishable key read from env/dev.json (gitignored; copy
-  // env/dev.example.json and ask for the values). Without that file the app
-  // falls back to the fake data: use « fake data » for UI work.
+  // F5 / Run. « Firebase » needs android/app/src/main/res/values/firebase.xml,
+  // made from google-services.json by tool/firebase_android_values.py (both
+  // gitignored; ask for the file). Without it the app falls back to the fake
+  // data, which is also what « fake data » forces. « emulators » talks to the
+  // local Firebase emulators (`npm run serve` in functions/).
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "DebrJournya (Supabase)",
+      "name": "DebrJournya (Firebase)",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main.dart",
-      "args": ["--dart-define-from-file=env/dev.json"]
+      "program": "lib/main.dart"
     },
     {
-      "name": "DebrJournya (Supabase, release)",
+      "name": "DebrJournya (Firebase, release)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "flutterMode": "release",
-      "args": ["--dart-define-from-file=env/dev.json"]
+      "flutterMode": "release"
+    },
+    {
+      "name": "DebrJournya (emulators)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "args": ["--dart-define=USE_EMULATORS=true"]
     },
     {
       "name": "DebrJournya (fake data)",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main.dart"
+      "program": "lib/main.dart",
+      "args": ["--dart-define=FAKE_BACKEND=true"]
     }
   ]
 }

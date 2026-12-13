@@ -54,7 +54,8 @@ cat > "$dir/org.gnome.settings-daemon.plugins.xsettings.gschema.xml" <<'EOF'
 EOF
 glib-compile-schemas "$dir"
 
-# Supabase URL + key (gitignored); without it the app runs on fake data.
+# Optional dart-defines (gitignored, e.g. the emulators). On Linux the app
+# always runs on fake data: Firebase is configured for Android only.
 defines=()
 [ -f env/dev.json ] && defines=(--dart-define-from-file=env/dev.json)
 

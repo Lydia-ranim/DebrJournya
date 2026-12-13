@@ -57,14 +57,14 @@ android/app/google-services.json
 # Made from it by tool/firebase_android_values.py (same keys).
 android/app/src/main/res/values/firebase.xml
 
-# Local run-time config (Supabase URL + publishable key). Never commit.
+# Local dart-defines (e.g. the emulators). Never commit.
 env/*.json
 !env/*.example.json
 
 # Golden test failure images
 test/**/failures/
 
-# Supabase CLI cache.
+# Local cache of the former Supabase CLI (holds the project ref). Never commit.
 supabase/.temp/
 
 # Firebase CLI / emulators
