@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// « CV importé » files (cvs/<student id>/cv.pdf) are written and read only by
+// the Cloud Functions (uploadCvFile / downloadCvFile), which check who may
+// read them. Clients get nothing here.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

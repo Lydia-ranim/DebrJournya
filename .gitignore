@@ -66,3 +66,11 @@ test/**/failures/
 
 # Supabase CLI cache.
 supabase/.temp/
+
+# Firebase CLI / emulators
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+.firebase/

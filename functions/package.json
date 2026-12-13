@@ -1,0 +1,30 @@
+{
+  "name": "debrjournya-functions",
+  "private": true,
+  "description": "DebrJournya server: the API (callable functions) and push notifications, on Firestore.",
+  "main": "lib/src/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "geo": "node scripts/copy_geo.mjs",
+    "build": "npm run geo && tsc",
+    "test": "npm run build && firebase emulators:exec --only firestore,auth,storage --project demo-debrjournya \"node --test --test-concurrency=1 lib/test/\"",
+    "test:unit": "npm run build && node --test lib/test/unit/",
+    "seed": "npm run build && node lib/scripts/seed.js",
+    "cleanup": "npm run build && node lib/scripts/cleanup.js",
+    "serve": "npm run build && firebase emulators:start --project demo-debrjournya",
+    "deploy": "firebase deploy --only functions,firestore,storage"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@types/node": "^22.10.0",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0",
+    "typescript": "^5.9.0"
+  }
+}
