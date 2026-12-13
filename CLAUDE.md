@@ -102,6 +102,8 @@ Languages: **French and Arabic (RTL)**, both first-class from the first screen. 
 
 Source documents (authoritative, read them when a detail matters):
 - `Docs/spec/DebrJournya_spec.md` — product spec & business plan (features F1–F15 in §5.2, screens §6)
+- `Docs/TECHNICAL_OVERVIEW.md` — how the app is built: stack, architecture, Riverpod + Cubits, database
+  (tables, RLS, triggers, RPCs), offline storage, every feature's implementation (update it with big changes)
 - `Docs/design/light/*.png`, `Docs/design/dark/* · sombre.png` — 52 screens × 2 themes (French only)
 - `Docs/design/mascot/pro (2).jsx` — the animated mascot / logo "Jobby" (see §8)
 
