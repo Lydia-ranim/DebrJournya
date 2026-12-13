@@ -16,11 +16,10 @@ import '../../features/applications/employer/applicants_screen.dart';
 import '../../features/applications/student/applied_screen.dart';
 import '../../features/applications/student/apply_screen.dart';
 import '../../features/applications/student/my_applications_screen.dart';
-import '../../features/auth/code_screen.dart';
+import '../../features/auth/email_link_screen.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/auth/data/profile_repository.dart';
 import '../../features/auth/forgot_password_screen.dart';
-import '../../features/auth/new_password_screen.dart';
 import '../../features/auth/sign_in_screen.dart';
 import '../../features/auth/sign_up_screen.dart';
 import '../../features/employer/company_screen.dart';
@@ -62,7 +61,7 @@ import '../l10n/locale_provider.dart';
 import '../storage/cache.dart';
 import '../push/push_service.dart';
 import '../storage/preferences.dart';
-import '../supabase/supabase_config.dart';
+import '../firebase/backend_config.dart';
 
 /// Every route path, in one place. Screens navigate with `context.go(Routes.x)`.
 abstract final class Routes {
@@ -72,10 +71,9 @@ abstract final class Routes {
   static const signIn = '/sign-in';
   static const signUp = '/sign-up';
 
-  /// Code screen; `extra` is a [VerifyArgs].
+  /// A5 link screen; `extra` is a [VerifyArgs].
   static const verify = '/verify';
   static const forgot = '/forgot';
-  static const newPassword = '/new-password';
   static const role = '/role';
   static const studentHome = '/student';
   static const employerHome = '/employer';
@@ -478,17 +476,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             state.extra is VerifyArgs ? null : Routes.signIn,
         builder: (context, state) {
           final args = state.extra! as VerifyArgs;
-          return CodeScreen(
+          return EmailLinkScreen(
             email: args.email,
             purpose: args.purpose,
-            previewCode: SupabaseConfig.isConfigured
-                ? null
-                : FakeAuthRepository.code,
+            preview: !BackendConfig.isConfigured,
             onChangeEmail: () => router.pop(),
-            // A recovery sign-in opens the new-password screen through the
-            // passwordRecovery stream; a sign-up moves on here.
-            onVerified: switch (args.purpose) {
-              CodePurpose.recovery => null,
+            onDone: switch (args.purpose) {
+              // Back to the sign-in form: the new password is chosen on the
+              // page the link opens.
+              CodePurpose.recovery => () => router.go(Routes.signIn),
               // Back to « Changer d’e-mail », which closes too.
               CodePurpose.emailChange => () => router.pop(true),
               CodePurpose.signUp => () async => router.go(
@@ -507,12 +503,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             Routes.verify,
             extra: VerifyArgs(email, CodePurpose.recovery),
           ),
-        ),
-      ),
-      GoRoute(
-        path: Routes.newPassword,
-        builder: (context, state) => NewPasswordScreen(
-          onDone: () async => router.go(await signedInDestination()),
         ),
       ),
       GoRoute(
@@ -994,9 +984,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
     ],
   );
-  // A sign-in finishing on a sign-in screen (password, or Google/Facebook
-  // coming back from the browser) opens A6 or the user's home. The code
-  // screen navigates itself (a recovery code must lead to a new password).
+  // A sign-in finishing on a sign-in screen opens A6 or the user's home. The
+  // link screen (A5) navigates itself.
   final signedInSub = auth.changes.listen((user) async {
     final here = router.state.matchedLocation;
     if (user != null && Routes.signingIn.contains(here)) {
@@ -1004,12 +993,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     }
   });
   ref.onDispose(signedInSub.cancel);
-
-  // Recovery code checked or reset link opened → choose a new password.
-  final recoverySub = auth.passwordRecovery.listen(
-    (_) => router.go(Routes.newPassword),
-  );
-  ref.onDispose(recoverySub.cancel);
 
   ref.onDispose(router.dispose);
   return router;
@@ -1030,7 +1013,7 @@ class _StreamListenable extends ChangeNotifier {
   }
 }
 
-/// What the code screen needs: the address and why the code was sent.
+/// What the link screen (A5) needs: the address and why the link was sent.
 class VerifyArgs {
   const VerifyArgs(this.email, this.purpose);
 

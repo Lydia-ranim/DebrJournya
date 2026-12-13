@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/rows.dart';
 import '../../../core/backend/session.dart';
 import '../../../core/geo/geo.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import '../domain/post.dart';
 import '../../../core/storage/cache.dart';
 
@@ -43,88 +43,68 @@ List<int> _communes(Geo geo, String search) => search.trim().isEmpty
     ? const []
     : [for (final c in geo.search(search, limit: 200)) c.id];
 
-class SupabasePostRepository implements PostRepository {
-  SupabasePostRepository(this._db, this._geo);
+class FirebasePostRepository implements PostRepository {
+  FirebasePostRepository(this._api, this._geo);
 
-  final sb.SupabaseClient _db;
+  final Api _api;
   final Geo _geo;
 
-  static List<Post> _posts(Object? rows) => [
-    for (final r in rows! as List) Post.fromRow(r as Map<String, dynamic>),
+  static List<Post> _posts(List<Map<String, dynamic>> rows) => [
+    for (final r in rows) Post.fromRow(r),
   ];
 
   @override
-  Future<List<Post>> feed(FeedQuery q) => guardDb(() async {
+  Future<List<Post>> feed(FeedQuery q) async {
     final search = q.search.trim();
     final communes = _communes(_geo, search);
     return _posts(
-      await _db.rpc(
-        'feed',
-        params: {
-          'p_kind': q.kind.name,
-          'p_for_you': q.forYou,
-          'p_category': q.category?.name,
-          'p_search': search.isEmpty ? null : search,
-          'p_communes': communes.isEmpty ? null : communes,
-        },
-      ),
+      await _api.rows('feed', {
+        'p_kind': q.kind.name,
+        'p_for_you': q.forYou,
+        'p_category': q.category?.name,
+        'p_search': search.isEmpty ? null : search,
+        'p_communes': communes.isEmpty ? null : communes,
+      }),
     );
-  });
+  }
 
   @override
-  Future<Post?> details(String id) => guardDb(() async {
-    final rows = _posts(await _db.rpc('feed', params: {'p_id': id}));
+  Future<Post?> details(String id) async {
+    final rows = _posts(await _api.rows('feed', {'p_id': id}));
     return rows.isEmpty ? null : rows.first;
-  });
+  }
 
   @override
-  Future<List<Post>> myPosts() =>
-      guardDb(() async => _posts(await _db.rpc('employer_posts')));
+  Future<List<Post>> myPosts() async =>
+      _posts(await _api.rows('employerPosts'));
 
   @override
-  Future<String> create(PostDraft d) => guardDb(() async {
-    final row = await _db
-        .from('posts')
-        .insert(d.toRow(_db.auth.currentUser!.id))
-        .select('id')
-        .single();
-    return row['id'] as String;
-  });
+  Future<String> create(PostDraft d) async {
+    final row = await _api.row('createPost', {'post': d.toRow('')});
+    return row!['id'] as String;
+  }
 
   @override
-  Future<void> update(String id, PostDraft d) => guardDb(
-    () => _db
-        .from('posts')
-        .update(
-          d.toRow('')
-            ..remove('employer_id')
-            ..remove('kind'),
-        )
-        .eq('id', id),
-  );
+  Future<void> update(String id, PostDraft d) =>
+      _api.call('updatePost', {'id': id, 'post': d.toRow('')});
 
   @override
-  Future<void> close(String id) => guardDb(
-    () => _db.from('posts').update({'status': 'closed'}).eq('id', id),
-  );
+  Future<void> close(String id) => _api.call('closePost', {'id': id});
 
   @override
-  Future<int> availableStudents(PostDraft d) => guardDb(() async {
+  Future<int> availableStudents(PostDraft d) async {
     final s = Rows.scheduleRow(d.schedule);
-    final count = await _db.rpc(
-      'available_students',
-      params: {
-        'p_commune': d.communeId,
-        'p_schedule': s['schedule'],
-        'p_date_start': s['date_start'],
-        'p_date_end': s['date_end'],
-        'p_days': s['days'],
-        'p_start': s['start_time'],
-        'p_end': s['end_time'],
-      },
-    );
+    final count = await _api.call('availableStudents', {
+      'p_commune': d.communeId,
+      'p_schedule': s['schedule'],
+      'p_date_start': s['date_start'],
+      'p_date_end': s['date_end'],
+      'p_days': s['days'],
+      'p_start': s['start_time'],
+      'p_end': s['end_time'],
+    });
     return (count as num?)?.toInt() ?? 0;
-  });
+  }
 }
 
 class FakePostRepository implements PostRepository {
@@ -160,11 +140,8 @@ class FakePostRepository implements PostRepository {
 
 final postRepositoryProvider = Provider<PostRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabasePostRepository(
-          sb.Supabase.instance.client,
-          ref.watch(geoProvider),
-        )
+  return BackendConfig.isConfigured
+      ? FirebasePostRepository(Api.instance, ref.watch(geoProvider))
       : FakePostRepository(ref.watch(fakeBackendProvider), currentUserId(ref));
 });
 

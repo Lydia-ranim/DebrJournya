@@ -11,8 +11,8 @@ import 'logic/auth_cubits.dart';
 import 'widgets/auth_form_view.dart';
 import 'widgets/auth_layout.dart';
 
-/// Mot de passe oublié: e-mails a recovery code, then [onCodeSent] opens
-/// the code screen (which leads to the new-password screen).
+/// Mot de passe oublié: e-mails a reset link (the new password is chosen
+/// on the page it opens), then [onCodeSent] opens A5 « Lien envoyé ».
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
   const ForgotPasswordScreen({
     super.key,

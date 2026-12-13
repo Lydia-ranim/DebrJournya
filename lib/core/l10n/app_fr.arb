@@ -104,57 +104,6 @@
   "@commonTooManyRequests": {
     "description": "Shown when the server rate-limits SMS codes."
   },
-  "codeTitle": "Entre le code",
-  "@codeTitle": {
-    "description": "A5 title."
-  },
-  "codeTitleSignUp": "Vérifie ton e-mail",
-  "@codeTitleSignUp": {
-    "description": "Title of the code screen after sign-up."
-  },
-  "codeFieldLabel": "Code à {count} chiffres",
-  "@codeFieldLabel": {
-    "description": "Screen-reader label of the code boxes.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "codeResendIn": "Renvoyer le code dans {time}",
-  "@codeResendIn": {
-    "description": "A5 countdown before resending; time like 0:42.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "codeResend": "Renvoyer le code",
-  "@codeResend": {
-    "description": "A5 action once the countdown is over."
-  },
-  "codeVerify": "Vérifier",
-  "@codeVerify": {
-    "description": "A5 main button."
-  },
-  "codeWrong": "{count, plural, =1{Code incorrect, il te reste 1 essai.} other{Code incorrect, il te reste {count} essais.}}",
-  "@codeWrong": {
-    "description": "A5 error after a wrong code; count = tries left.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "codeNoTriesLeft": "Trop d’essais. Demande un nouveau code.",
-  "@codeNoTriesLeft": {
-    "description": "A5 error after the last wrong try."
-  },
-  "codeExpired": "Code expiré, demande un nouveau code.",
-  "@codeExpired": {
-    "description": "A5 error when the code is too old."
-  },
   "roleTitle1": "Bienvenue !",
   "@roleTitle1": {
     "description": "A6 title, first line."
@@ -283,42 +232,17 @@
   "@signUpSignInLink": {
     "description": "Link inside signUpHaveAccount."
   },
-  "codeSentToEmail": "Envoyé à {email}.",
-  "@codeSentToEmail": {
-    "description": "Code screen line; email address.",
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "codeChangeEmail": "Changer d’adresse",
-  "@codeChangeEmail": {
-    "description": "Code screen link back to the e-mail form."
-  },
   "forgotTitle": "Mot de passe oublié",
   "@forgotTitle": {
     "description": "Password recovery title."
   },
-  "forgotLead": "Entre ton e-mail : on t’envoie un code pour choisir un nouveau mot de passe.",
+  "forgotLead": "Entre ton e-mail : on t’envoie un lien pour choisir un nouveau mot de passe.",
   "@forgotLead": {
     "description": "Password recovery text."
   },
-  "forgotButton": "Envoyer le code",
+  "forgotButton": "Envoyer le lien",
   "@forgotButton": {
     "description": "Password recovery button."
-  },
-  "newPasswordTitle": "Nouveau mot de passe",
-  "@newPasswordTitle": {
-    "description": "New password title."
-  },
-  "newPasswordLead": "Choisis un mot de passe que tu n’utilises pas ailleurs.",
-  "@newPasswordLead": {
-    "description": "New password text."
-  },
-  "newPasswordButton": "Enregistrer",
-  "@newPasswordButton": {
-    "description": "New password button."
   },
   "authConsent": "J’accepte les conditions d’utilisation et la politique de confidentialité.",
   "@authConsent": {
@@ -331,10 +255,6 @@
   "authPrivacy": "politique de confidentialité",
   "@authPrivacy": {
     "description": "Consent link (must appear inside authConsent)."
-  },
-  "codeLinkHint": "Tu as reçu un lien plutôt qu’un code ? Ouvre-le sur ce téléphone.",
-  "@codeLinkHint": {
-    "description": "Code screen hint: the e-mail may contain a link instead of a code."
   },
   "commonAmount": "{amount} DA",
   "@commonAmount": {
@@ -2276,19 +2196,6 @@
   "@passwordChangeNewLabel": {
     "description": "Change password screen: field label for the new password."
   },
-  "codeTitleEmailChange": "Confirme ta nouvelle adresse",
-  "@codeTitleEmailChange": {
-    "description": "Code screen title when the code confirms a new e-mail address."
-  },
-  "codePreviewHint": "Aperçu sans serveur : le code est {code}.",
-  "@codePreviewHint": {
-    "description": "Code screen, only when the app runs on fake data (no e-mail is sent); code is the code that works.",
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
   "d5Help": "Aide",
   "@d5Help": {
     "description": "D5 tab and title: help."
@@ -2445,7 +2352,7 @@
   "@d5PrivacyWhereT": {
     "description": "D5 privacy: section title."
   },
-  "d5PrivacyWhereB": "Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.",
+  "d5PrivacyWhereB": "Les données sont hébergées par Firebase (Google, Union européenne) et gardées tant que ton compte existe. Les notifications ne contiennent que le type de notification et le titre de l’annonce.",
   "@d5PrivacyWhereB": {
     "description": "D5 privacy: section text."
   },
@@ -3065,5 +2972,89 @@
   "b10InvitationSee": "Voir l’offre",
   "@b10InvitationSee": {
     "description": "B10 invitation card button opening the post (B7)."
+  },
+  "linkTitleSignUp": "Vérifie ta boîte mail",
+  "@linkTitleSignUp": {
+    "description": "A5 title after sign-up: a confirmation link was e-mailed (Firebase sends links, not codes)."
+  },
+  "linkTitleRecovery": "Lien envoyé",
+  "@linkTitleRecovery": {
+    "description": "A5 title after « Mot de passe oublié »: a reset link was e-mailed."
+  },
+  "linkTitleEmailChange": "Confirme ta nouvelle adresse",
+  "@linkTitleEmailChange": {
+    "description": "A5 title after « Changer d’e-mail »: a link went to the new address."
+  },
+  "linkLeadSignUp": "On t’a envoyé un lien à {email}. Ouvre-le pour activer ton compte, puis reviens ici.",
+  "@linkLeadSignUp": {
+    "description": "A5 text after sign-up; email address (kept left to right).",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "amina@mail.com"
+      }
+    }
+  },
+  "linkLeadRecovery": "Ouvre le lien envoyé à {email} pour choisir un nouveau mot de passe, puis connecte-toi avec.",
+  "@linkLeadRecovery": {
+    "description": "A5 text after « Mot de passe oublié »; the new password is chosen on the page the link opens.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "amina@mail.com"
+      }
+    }
+  },
+  "linkLeadEmailChange": "Ouvre le lien envoyé à {email}. Ton adresse changera alors : reconnecte-toi avec la nouvelle.",
+  "@linkLeadEmailChange": {
+    "description": "A5 text after « Changer d’e-mail »: the address changes when the link is opened, then the user signs in again.",
+    "placeholders": {
+      "email": {
+        "type": "String",
+        "example": "amina@mail.com"
+      }
+    }
+  },
+  "linkChangeEmail": "Changer d’adresse",
+  "@linkChangeEmail": {
+    "description": "A5 link back to the e-mail form."
+  },
+  "linkSpamHint": "Rien reçu ? Regarde dans les spams.",
+  "@linkSpamHint": {
+    "description": "A5 hint under the text: the e-mail may be in the spam folder."
+  },
+  "linkResendIn": "Renvoyer l’e-mail dans {time}",
+  "@linkResendIn": {
+    "description": "A5 countdown before the e-mail can be sent again; time like 0:42.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "0:42"
+      }
+    }
+  },
+  "linkResend": "Renvoyer l’e-mail",
+  "@linkResend": {
+    "description": "A5 action once the countdown is over."
+  },
+  "linkConfirmed": "J’ai confirmé mon adresse",
+  "@linkConfirmed": {
+    "description": "A5 main button after sign-up: checks that the link was opened."
+  },
+  "linkBackToSignIn": "Retour à la connexion",
+  "@linkBackToSignIn": {
+    "description": "A5 main button after « Mot de passe oublié »."
+  },
+  "linkDone": "Terminé",
+  "@linkDone": {
+    "description": "A5 main button after « Changer d’e-mail »."
+  },
+  "linkNotYet": "Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail.",
+  "@linkNotYet": {
+    "description": "A5 notice: « J’ai confirmé » was tapped before the link was opened."
+  },
+  "linkPreviewHint": "Aperçu sans serveur : aucun e-mail n’est envoyé, appuie sur « J’ai confirmé mon adresse ».",
+  "@linkPreviewHint": {
+    "description": "A5, only when the app runs on fake data (no e-mail is sent)."
   }
 }

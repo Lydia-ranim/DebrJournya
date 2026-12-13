@@ -9,83 +9,92 @@ import '../../core/l10n/app_localizations.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/app_button.dart';
-import '../../core/widgets/code_input.dart';
+import '../../core/widgets/icon_tile.dart';
 import '../../core/widgets/linked_text.dart';
 import '../../core/widgets/notice_box.dart';
 import '../../core/widgets/round_icon_button.dart';
 import '../../core/widgets/status_banner.dart';
 import '../../core/widgets/text_action.dart';
 import 'data/auth_repository.dart';
-import 'domain/credentials.dart';
-import 'logic/code_bloc.dart';
+import 'logic/email_link_bloc.dart';
 
-/// A5 · Code: the code e-mailed to [email], to confirm a new
-/// account or to reset a password ([purpose]). Verifies through
-/// [authRepositoryProvider] (which signs the user in) in [CodeBloc]; 3 tries
-/// per code, resend after 60 s.
-class CodeScreen extends ConsumerStatefulWidget {
-  const CodeScreen({
+/// A5 · « Vérifie ta boîte mail »: a link was e-mailed to [email] (Firebase
+/// sends links, not codes; designed by Claude in the A5 style, 2026-12-13).
+/// After sign-up ([CodePurpose.signUp]) « J'ai confirmé mon adresse » (and
+/// the app coming back to the foreground) checks that it was opened, then
+/// [onDone]. After « Mot de passe oublié » or « Changer d'e-mail » the main
+/// button only closes ([onDone]). The e-mail can be sent again after
+/// [resendAfter].
+class EmailLinkScreen extends ConsumerStatefulWidget {
+  const EmailLinkScreen({
     super.key,
     required this.email,
     this.purpose = CodePurpose.signUp,
-    this.onVerified,
+    this.onDone,
     this.onChangeEmail,
-    this.initialCode = '',
     this.resendAfter = const Duration(seconds: 60),
-    this.previewCode,
+    this.preview = false,
   });
 
   final String email;
   final CodePurpose purpose;
-  final VoidCallback? onVerified;
+  final VoidCallback? onDone;
 
   /// Back to the e-mail form (also the back button).
   final VoidCallback? onChangeEmail;
-
-  /// Pre-filled digits (used by golden tests).
-  final String initialCode;
   final Duration resendAfter;
 
-  /// The code that works when the app runs without a server (fake data, no
-  /// e-mail is sent): shown so the preview can go on. Null with Supabase.
-  final String? previewCode;
+  /// The app runs without a server (fake data, no e-mail is sent): says so.
+  final bool preview;
 
   @override
-  ConsumerState<CodeScreen> createState() => _CodeScreenState();
+  ConsumerState<EmailLinkScreen> createState() => _EmailLinkScreenState();
 }
 
-class _CodeScreenState extends ConsumerState<CodeScreen> {
-  // Measured on the mockups (pt).
+class _EmailLinkScreenState extends ConsumerState<EmailLinkScreen> {
+  // Measured on the A5 mockup (pt), as the former code screen.
   static const _backPadding = EdgeInsetsDirectional.fromSTEB(16, 16, 0, 0);
   static const _bannerPadding = EdgeInsetsDirectional.fromSTEB(16, 16, 16, 0);
-  static const _backToTitle = 16.0;
+  static const _backToTile = 16.0;
+  static const _tileToTitle = 20.0;
   static const _titleToLead = 9.0;
-  static const _leadToCode = 32.5;
-  static const _codeToTimer = 19.0;
+  static const _leadToHint = 12.0;
+  static const _hintToTimer = 32.5;
   static const _timerToNotice = 19.0;
   static const _timerIcon = 18.0;
   static const _timerGap = 9.0;
   static const _buttonPadding = EdgeInsetsDirectional.fromSTEB(20, 12, 20, 40);
-  static const _codeLength = Credentials.codeLength;
   static const _offlineFor = Duration(seconds: 4);
 
-  late final _code = TextEditingController(text: widget.initialCode);
-  late final _bloc = CodeBloc(
+  late final _bloc = EmailLinkBloc(
     auth: ref.read(authRepositoryProvider),
     email: widget.email,
     purpose: widget.purpose,
     resendAfter: widget.resendAfter,
-    initialCode: widget.initialCode,
   );
-  late CodeState _seen = _bloc.state;
+  late EmailLinkState _seen = _bloc.state;
+  AppLifecycleListener? _lifecycle;
   Timer? _offlineTimer;
   bool _offline = false;
 
+  bool get _signUp => widget.purpose == CodePurpose.signUp;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_signUp) {
+      // Back from the mail app: the link may have been opened.
+      _lifecycle = AppLifecycleListener(
+        onResume: () => _bloc.add(const LinkCheckRequested(quiet: true)),
+      );
+    }
+  }
+
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _offlineTimer?.cancel();
     _bloc.close();
-    _code.dispose();
     super.dispose();
   }
 
@@ -97,38 +106,28 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     setState(() => _offline = true);
   }
 
-  // Reads the boxes, not the bloc: the last digit may not have reached it.
-  void _verify() {
-    final s = _bloc.state;
-    if (_code.text.length != _codeLength || s.busy || s.locked) return;
-    FocusScope.of(context).unfocus();
-    _bloc.add(const CodeSubmitted());
-  }
-
-  void _changed(BuildContext context, CodeState now) {
+  void _changed(BuildContext context, EmailLinkState now) {
     final before = _seen;
     _seen = now;
-    if (now.code.isEmpty && _code.text.isNotEmpty) _code.clear();
     if (now.offline != before.offline) _showOffline();
-    if (now.verified && !before.verified) widget.onVerified?.call();
+    if (now.confirmed && !before.confirmed) widget.onDone?.call();
   }
 
-  String _message(AppLocalizations l, CodeState s) => switch (s.problem!) {
-    CodeProblem.wrong => l.codeWrong(s.triesLeft),
-    CodeProblem.noTriesLeft => l.codeNoTriesLeft,
-    CodeProblem.expired => l.codeExpired,
-    CodeProblem.tooMany => l.commonTooManyRequests,
-    CodeProblem.failed => l.commonUnexpectedError,
+  String _message(AppLocalizations l, LinkProblemNotice p) => switch (p) {
+    LinkProblemNotice.notYet => l.linkNotYet,
+    LinkProblemNotice.tooMany => l.commonTooManyRequests,
+    LinkProblemNotice.failed => l.commonUnexpectedError,
   };
 
   @override
-  Widget build(BuildContext context) => BlocConsumer<CodeBloc, CodeState>(
-    bloc: _bloc,
-    listener: _changed,
-    builder: _page,
-  );
+  Widget build(BuildContext context) =>
+      BlocConsumer<EmailLinkBloc, EmailLinkState>(
+        bloc: _bloc,
+        listener: _changed,
+        builder: _page,
+      );
 
-  Widget _page(BuildContext context, CodeState state) {
+  Widget _page(BuildContext context, EmailLinkState state) {
     final l = AppLocalizations.of(context);
     final type = context.type;
     final c = context.colors;
@@ -140,6 +139,24 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     final s = (state.left.inSeconds % 60).toString().padLeft(2, '0');
     final time = '$m:$s';
 
+    final (title, lead, button) = switch (widget.purpose) {
+      CodePurpose.signUp => (
+        l.linkTitleSignUp,
+        l.linkLeadSignUp(shown),
+        l.linkConfirmed,
+      ),
+      CodePurpose.recovery => (
+        l.linkTitleRecovery,
+        l.linkLeadRecovery(shown),
+        l.linkBackToSignIn,
+      ),
+      CodePurpose.emailChange => (
+        l.linkTitleEmailChange,
+        l.linkLeadEmailChange(shown),
+        l.linkDone,
+      ),
+    };
+
     final timer = state.left > Duration.zero
         ? Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -148,7 +165,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
               const SizedBox(width: _timerGap),
               Flexible(
                 child: LinkedText(
-                  text: l.codeResendIn(time),
+                  text: l.linkResendIn(time),
                   links: const {},
                   emphasis: {time},
                   style: type.control.copyWith(
@@ -161,9 +178,9 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
           )
         : Center(
             child: TextAction(
-              label: l.codeResend,
+              label: l.linkResend,
               onTap: state.canResend
-                  ? () => _bloc.add(const CodeResendRequested())
+                  ? () => _bloc.add(const LinkResendRequested())
                   : null,
             ),
           );
@@ -184,59 +201,39 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: _backToTitle),
-              Semantics(
-                header: true,
-                child: Text(switch (widget.purpose) {
-                  CodePurpose.signUp => l.codeTitleSignUp,
-                  CodePurpose.recovery => l.codeTitle,
-                  CodePurpose.emailChange => l.codeTitleEmailChange,
-                }, style: type.display),
+              const SizedBox(height: _backToTile),
+              ExcludeSemantics(
+                child: IconTile(
+                  color: c.blueTile,
+                  child: Icon(
+                    LucideIcons.mailCheck,
+                    size: Sizes.icon,
+                    color: c.textPrimary,
+                  ),
+                ),
               ),
+              const SizedBox(height: _tileToTitle),
+              Semantics(header: true, child: Text(title, style: type.display)),
               const SizedBox(height: _titleToLead),
               LinkedText(
-                text: '${l.codeSentToEmail(shown)} ${l.codeChangeEmail}',
+                text: _signUp ? '$lead ${l.linkChangeEmail}' : lead,
                 emphasis: {shown},
-                links: {l.codeChangeEmail: () => widget.onChangeEmail?.call()},
+                links: _signUp
+                    ? {l.linkChangeEmail: () => widget.onChangeEmail?.call()}
+                    : const {},
                 style: type.body,
               ),
-              const SizedBox(height: _leadToCode),
-              CodeInput(
-                controller: _code,
-                length: _codeLength,
-                autofocus: widget.initialCode.isEmpty,
-                enabled: !state.locked,
-                error: state.problem == CodeProblem.wrong,
-                semanticsLabel: l.codeFieldLabel(_codeLength),
-                onChanged: (code) => _bloc.add(CodeEdited(code)),
-                onCompleted: (_) => _verify(),
-              ),
-              const SizedBox(height: _codeToTimer),
+              const SizedBox(height: _leadToHint),
+              Text(l.linkSpamHint, style: type.caption),
+              if (widget.preview && _signUp) ...[
+                const SizedBox(height: Space.sm),
+                Text(l.linkPreviewHint, style: type.caption),
+              ],
+              const SizedBox(height: _hintToTimer),
               timer,
-              // The reset e-mail still holds a link, not a code.
-              if (widget.purpose == CodePurpose.recovery) ...[
-                const SizedBox(height: Space.md),
-                Center(
-                  child: Text(
-                    l.codeLinkHint,
-                    textAlign: TextAlign.center,
-                    style: type.caption,
-                  ),
-                ),
-              ],
-              if (widget.previewCode case final code?) ...[
-                const SizedBox(height: Space.md),
-                Center(
-                  child: Text(
-                    l.codePreviewHint(code),
-                    textAlign: TextAlign.center,
-                    style: type.caption,
-                  ),
-                ),
-              ],
-              if (state.problem != null) ...[
+              if (state.problem case final p?) ...[
                 const SizedBox(height: _timerToNotice),
-                NoticeBox(message: _message(l, state)),
+                NoticeBox(message: _message(l, p)),
               ],
               const SizedBox(height: Space.xxl),
             ],
@@ -255,9 +252,13 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                 Padding(
                   padding: _buttonPadding,
                   child: AppButton(
-                    label: l.codeVerify,
+                    label: button,
                     loading: state.busy,
-                    onPressed: state.canVerify ? _verify : null,
+                    onPressed: state.busy
+                        ? null
+                        : _signUp
+                        ? () => _bloc.add(const LinkCheckRequested())
+                        : widget.onDone,
                   ),
                 ),
               ],

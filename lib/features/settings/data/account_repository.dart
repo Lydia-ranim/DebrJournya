@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 
 /// Account-wide actions (D2).
 abstract interface class AccountRepository {
@@ -13,14 +12,13 @@ abstract interface class AccountRepository {
   Future<void> deleteAccount();
 }
 
-class SupabaseAccountRepository implements AccountRepository {
-  SupabaseAccountRepository(this._db);
+class FirebaseAccountRepository implements AccountRepository {
+  FirebaseAccountRepository(this._api);
 
-  final sb.SupabaseClient _db;
+  final Api _api;
 
   @override
-  Future<void> deleteAccount() =>
-      guardDb(() => _db.rpc<void>('delete_my_account'));
+  Future<void> deleteAccount() => _api.call('deleteMyAccount');
 }
 
 class FakeAccountRepository implements AccountRepository {
@@ -35,8 +33,8 @@ class FakeAccountRepository implements AccountRepository {
 
 final accountRepositoryProvider = Provider<AccountRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseAccountRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseAccountRepository(Api.instance)
       : FakeAccountRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

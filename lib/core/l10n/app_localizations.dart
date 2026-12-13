@@ -242,60 +242,6 @@ abstract class AppLocalizations {
   /// **'Trop de demandes. Réessaie dans quelques minutes.'**
   String get commonTooManyRequests;
 
-  /// A5 title.
-  ///
-  /// In fr, this message translates to:
-  /// **'Entre le code'**
-  String get codeTitle;
-
-  /// Title of the code screen after sign-up.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vérifie ton e-mail'**
-  String get codeTitleSignUp;
-
-  /// Screen-reader label of the code boxes.
-  ///
-  /// In fr, this message translates to:
-  /// **'Code à {count} chiffres'**
-  String codeFieldLabel(int count);
-
-  /// A5 countdown before resending; time like 0:42.
-  ///
-  /// In fr, this message translates to:
-  /// **'Renvoyer le code dans {time}'**
-  String codeResendIn(String time);
-
-  /// A5 action once the countdown is over.
-  ///
-  /// In fr, this message translates to:
-  /// **'Renvoyer le code'**
-  String get codeResend;
-
-  /// A5 main button.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vérifier'**
-  String get codeVerify;
-
-  /// A5 error after a wrong code; count = tries left.
-  ///
-  /// In fr, this message translates to:
-  /// **'{count, plural, =1{Code incorrect, il te reste 1 essai.} other{Code incorrect, il te reste {count} essais.}}'**
-  String codeWrong(int count);
-
-  /// A5 error after the last wrong try.
-  ///
-  /// In fr, this message translates to:
-  /// **'Trop d’essais. Demande un nouveau code.'**
-  String get codeNoTriesLeft;
-
-  /// A5 error when the code is too old.
-  ///
-  /// In fr, this message translates to:
-  /// **'Code expiré, demande un nouveau code.'**
-  String get codeExpired;
-
   /// A6 title, first line.
   ///
   /// In fr, this message translates to:
@@ -488,18 +434,6 @@ abstract class AppLocalizations {
   /// **'Se connecter'**
   String get signUpSignInLink;
 
-  /// Code screen line; email address.
-  ///
-  /// In fr, this message translates to:
-  /// **'Envoyé à {email}.'**
-  String codeSentToEmail(String email);
-
-  /// Code screen link back to the e-mail form.
-  ///
-  /// In fr, this message translates to:
-  /// **'Changer d’adresse'**
-  String get codeChangeEmail;
-
   /// Password recovery title.
   ///
   /// In fr, this message translates to:
@@ -509,32 +443,14 @@ abstract class AppLocalizations {
   /// Password recovery text.
   ///
   /// In fr, this message translates to:
-  /// **'Entre ton e-mail : on t’envoie un code pour choisir un nouveau mot de passe.'**
+  /// **'Entre ton e-mail : on t’envoie un lien pour choisir un nouveau mot de passe.'**
   String get forgotLead;
 
   /// Password recovery button.
   ///
   /// In fr, this message translates to:
-  /// **'Envoyer le code'**
+  /// **'Envoyer le lien'**
   String get forgotButton;
-
-  /// New password title.
-  ///
-  /// In fr, this message translates to:
-  /// **'Nouveau mot de passe'**
-  String get newPasswordTitle;
-
-  /// New password text.
-  ///
-  /// In fr, this message translates to:
-  /// **'Choisis un mot de passe que tu n’utilises pas ailleurs.'**
-  String get newPasswordLead;
-
-  /// New password button.
-  ///
-  /// In fr, this message translates to:
-  /// **'Enregistrer'**
-  String get newPasswordButton;
 
   /// Sign-up consent checkbox text; contains authTerms and authPrivacy word for word.
   ///
@@ -553,12 +469,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'politique de confidentialité'**
   String get authPrivacy;
-
-  /// Code screen hint: the e-mail may contain a link instead of a code.
-  ///
-  /// In fr, this message translates to:
-  /// **'Tu as reçu un lien plutôt qu’un code ? Ouvre-le sur ce téléphone.'**
-  String get codeLinkHint;
 
   /// An amount of money in dinars; amount is already grouped (1 500).
   ///
@@ -2822,18 +2732,6 @@ abstract class AppLocalizations {
   /// **'Nouveau mot de passe'**
   String get passwordChangeNewLabel;
 
-  /// Code screen title when the code confirms a new e-mail address.
-  ///
-  /// In fr, this message translates to:
-  /// **'Confirme ta nouvelle adresse'**
-  String get codeTitleEmailChange;
-
-  /// Code screen, only when the app runs on fake data (no e-mail is sent); code is the code that works.
-  ///
-  /// In fr, this message translates to:
-  /// **'Aperçu sans serveur : le code est {code}.'**
-  String codePreviewHint(String code);
-
   /// D5 tab and title: help.
   ///
   /// In fr, this message translates to:
@@ -3071,7 +2969,7 @@ abstract class AppLocalizations {
   /// D5 privacy: section text.
   ///
   /// In fr, this message translates to:
-  /// **'Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.'**
+  /// **'Les données sont hébergées par Firebase (Google, Union européenne) et gardées tant que ton compte existe. Les notifications ne contiennent que le type de notification et le titre de l’annonce.'**
   String get d5PrivacyWhereB;
 
   /// D5 privacy: section title.
@@ -3865,6 +3763,96 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Voir l’offre'**
   String get b10InvitationSee;
+
+  /// A5 title after sign-up: a confirmation link was e-mailed (Firebase sends links, not codes).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifie ta boîte mail'**
+  String get linkTitleSignUp;
+
+  /// A5 title after « Mot de passe oublié »: a reset link was e-mailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lien envoyé'**
+  String get linkTitleRecovery;
+
+  /// A5 title after « Changer d’e-mail »: a link went to the new address.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirme ta nouvelle adresse'**
+  String get linkTitleEmailChange;
+
+  /// A5 text after sign-up; email address (kept left to right).
+  ///
+  /// In fr, this message translates to:
+  /// **'On t’a envoyé un lien à {email}. Ouvre-le pour activer ton compte, puis reviens ici.'**
+  String linkLeadSignUp(String email);
+
+  /// A5 text after « Mot de passe oublié »; the new password is chosen on the page the link opens.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvre le lien envoyé à {email} pour choisir un nouveau mot de passe, puis connecte-toi avec.'**
+  String linkLeadRecovery(String email);
+
+  /// A5 text after « Changer d’e-mail »: the address changes when the link is opened, then the user signs in again.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvre le lien envoyé à {email}. Ton adresse changera alors : reconnecte-toi avec la nouvelle.'**
+  String linkLeadEmailChange(String email);
+
+  /// A5 link back to the e-mail form.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer d’adresse'**
+  String get linkChangeEmail;
+
+  /// A5 hint under the text: the e-mail may be in the spam folder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien reçu ? Regarde dans les spams.'**
+  String get linkSpamHint;
+
+  /// A5 countdown before the e-mail can be sent again; time like 0:42.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer l’e-mail dans {time}'**
+  String linkResendIn(String time);
+
+  /// A5 action once the countdown is over.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer l’e-mail'**
+  String get linkResend;
+
+  /// A5 main button after sign-up: checks that the link was opened.
+  ///
+  /// In fr, this message translates to:
+  /// **'J’ai confirmé mon adresse'**
+  String get linkConfirmed;
+
+  /// A5 main button after « Mot de passe oublié ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Retour à la connexion'**
+  String get linkBackToSignIn;
+
+  /// A5 main button after « Changer d’e-mail ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminé'**
+  String get linkDone;
+
+  /// A5 notice: « J’ai confirmé » was tapped before the link was opened.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail.'**
+  String get linkNotYet;
+
+  /// A5, only when the app runs on fake data (no e-mail is sent).
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu sans serveur : aucun e-mail n’est envoyé, appuie sur « J’ai confirmé mon adresse ».'**
+  String get linkPreviewHint;
 }
 
 class _AppLocalizationsDelegate

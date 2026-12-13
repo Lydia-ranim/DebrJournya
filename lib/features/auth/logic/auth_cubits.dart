@@ -5,8 +5,8 @@ import 'auth_form_cubit.dart';
 export 'auth_form_cubit.dart';
 
 /// Connexion. A successful sign-in changes nothing here: the router sees
-/// the new session and moves on. An address never confirmed gets a new
-/// code ([AuthFormState.codeSentTo]).
+/// the new session and moves on. An address never confirmed gets its link
+/// again ([AuthFormState.codeSentTo]).
 class SignInCubit extends AuthFormCubit {
   SignInCubit(super.auth);
 
@@ -39,7 +39,7 @@ class SignInCubit extends AuthFormCubit {
   }
 }
 
-/// Inscription: signed in at once (the router moves on), or a code is
+/// Inscription: signed in at once (the router moves on), or a link is
 /// e-mailed when the server wants the address confirmed.
 class SignUpCubit extends AuthFormCubit {
   SignUpCubit(super.auth);
@@ -83,7 +83,7 @@ class SignUpCubit extends AuthFormCubit {
   }
 }
 
-/// Mot de passe oublié: e-mails a recovery code.
+/// Mot de passe oublié: e-mails a reset link.
 class ForgotPasswordCubit extends AuthFormCubit {
   ForgotPasswordCubit(super.auth);
 
@@ -107,33 +107,8 @@ class ForgotPasswordCubit extends AuthFormCubit {
   }
 }
 
-/// Nouveau mot de passe, after a recovery code signed the user in.
-class NewPasswordCubit extends AuthFormCubit {
-  NewPasswordCubit(super.auth);
-
-  Future<void> submit(String password) async {
-    if (!Credentials.isStrongEnough(password)) {
-      return put(
-        state.cleared.copyWith(passwordError: AuthProblem.passwordTooShort),
-      );
-    }
-    await submitting(
-      () async {
-        await auth.updatePassword(password);
-        put(state.copyWith(done: true));
-      },
-      known: (e) => switch (e) {
-        WeakPasswordException() => state.copyWith(
-          passwordError: AuthProblem.passwordTooShort,
-        ),
-        _ => null,
-      },
-    );
-  }
-}
-
 /// Réglages · « Changer d’e-mail »: the new address and the current
-/// password. Changed at once ([AuthFormState.done]) or a code goes to the new
+/// password. Changed at once ([AuthFormState.done]) or a link goes to the new
 /// address ([AuthFormState.codeSentTo]).
 class ChangeEmailCubit extends AuthFormCubit {
   ChangeEmailCubit(super.auth);

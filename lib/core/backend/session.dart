@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/auth_repository.dart';
 
-/// Id of the signed-in user, for fake repositories (Supabase reads it from
+/// Id of the signed-in user, for fake repositories (Firebase reads it from
 /// the session itself).
 String Function() currentUserId(Ref ref) => () {
   final id = ref.read(authRepositoryProvider).currentUser?.id;
@@ -28,15 +28,8 @@ class SessionAccount extends Notifier<String?> {
       if (id != null && id != state) state = id;
     }
 
-    final subs = [
-      auth.changes.listen((_) => sync()),
-      auth.passwordRecovery.listen((_) => sync()),
-    ];
-    ref.onDispose(() {
-      for (final s in subs) {
-        s.cancel();
-      }
-    });
+    final sub = auth.changes.listen((_) => sync());
+    ref.onDispose(sub.cancel);
     return auth.currentUser?.id;
   }
 }

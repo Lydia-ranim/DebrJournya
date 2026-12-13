@@ -74,7 +74,7 @@ void main() {
     final repo = FakeAuthRepository(delay: Duration.zero, confirmEmail: true);
     // Real async: the fake's delay would never fire inside the test clock.
     await tester.runAsync(() => repo.signUp('new@exemple.com', 'motdepasse'));
-    repo.codesSent.clear();
+    repo.linksSent.clear();
     String? needsCode;
     await tester.pumpWidget(
       harness(
@@ -87,7 +87,7 @@ void main() {
     await tester.tap(find.byType(AppButton));
     await _wait(tester, 300);
     expect(needsCode, 'new@exemple.com');
-    expect(repo.codesSent.last, ('new@exemple.com', CodePurpose.signUp));
+    expect(repo.linksSent.last, ('new@exemple.com', CodePurpose.signUp));
   });
 
   for (final (error, text) in [

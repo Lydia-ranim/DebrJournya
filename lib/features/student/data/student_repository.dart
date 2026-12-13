@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import '../domain/student_profile.dart';
 
 /// The signed-in student's profile (B1–B3, « Mes disponibilités »).
@@ -16,38 +15,20 @@ abstract interface class StudentRepository {
   Future<void> save(StudentProfile profile);
 }
 
-class SupabaseStudentRepository implements StudentRepository {
-  SupabaseStudentRepository(this._db);
+class FirebaseStudentRepository implements StudentRepository {
+  FirebaseStudentRepository(this._api);
 
-  final sb.SupabaseClient _db;
-
-  String get _uid => _db.auth.currentUser!.id;
+  final Api _api;
 
   @override
-  Future<StudentProfile?> mine() => guardDb(() async {
-    final row = await _db
-        .from('student_profiles')
-        .select('*, profiles(phone)')
-        .eq('id', _uid)
-        .maybeSingle();
-    if (row == null) return null;
-    final phone = (row['profiles'] as Map?)?['phone'] as String?;
-    return StudentProfile.fromRow(row, phone: phone ?? '');
-  });
+  Future<StudentProfile?> mine() async {
+    final row = await _api.row('myStudentProfile');
+    return row == null ? null : StudentProfile.fromRow(row);
+  }
 
   @override
-  Future<void> save(StudentProfile p) => guardDb(() async {
-    await _db.from('profiles').update({'phone': p.phone}).eq('id', _uid);
-    // Update first: users may not write the id column (no upsert).
-    final updated = await _db
-        .from('student_profiles')
-        .update(p.toRow())
-        .eq('id', _uid)
-        .select('id');
-    if (updated.isEmpty) {
-      await _db.from('student_profiles').insert({'id': _uid, ...p.toRow()});
-    }
-  });
+  Future<void> save(StudentProfile p) =>
+      _api.call('saveStudentProfile', {'profile': p.toRow(), 'phone': p.phone});
 }
 
 class FakeStudentRepository implements StudentRepository {
@@ -65,8 +46,8 @@ class FakeStudentRepository implements StudentRepository {
 
 final studentRepositoryProvider = Provider<StudentRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseStudentRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseStudentRepository(Api.instance)
       : FakeStudentRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

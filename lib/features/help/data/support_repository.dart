@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 
 /// What a D5 « Nous écrire » message is about (`support_messages.subject`).
 enum SupportSubject { application, post, account, bug, other }
@@ -15,18 +15,15 @@ abstract interface class SupportRepository {
   Future<void> send(SupportSubject subject, String message);
 }
 
-class SupabaseSupportRepository implements SupportRepository {
-  SupabaseSupportRepository(this._db);
+class FirebaseSupportRepository implements SupportRepository {
+  FirebaseSupportRepository(this._api);
 
-  final sb.SupabaseClient _db;
+  final Api _api;
 
   @override
-  Future<void> send(SupportSubject subject, String message) => guardDb(
-    () => _db.from('support_messages').insert({
-      'user_id': _db.auth.currentUser?.id,
-      'subject': subject.name,
-      'message': message.trim(),
-    }),
+  Future<void> send(SupportSubject subject, String message) => _api.call(
+    'sendSupport',
+    {'subject': subject.name, 'message': message.trim()},
   );
 }
 
@@ -43,8 +40,8 @@ class FakeSupportRepository implements SupportRepository {
 
 final supportRepositoryProvider = Provider<SupportRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseSupportRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseSupportRepository(Api.instance)
       : FakeSupportRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

@@ -26,23 +26,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- supabase_flutter (app_links) reads the sign-in links; without
-                 this, Flutter also sends them to go_router as a page. -->
+            <!-- No link opens a page of the app (the e-mailed Firebase links
+                 open Firebase's own page): go_router never gets one. -->
             <meta-data
               android:name="flutter_deeplinking_enabled"
               android:value="false"
               />
-            <!-- Google / Facebook sign-in comes back here from the browser
-                 (same URL as SupabaseAuthRepository.redirectUrl and the
-                 Supabase "Redirect URLs" setting). -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.BROWSABLE"/>
-                <data
-                    android:scheme="com.debrjournya.debrjournya"
-                    android:host="login-callback"/>
-            </intent-filter>
         </activity>
         <!-- Push notifications (FCM): small icon and colour. Firebase reads
              its project from res/values/firebase.xml, made from

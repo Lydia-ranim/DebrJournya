@@ -90,45 +90,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Trop de demandes. Réessaie dans quelques minutes.';
 
   @override
-  String get codeTitle => 'Entre le code';
-
-  @override
-  String get codeTitleSignUp => 'Vérifie ton e-mail';
-
-  @override
-  String codeFieldLabel(int count) {
-    return 'Code à $count chiffres';
-  }
-
-  @override
-  String codeResendIn(String time) {
-    return 'Renvoyer le code dans $time';
-  }
-
-  @override
-  String get codeResend => 'Renvoyer le code';
-
-  @override
-  String get codeVerify => 'Vérifier';
-
-  @override
-  String codeWrong(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Code incorrect, il te reste $count essais.',
-      one: 'Code incorrect, il te reste 1 essai.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get codeNoTriesLeft => 'Trop d’essais. Demande un nouveau code.';
-
-  @override
-  String get codeExpired => 'Code expiré, demande un nouveau code.';
-
-  @override
   String get roleTitle1 => 'Bienvenue !';
 
   @override
@@ -231,32 +192,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signUpSignInLink => 'Se connecter';
 
   @override
-  String codeSentToEmail(String email) {
-    return 'Envoyé à $email.';
-  }
-
-  @override
-  String get codeChangeEmail => 'Changer d’adresse';
-
-  @override
   String get forgotTitle => 'Mot de passe oublié';
 
   @override
   String get forgotLead =>
-      'Entre ton e-mail : on t’envoie un code pour choisir un nouveau mot de passe.';
+      'Entre ton e-mail : on t’envoie un lien pour choisir un nouveau mot de passe.';
 
   @override
-  String get forgotButton => 'Envoyer le code';
-
-  @override
-  String get newPasswordTitle => 'Nouveau mot de passe';
-
-  @override
-  String get newPasswordLead =>
-      'Choisis un mot de passe que tu n’utilises pas ailleurs.';
-
-  @override
-  String get newPasswordButton => 'Enregistrer';
+  String get forgotButton => 'Envoyer le lien';
 
   @override
   String get authConsent =>
@@ -267,10 +210,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get authPrivacy => 'politique de confidentialité';
-
-  @override
-  String get codeLinkHint =>
-      'Tu as reçu un lien plutôt qu’un code ? Ouvre-le sur ce téléphone.';
 
   @override
   String commonAmount(String amount) {
@@ -1791,14 +1730,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get passwordChangeNewLabel => 'Nouveau mot de passe';
 
   @override
-  String get codeTitleEmailChange => 'Confirme ta nouvelle adresse';
-
-  @override
-  String codePreviewHint(String code) {
-    return 'Aperçu sans serveur : le code est $code.';
-  }
-
-  @override
   String get d5Help => 'Aide';
 
   @override
@@ -1928,7 +1859,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get d5PrivacyWhereB =>
-      'Les données sont hébergées par Supabase (Union européenne) et gardées tant que ton compte existe. Les notifications passent par Firebase (Google), qui ne reçoit que le type de notification et le titre de l’annonce.';
+      'Les données sont hébergées par Firebase (Google, Union européenne) et gardées tant que ton compte existe. Les notifications ne contiennent que le type de notification et le titre de l’annonce.';
 
   @override
   String get d5PrivacyNoAdsT => 'Pas de publicité ciblée';
@@ -2401,4 +2332,59 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get b10InvitationSee => 'Voir l’offre';
+
+  @override
+  String get linkTitleSignUp => 'Vérifie ta boîte mail';
+
+  @override
+  String get linkTitleRecovery => 'Lien envoyé';
+
+  @override
+  String get linkTitleEmailChange => 'Confirme ta nouvelle adresse';
+
+  @override
+  String linkLeadSignUp(String email) {
+    return 'On t’a envoyé un lien à $email. Ouvre-le pour activer ton compte, puis reviens ici.';
+  }
+
+  @override
+  String linkLeadRecovery(String email) {
+    return 'Ouvre le lien envoyé à $email pour choisir un nouveau mot de passe, puis connecte-toi avec.';
+  }
+
+  @override
+  String linkLeadEmailChange(String email) {
+    return 'Ouvre le lien envoyé à $email. Ton adresse changera alors : reconnecte-toi avec la nouvelle.';
+  }
+
+  @override
+  String get linkChangeEmail => 'Changer d’adresse';
+
+  @override
+  String get linkSpamHint => 'Rien reçu ? Regarde dans les spams.';
+
+  @override
+  String linkResendIn(String time) {
+    return 'Renvoyer l’e-mail dans $time';
+  }
+
+  @override
+  String get linkResend => 'Renvoyer l’e-mail';
+
+  @override
+  String get linkConfirmed => 'J’ai confirmé mon adresse';
+
+  @override
+  String get linkBackToSignIn => 'Retour à la connexion';
+
+  @override
+  String get linkDone => 'Terminé';
+
+  @override
+  String get linkNotYet =>
+      'Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail.';
+
+  @override
+  String get linkPreviewHint =>
+      'Aperçu sans serveur : aucun e-mail n’est envoyé, appuie sur « J’ai confirmé mon adresse ».';
 }

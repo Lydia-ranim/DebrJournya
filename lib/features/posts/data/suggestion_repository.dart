@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import '../domain/suggestion.dart';
 
 /// C8 « Candidats suggérés » (employer) and the invitations they send
@@ -20,40 +19,25 @@ abstract interface class SuggestionRepository {
   Future<List<Invitation>> myInvitations();
 }
 
-class SupabaseSuggestionRepository implements SuggestionRepository {
-  SupabaseSuggestionRepository(this._db);
+class FirebaseSuggestionRepository implements SuggestionRepository {
+  FirebaseSuggestionRepository(this._api);
 
-  final sb.SupabaseClient _db;
+  final Api _api;
 
-  static List<Map<String, dynamic>> _rows(Object? rows) => [
-    for (final r in rows! as List) r as Map<String, dynamic>,
+  @override
+  Future<List<SuggestedStudent>> suggestions(String postId) async => [
+    for (final r in await _api.rows('postSuggestions', {'p_post': postId}))
+      SuggestedStudent.fromRow(r),
   ];
 
   @override
-  Future<List<SuggestedStudent>> suggestions(String postId) => guardDb(
-    () async => [
-      for (final r in _rows(
-        await _db.rpc('post_suggestions', params: {'p_post': postId}),
-      ))
-        SuggestedStudent.fromRow(r),
-    ],
-  );
+  Future<void> invite(String postId, String studentId) =>
+      _api.call('invite', {'post_id': postId, 'student_id': studentId});
 
   @override
-  Future<void> invite(String postId, String studentId) => guardDb(
-    () => _db.from('invitations').upsert({
-      'post_id': postId,
-      'student_id': studentId,
-    }, ignoreDuplicates: true),
-  );
-
-  @override
-  Future<List<Invitation>> myInvitations() => guardDb(
-    () async => [
-      for (final r in _rows(await _db.rpc('my_invitations')))
-        Invitation.fromRow(r),
-    ],
-  );
+  Future<List<Invitation>> myInvitations() async => [
+    for (final r in await _api.rows('myInvitations')) Invitation.fromRow(r),
+  ];
 }
 
 class FakeSuggestionRepository implements SuggestionRepository {
@@ -76,8 +60,8 @@ class FakeSuggestionRepository implements SuggestionRepository {
 
 final suggestionRepositoryProvider = Provider<SuggestionRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseSuggestionRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseSuggestionRepository(Api.instance)
       : FakeSuggestionRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

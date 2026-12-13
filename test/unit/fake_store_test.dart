@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../helpers.dart';
 
 /// The app run without `env/dev.json` keeps accounts, the session, roles
-/// and profiles on the phone, like Supabase: each "launch" below builds new
+/// and profiles on the phone, like Firebase Auth: each "launch" below builds new
 /// fakes on the same preferences.
 void main() {
   setUp(resetPrefs);

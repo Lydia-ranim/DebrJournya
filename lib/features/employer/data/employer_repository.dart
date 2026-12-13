@@ -1,10 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import '../domain/employer_profile.dart';
 
 /// The signed-in employer's business profile (C1).
@@ -16,36 +15,21 @@ abstract interface class EmployerRepository {
   Future<void> save(EmployerProfile profile);
 }
 
-class SupabaseEmployerRepository implements EmployerRepository {
-  SupabaseEmployerRepository(this._db);
+class FirebaseEmployerRepository implements EmployerRepository {
+  FirebaseEmployerRepository(this._api);
 
-  final sb.SupabaseClient _db;
-
-  String get _uid => _db.auth.currentUser!.id;
+  final Api _api;
 
   @override
-  Future<EmployerProfile?> mine() => guardDb(() async {
-    final row = await _db
-        .from('employer_profiles')
-        .select('*, profiles(phone)')
-        .eq('id', _uid)
-        .maybeSingle();
-    if (row == null) return null;
-    final phone = (row['profiles'] as Map?)?['phone'] as String?;
-    return EmployerProfile.fromRow(row, phone: phone ?? '');
-  });
+  Future<EmployerProfile?> mine() async {
+    final row = await _api.row('myEmployerProfile');
+    return row == null ? null : EmployerProfile.fromRow(row);
+  }
 
   @override
-  Future<void> save(EmployerProfile p) => guardDb(() async {
-    await _db.from('profiles').update({'phone': p.phone}).eq('id', _uid);
-    final updated = await _db
-        .from('employer_profiles')
-        .update(p.toRow())
-        .eq('id', _uid)
-        .select('id');
-    if (updated.isEmpty) {
-      await _db.from('employer_profiles').insert({'id': _uid, ...p.toRow()});
-    }
+  Future<void> save(EmployerProfile p) => _api.call('saveEmployerProfile', {
+    'profile': p.toRow(),
+    'phone': p.phone,
   });
 }
 
@@ -64,8 +48,8 @@ class FakeEmployerRepository implements EmployerRepository {
 
 final employerRepositoryProvider = Provider<EmployerRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseEmployerRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseEmployerRepository(Api.instance)
       : FakeEmployerRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

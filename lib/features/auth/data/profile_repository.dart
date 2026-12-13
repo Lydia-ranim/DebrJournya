@@ -1,14 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/backend/fake_store.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import 'auth_repository.dart';
 
 /// What the user came for, chosen once on A6 (fixed for v1).
 enum UserRole { student, employer }
 
-/// The signed-in user's own profile row (`public.profiles`).
+/// The signed-in user's own profile (`profiles`).
 abstract interface class ProfileRepository {
   /// The role, or null if A6 hasn't been answered yet.
   Future<UserRole?> myRole();
@@ -16,27 +16,21 @@ abstract interface class ProfileRepository {
   Future<void> setRole(UserRole role);
 }
 
-class SupabaseProfileRepository implements ProfileRepository {
-  SupabaseProfileRepository(this._db);
+class FirebaseProfileRepository implements ProfileRepository {
+  FirebaseProfileRepository(this._api);
 
-  final sb.SupabaseClient _db;
-
-  String get _uid => _db.auth.currentUser!.id;
+  final Api _api;
 
   @override
   Future<UserRole?> myRole() async {
-    final row = await _db
-        .from('profiles')
-        .select('role')
-        .eq('id', _uid)
-        .maybeSingle();
+    final row = await _api.row('myProfile');
     final role = row?['role'] as String?;
     return role == null ? null : UserRole.values.byName(role);
   }
 
   @override
   Future<void> setRole(UserRole role) =>
-      _db.from('profiles').update({'role': role.name}).eq('id', _uid);
+      _api.call('setRole', {'role': role.name});
 }
 
 /// Roles kept per account, like the `profiles` table: a new account on the
@@ -83,8 +77,8 @@ class FakeProfileRepository implements ProfileRepository {
 }
 
 final profileRepositoryProvider = Provider<ProfileRepository>(
-  (ref) => SupabaseConfig.isConfigured
-      ? SupabaseProfileRepository(sb.Supabase.instance.client)
+  (ref) => BackendConfig.isConfigured
+      ? FirebaseProfileRepository(Api.instance)
       : FakeProfileRepository(
           userId: () => ref.read(authRepositoryProvider).currentUser?.id,
           store: fakeStoreOf(ref, 'roles'),

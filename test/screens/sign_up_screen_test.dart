@@ -53,7 +53,7 @@ void main() {
     await _wait(tester, 300);
     expect(repo.currentUser?.email, 'amina@exemple.com');
     expect(sent, isNull);
-    expect(repo.codesSent, isEmpty);
+    expect(repo.linksSent, isEmpty);
   });
 
   testWidgets('when the server asks to confirm the address, a code is sent', (
@@ -73,7 +73,7 @@ void main() {
     await tester.tap(find.byType(AppButton));
     await _wait(tester, 300);
     expect(sent, 'amina@exemple.com');
-    expect(repo.codesSent, [('amina@exemple.com', CodePurpose.signUp)]);
+    expect(repo.linksSent, [('amina@exemple.com', CodePurpose.signUp)]);
   });
 
   testWidgets('short password and taken e-mail are explained', (tester) async {

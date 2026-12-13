@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_store.dart';
-import '../domain/credentials.dart';
-import '../../../core/supabase/supabase_config.dart';
-import 'supabase_auth_repository.dart';
+import '../../../core/firebase/backend_config.dart';
+import '../../../core/l10n/locale_provider.dart';
+import 'firebase_auth_repository.dart';
 
 export '../../../core/backend/errors.dart' show NoConnectionException;
 
@@ -30,19 +30,14 @@ class WeakPasswordException implements Exception {
   const WeakPasswordException();
 }
 
-/// The account exists but its e-mail was never confirmed with the code.
+/// The account exists but its e-mail was never confirmed (link not opened).
 class EmailNotConfirmedException implements Exception {
   const EmailNotConfirmedException();
 }
 
-/// The code typed doesn't match the one sent.
-class InvalidCodeException implements Exception {
-  const InvalidCodeException();
-}
-
-/// The code is too old; a new one must be requested.
-class CodeExpiredException implements Exception {
-  const CodeExpiredException();
+/// « J'ai confirmé » but the link wasn't opened yet.
+class NotConfirmedYetException implements Exception {
+  const NotConfirmedYetException();
 }
 
 /// Too many attempts or e-mails; wait before trying again.
@@ -53,7 +48,7 @@ class TooManyRequestsException implements Exception {
 /// Social sign-in providers.
 enum SocialProvider { google, facebook }
 
-/// Why a code was e-mailed: confirm a new account, reset a password, or
+/// Why a link was e-mailed: confirm a new account, reset a password, or
 /// confirm the new address of an account ([AuthRepository.changeEmail]).
 enum CodePurpose { signUp, recovery, emailChange }
 
@@ -72,44 +67,40 @@ class AuthUser {
   final bool hasPassword;
 }
 
-/// E-mail + password accounts (e-mail confirmed with a code) and
-/// Google / Facebook sign-in.
+/// E-mail + password accounts (the address confirmed by an e-mailed link)
+/// and Google / Facebook sign-in (hidden for now).
 abstract interface class AuthRepository {
+  /// The signed-in user, once their address is confirmed.
   AuthUser? get currentUser;
 
-  /// Emits the user after sign-in / sign-out / session expiry, including a
-  /// social sign-in finishing in the browser.
+  /// Emits the user after sign-in / sign-out / session expiry, and when a
+  /// new account's address is confirmed.
   Stream<AuthUser?> get changes;
-
-  /// Fires when the user is signed in to reset their password (recovery
-  /// code checked, or reset link opened): the app must ask for a new one.
-  /// Those sign-ins are not on [changes].
-  Stream<void> get passwordRecovery;
 
   /// Fires when a link opened the app but couldn't sign the user in.
   Stream<LinkProblem> get linkProblems;
 
   /// Creates the account. Returns the signed-in user when the server needs
-  /// no confirmation (dashboard « Confirm email » off); null when it
-  /// e-mailed a code to confirm the address first.
+  /// no confirmation; null when it e-mailed a link to confirm the address
+  /// first (A5).
   Future<AuthUser?> signUp(String email, String password);
 
+  /// [EmailNotConfirmedException] when the link was never opened.
   Future<AuthUser> signIn(String email, String password);
 
-  /// E-mails a new code ([CodePurpose.signUp] or [CodePurpose.recovery]).
+  /// E-mails the link again ([CodePurpose.signUp]), a password reset link
+  /// ([CodePurpose.recovery]), or the new address's link again
+  /// ([CodePurpose.emailChange]).
   Future<void> sendCode(String email, CodePurpose purpose);
 
-  /// Checks the code; signs the user in on success.
-  Future<AuthUser> verifyCode(String email, String code, CodePurpose purpose);
-
-  /// Sets a new password for the signed-in user (after a recovery code).
-  Future<void> updatePassword(String password);
+  /// A5 « J'ai confirmé »: signs the user in once the link e-mailed to
+  /// [email] was opened; [NotConfirmedYetException] otherwise.
+  Future<AuthUser> checkConfirmed(String email);
 
   /// Moves the signed-in account to [newEmail], once [password] proves it is
   /// its owner ([InvalidCredentialsException] if not). Returns true when the
-  /// address changed at once (dashboard « Confirm email » off); false when a
-  /// code was e-mailed to [newEmail] ([CodePurpose.emailChange]) and the
-  /// change waits for it.
+  /// address changed at once; false when a link was e-mailed to [newEmail]
+  /// and the change waits for it.
   Future<bool> changeEmail(String newEmail, String password);
 
   /// Replaces the password, once [current] is checked.
@@ -121,47 +112,46 @@ abstract interface class AuthRepository {
   Future<void> signOut();
 }
 
-/// In-memory accounts for tests and previews without Supabase.
-/// Every code is [validCode]. [offline] simulates no network, [expired]
-/// makes every code expired. [confirmEmail] mirrors the dashboard switch:
-/// on (as on the live project since 2026-12-10, and in the preview) a code
-/// confirms a new account or address; off (the tests' default) sign-up signs
-/// in at once.
+/// In-memory accounts for tests and previews without Firebase.
+/// [offline] simulates no network. [confirmEmail]: on (as with Firebase, and
+/// in the preview) a link confirms a new account or address; off (the tests'
+/// default) sign-up signs in at once. [autoConfirm]: « J'ai confirmé » works
+/// as if the link was opened (the preview: no e-mail is sent); off, a test
+/// opens it with [openLink]. [accounts] are confirmed (address → password);
+/// [unconfirmed] ones wait for their link.
 /// With a [store], accounts and the session survive the app closing.
 class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({
     this.offline = false,
-    this.expired = false,
     this.confirmEmail = false,
-    String? validCode,
+    this.autoConfirm = true,
     this.delay = const Duration(milliseconds: 600),
     Map<String, String>? accounts,
+    Map<String, String>? unconfirmed,
     AuthUser? signedIn,
     this._store,
-  }) : validCode = validCode ?? code,
-       _user = signedIn,
-       _passwords = {...?accounts},
+  }) : _user = signedIn,
+       _passwords = {...?accounts, ...?unconfirmed},
        _confirmed = {...?accounts?.keys} {
     _restore();
   }
 
-  /// The code that works unless a test sets another: 1234…
-  static final code = '1234567890'.substring(0, Credentials.codeLength);
-
   bool offline;
-  bool expired;
   final bool confirmEmail;
-  final String validCode;
+  bool autoConfirm;
   final Duration delay;
 
   AuthUser? _user;
   final Map<String, String> _passwords;
 
-  /// New address waiting for its code, per current address.
+  /// New address waiting for its link, per current address.
   final _pendingEmails = <String, String>{};
 
-  /// Account ids of addresses that changed (the id stays, like Supabase's);
-  /// the others are `fake-<address>`.
+  /// Addresses whose link was opened.
+  final _opened = <String>{};
+
+  /// Account ids of addresses that changed (the id stays); the others are
+  /// `fake-<address>`.
   final _ids = <String, String>{};
 
   String _idOf(String email) => _ids[email] ?? 'fake-$email';
@@ -195,10 +185,9 @@ class FakeAuthRepository implements AuthRepository {
     'user': _user == null ? null : {'id': _user!.id, 'email': _user!.email},
   });
   final _changes = StreamController<AuthUser?>.broadcast();
-  final _recoveries = StreamController<void>.broadcast();
 
-  /// (email, purpose) of every code sent, in order (for tests).
-  final codesSent = <(String, CodePurpose)>[];
+  /// (email, purpose) of every link e-mailed, in order (for tests).
+  final linksSent = <(String, CodePurpose)>[];
 
   /// Social providers opened, in order (for tests).
   final socialOpened = <SocialProvider>[];
@@ -209,9 +198,6 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Stream<AuthUser?> get changes => _changes.stream;
 
-  @override
-  Stream<void> get passwordRecovery => _recoveries.stream;
-
   final _linkProblems = StreamController<LinkProblem>.broadcast();
 
   @override
@@ -219,6 +205,20 @@ class FakeAuthRepository implements AuthRepository {
 
   /// A link that doesn't work was opened (for tests).
   void failLink(LinkProblem problem) => _linkProblems.add(problem);
+
+  /// The link e-mailed to [email] is opened (for tests): a new account is
+  /// confirmed, a new address replaces the old one.
+  void openLink(String email) {
+    _opened.add(email);
+    final from = _pendingEmails.entries
+        .where((e) => e.value == email)
+        .map((e) => e.key)
+        .firstOrNull;
+    if (from != null) {
+      _pendingEmails.remove(from);
+      _moveTo(from, email);
+    }
+  }
 
   /// The session ran out without a sign-out (for tests).
   void expireSession() {
@@ -232,18 +232,18 @@ class FakeAuthRepository implements AuthRepository {
     if (offline) throw const NoConnectionException();
   }
 
-  AuthUser _signInAs(String email, {bool recovery = false}) {
+  AuthUser _signInAs(String email) {
     final user = AuthUser(id: _idOf(email), email: email);
     _user = user;
     _save();
-    recovery ? _recoveries.add(null) : _changes.add(user);
+    _changes.add(user);
     return user;
   }
 
   @override
   Future<AuthUser?> signUp(String email, String password) async {
     await _step();
-    if (_confirmed.contains(email)) throw const EmailTakenException();
+    if (_passwords.containsKey(email)) throw const EmailTakenException();
     if (password.length < 8) throw const WeakPasswordException();
     _passwords[email] = password;
     _save();
@@ -251,7 +251,7 @@ class FakeAuthRepository implements AuthRepository {
       _confirmed.add(email);
       return _signInAs(email);
     }
-    codesSent.add((email, CodePurpose.signUp));
+    linksSent.add((email, CodePurpose.signUp));
     return null;
   }
 
@@ -268,39 +268,18 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> sendCode(String email, CodePurpose purpose) async {
     await _step();
-    codesSent.add((email, purpose));
+    linksSent.add((email, purpose));
   }
 
   @override
-  Future<AuthUser> verifyCode(
-    String email,
-    String code,
-    CodePurpose purpose,
-  ) async {
+  Future<AuthUser> checkConfirmed(String email) async {
     await _step();
-    if (expired) throw const CodeExpiredException();
-    if (code != validCode) throw const InvalidCodeException();
-    if (purpose == CodePurpose.emailChange) {
-      final from = _pendingEmails.entries
-          .firstWhere(
-            (e) => e.value == email,
-            orElse: () => throw const InvalidCodeException(),
-          )
-          .key;
-      _pendingEmails.remove(from);
-      return _moveTo(from, email);
+    final opened = autoConfirm || _opened.contains(email);
+    if (!_passwords.containsKey(email) || !opened) {
+      throw const NotConfirmedYetException();
     }
     _confirmed.add(email);
-    return _signInAs(email, recovery: purpose == CodePurpose.recovery);
-  }
-
-  @override
-  Future<void> updatePassword(String password) async {
-    await _step();
-    if (password.length < 8) throw const WeakPasswordException();
-    final email = _user?.email;
-    if (email != null) _passwords[email] = password;
-    _save();
+    return _signInAs(email);
   }
 
   @override
@@ -316,7 +295,7 @@ class FakeAuthRepository implements AuthRepository {
       return true;
     }
     _pendingEmails[from] = newEmail;
-    codesSent.add((newEmail, CodePurpose.emailChange));
+    linksSent.add((newEmail, CodePurpose.emailChange));
     return false;
   }
 
@@ -326,10 +305,11 @@ class FakeAuthRepository implements AuthRepository {
     _confirmed
       ..remove(from)
       ..add(to);
+    final id = _user?.id ?? _idOf(from);
     _ids
       ..remove(from)
-      ..[to] = _user!.id;
-    final user = AuthUser(id: _user!.id, email: to);
+      ..[to] = id;
+    final user = AuthUser(id: id, email: to);
     _user = user;
     _save();
     _changes.add(user);
@@ -354,8 +334,8 @@ class FakeAuthRepository implements AuthRepository {
     socialOpened.add(provider);
   }
 
-  /// Like Supabase: the session on the phone goes first, then the server
-  /// is told (which fails offline).
+  /// The session on the phone goes first, then the server is told (which
+  /// fails offline).
   @override
   Future<void> signOut() async {
     _user = null;
@@ -366,8 +346,10 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => SupabaseConfig.isConfigured
-      ? SupabaseAuthRepository.fromInstance()
-      // Like the live project: a code confirms every new address.
+  (ref) => BackendConfig.isConfigured
+      ? FirebaseAuthRepository.fromInstance(
+          language: () => ref.read(localeProvider)?.languageCode ?? 'fr',
+        )
+      // Like Firebase: a link confirms every new address.
       : FakeAuthRepository(store: fakeStoreOf(ref, 'auth'), confirmEmail: true),
 );

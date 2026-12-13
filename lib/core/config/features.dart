@@ -1,11 +1,11 @@
 /// Switches for features that are built but not ready to ship.
 abstract final class Features {
-  /// Facebook sign-in. The code and button exist; off until the Meta
-  /// developer app is set up (see Docs/setup/auth_providers.md §3).
+  /// Facebook sign-in. The button exists; off: not built on Firebase yet
+  /// (the repository throws UnsupportedError).
   static const facebookLogin = false;
 
-  /// Google sign-in. Built, hidden at the user's request (2026-12-12): it
-  /// never finished on a phone (CLAUDE.md §0, problem 3). Accounts already
-  /// made with Google still work (D2 shows « via Google »).
+  /// Google sign-in. The button exists; hidden at the user's request
+  /// (2026-12-12) and not built on Firebase yet (it needs `google_sign_in`
+  /// and the app's SHA-1 in the Firebase console).
   static const googleLogin = false;
 }

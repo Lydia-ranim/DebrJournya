@@ -88,47 +88,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonTooManyRequests => 'طلبات كثيرة جدًا. حاول بعد بضع دقائق.';
 
   @override
-  String get codeTitle => 'أدخل الرمز';
-
-  @override
-  String get codeTitleSignUp => 'تحقّق من بريدك الإلكتروني';
-
-  @override
-  String codeFieldLabel(int count) {
-    return 'رمز من $count أرقام';
-  }
-
-  @override
-  String codeResendIn(String time) {
-    return 'إعادة إرسال الرمز بعد $time';
-  }
-
-  @override
-  String get codeResend => 'أعد إرسال الرمز';
-
-  @override
-  String get codeVerify => 'تحقّق';
-
-  @override
-  String codeWrong(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'رمز غير صحيح، بقيت لك $count محاولة.',
-      few: 'رمز غير صحيح، بقيت لك $count محاولات.',
-      two: 'رمز غير صحيح، بقيت لك محاولتان.',
-      one: 'رمز غير صحيح، بقيت لك محاولة واحدة.',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get codeNoTriesLeft => 'محاولات كثيرة. اطلب رمزًا جديدًا.';
-
-  @override
-  String get codeExpired => 'انتهت صلاحية الرمز، اطلب رمزًا جديدًا.';
-
-  @override
   String get roleTitle1 => 'مرحبًا بك!';
 
   @override
@@ -228,31 +187,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signUpSignInLink => 'سجّل دخولك';
 
   @override
-  String codeSentToEmail(String email) {
-    return 'أُرسل إلى $email.';
-  }
-
-  @override
-  String get codeChangeEmail => 'تغيير العنوان';
-
-  @override
   String get forgotTitle => 'نسيت كلمة المرور';
 
   @override
   String get forgotLead =>
-      'أدخل بريدك الإلكتروني وسنرسل إليك رمزًا لاختيار كلمة مرور جديدة.';
+      'أدخل بريدك الإلكتروني وسنرسل إليك رابطًا لاختيار كلمة مرور جديدة.';
 
   @override
-  String get forgotButton => 'أرسل الرمز';
-
-  @override
-  String get newPasswordTitle => 'كلمة مرور جديدة';
-
-  @override
-  String get newPasswordLead => 'اختر كلمة مرور لا تستخدمها في مكان آخر.';
-
-  @override
-  String get newPasswordButton => 'حفظ';
+  String get forgotButton => 'أرسل الرابط';
 
   @override
   String get authConsent => 'أوافق على شروط الاستخدام وعلى سياسة الخصوصية.';
@@ -262,9 +204,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get authPrivacy => 'سياسة الخصوصية';
-
-  @override
-  String get codeLinkHint => 'وصلك رابط بدل الرمز؟ افتحه على هذا الهاتف.';
 
   @override
   String commonAmount(String amount) {
@@ -1812,14 +1751,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get passwordChangeNewLabel => 'كلمة المرور الجديدة';
 
   @override
-  String get codeTitleEmailChange => 'أكّد عنوانك الجديد';
-
-  @override
-  String codePreviewHint(String code) {
-    return 'نسخة تجريبية بدون خادم: الرمز هو $code.';
-  }
-
-  @override
   String get d5Help => 'مساعدة';
 
   @override
@@ -1947,7 +1878,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get d5PrivacyWhereB =>
-      'تُستضاف البيانات لدى Supabase (الاتحاد الأوروبي) وتُحفظ ما دام حسابك موجودًا. تمرّ الإشعارات عبر Firebase (Google) التي لا تتلقى سوى نوع الإشعار وعنوان الإعلان.';
+      'تُستضاف البيانات لدى Firebase (Google، الاتحاد الأوروبي) وتُحفظ ما دام حسابك موجودًا. لا تحتوي الإشعارات إلا على نوع الإشعار وعنوان الإعلان.';
 
   @override
   String get d5PrivacyNoAdsT => 'لا إعلانات موجّهة';
@@ -2428,4 +2359,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get b10InvitationSee => 'عرض الفرصة';
+
+  @override
+  String get linkTitleSignUp => 'تحقّق من بريدك';
+
+  @override
+  String get linkTitleRecovery => 'أرسلنا الرابط';
+
+  @override
+  String get linkTitleEmailChange => 'أكّد عنوانك الجديد';
+
+  @override
+  String linkLeadSignUp(String email) {
+    return 'أرسلنا رابطًا إلى $email. افتحه لتفعيل حسابك ثم عُد إلى هنا.';
+  }
+
+  @override
+  String linkLeadRecovery(String email) {
+    return 'افتح الرابط المرسل إلى $email لاختيار كلمة مرور جديدة، ثم سجّل الدخول بها.';
+  }
+
+  @override
+  String linkLeadEmailChange(String email) {
+    return 'افتح الرابط المرسل إلى $email. سيتغيّر عنوانك عندها، فسجّل الدخول بالعنوان الجديد.';
+  }
+
+  @override
+  String get linkChangeEmail => 'تغيير العنوان';
+
+  @override
+  String get linkSpamHint => 'لم يصلك شيء؟ تحقّق من الرسائل غير المرغوب فيها.';
+
+  @override
+  String linkResendIn(String time) {
+    return 'إعادة إرسال الرسالة بعد $time';
+  }
+
+  @override
+  String get linkResend => 'أعد إرسال الرسالة';
+
+  @override
+  String get linkConfirmed => 'أكّدت عنواني';
+
+  @override
+  String get linkBackToSignIn => 'العودة إلى تسجيل الدخول';
+
+  @override
+  String get linkDone => 'تم';
+
+  @override
+  String get linkNotYet =>
+      'لم يُؤكَّد عنوانك بعد. افتح الرابط الذي وصلك بالبريد.';
+
+  @override
+  String get linkPreviewHint =>
+      'نسخة تجريبية بدون خادم: لا تُرسَل أي رسالة، اضغط على «أكّدت عنواني».';
 }

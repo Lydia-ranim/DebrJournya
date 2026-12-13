@@ -8,7 +8,7 @@ import '../storage/preferences.dart';
 
 /// Keeps a fake's state on the phone, so the app run without `env/dev.json`
 /// remembers accounts, the session and profiles between launches, as
-/// Supabase does. Tests build their fakes without one: nothing is kept.
+/// Firebase Auth does. Tests build their fakes without one: nothing is kept.
 class FakeStore {
   FakeStore(this._prefs, String name) : _key = '$prefix$name';
 

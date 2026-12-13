@@ -24,10 +24,9 @@ import 'package:debrjournya/features/applications/employer/applicants_screen.dar
 import 'package:debrjournya/features/applications/student/applied_screen.dart';
 import 'package:debrjournya/features/applications/student/apply_screen.dart';
 import 'package:debrjournya/features/applications/student/my_applications_screen.dart';
-import 'package:debrjournya/features/auth/code_screen.dart';
+import 'package:debrjournya/features/auth/email_link_screen.dart';
 import 'package:debrjournya/features/auth/data/auth_repository.dart';
 import 'package:debrjournya/features/auth/data/profile_repository.dart';
-import 'package:debrjournya/features/auth/new_password_screen.dart';
 import 'package:debrjournya/features/auth/sign_in_screen.dart';
 import 'package:debrjournya/features/auth/sign_up_screen.dart';
 import 'package:debrjournya/features/cv/cv_edit_screen.dart';
@@ -201,8 +200,8 @@ void main() {
       await tester.ensureVisible(find.byType(AppButton));
       await tester.tap(find.byType(AppButton));
       await _settle(tester);
-      // No code to type: the new account goes straight to A6.
-      expect(find.byType(CodeScreen), findsNothing);
+      // No link to open: the new account goes straight to A6.
+      expect(find.byType(EmailLinkScreen), findsNothing);
       expect(find.byType(RoleScreen), findsOneWidget);
 
       await tester.tap(find.text('أبحث عن عمل'));
@@ -797,7 +796,9 @@ void main() {
     expect(find.byType(SignInScreen), findsOneWidget);
   });
 
-  testWidgets('forgot password: code → new password → home', (tester) async {
+  testWidgets('forgot password: « Lien envoyé » → back to sign-in', (
+    tester,
+  ) async {
     await resetPrefs({
       PrefKeys.languageCode: 'fr',
       PrefKeys.onboardingSeen: true,
@@ -819,16 +820,14 @@ void main() {
     await _settle(tester);
     await tester.tap(find.byType(AppButton));
     await _settle(tester);
-    expect(find.byType(CodeScreen), findsOneWidget);
+    expect(find.byType(EmailLinkScreen), findsOneWidget);
+    expect(find.text('Lien envoyé'), findsOneWidget);
+    expect(auth.linksSent, [('amina@exemple.com', CodePurpose.recovery)]);
 
-    await tester.enterText(find.byType(TextField), FakeAuthRepository.code);
+    // The new password is chosen on the page the link opens.
+    await tester.tap(find.text('Retour à la connexion'));
     await _settle(tester);
-    expect(find.byType(NewPasswordScreen), findsOneWidget);
-
-    await tester.enterText(find.byType(TextField), 'nouveau-mot');
-    await tester.tap(find.byType(AppButton));
-    await _settle(tester);
-    expect(_route(tester), Routes.studentHome);
+    expect(_route(tester), Routes.signIn);
   });
 
   testWidgets('the core loop on one backend: the café publishes (Aperçu → '
@@ -1129,8 +1128,10 @@ void main() {
     expect(_route(tester), Routes.studentHome);
   });
 
-  testWidgets('D2 « Compte » with « Confirm email » on: the new address gets '
-      'a code; once checked, back on D2 with the new address', (tester) async {
+  testWidgets('D2 « Compte » with links on: the new address gets a link; '
+      '« Terminé » goes back to D2, the address changes once it is opened', (
+    tester,
+  ) async {
     final auth = await signedInSample(
       tester,
       'yasmine@example.com',
@@ -1145,22 +1146,20 @@ void main() {
     await tester.enterText(fields.at(1), 'motdepasse');
     await tester.tap(find.text('Continuer'));
     await _settle(tester);
-    expect(find.byType(CodeScreen), findsOneWidget);
+    expect(find.byType(EmailLinkScreen), findsOneWidget);
     expect(find.text('Confirme ta nouvelle adresse'), findsOneWidget);
-    expect(auth.codesSent.last, (
+    expect(auth.linksSent.last, (
       'yasmine.b@example.com',
       CodePurpose.emailChange,
     ));
     expect(auth.currentUser?.email, 'yasmine@example.com', reason: 'not yet');
 
-    await tester.enterText(
-      find.byType(TextField).first,
-      FakeAuthRepository.code,
-    );
+    await tester.tap(find.text('Terminé'));
     await _settle(tester);
     expect(_route(tester), Routes.studentProfile);
-    expect(find.text('Ton adresse e-mail a été modifiée.'), findsOneWidget);
-    expect(find.text('yasmine.b@example.com'), findsOneWidget);
+    expect(find.text('Ton adresse e-mail a été modifiée.'), findsNothing);
+
+    auth.openLink('yasmine.b@example.com');
     expect(auth.currentUser?.email, 'yasmine.b@example.com');
   });
 

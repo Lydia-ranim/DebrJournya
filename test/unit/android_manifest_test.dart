@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:debrjournya/features/auth/data/supabase_auth_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// What only the release app on a phone needs, so no other test sees it.
@@ -16,7 +15,7 @@ void main() {
     );
   });
 
-  test('sign-in links go to supabase_flutter, not to the router', () {
+  test('no link opens a page through the router', () {
     expect(
       manifest,
       matches(
@@ -28,11 +27,10 @@ void main() {
     );
   });
 
-  test('the sign-in link opens the app', () {
-    final url = Uri.parse(SupabaseAuthRepository.redirectUrl);
-    expect(manifest, contains('android:scheme="${url.scheme}"'));
-    expect(manifest, contains('android:host="${url.host}"'));
+  test('no Supabase sign-in link is left', () {
+    expect(manifest, isNot(contains('login-callback')));
   });
+
   test('pushes show Jobby in moss, not a white square', () {
     expect(
       manifest,

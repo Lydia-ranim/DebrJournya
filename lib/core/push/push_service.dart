@@ -106,7 +106,7 @@ class FirebasePushService implements PushService {
   static Future<PushService> start() async {
     if (kIsWeb || !Platform.isAndroid) return const NoPushService();
     try {
-      await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       return FirebasePushService._(FirebaseMessaging.instance);
     } on Object catch (e) {
       debugPrint('push off: $e');

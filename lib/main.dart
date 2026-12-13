@@ -3,14 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'core/firebase/backend_config.dart';
 import 'core/geo/geo.dart';
 import 'core/push/push_service.dart';
 import 'core/storage/cache.dart';
 import 'core/storage/preferences.dart';
-import 'core/supabase/supabase_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,14 +25,10 @@ Future<void> main() async {
       'AlgerianAdministrativeDivision (communes)',
     ], await rootBundle.loadString('assets/data/LICENSE-communes.txt'));
   });
-  if (SupabaseConfig.isConfigured) {
-    // Restores the saved session (if any) before the first screen.
-    await Supabase.initialize(
-      url: SupabaseConfig.url,
-      publishableKey: SupabaseConfig.publishableKey,
-    );
-  }
-  // Push notifications (FCM), when this build has its Firebase file.
+  // Firebase (restores the saved session before the first screen), when this
+  // build has its configuration; otherwise the fake repositories.
+  await BackendConfig.start();
+  // Push notifications (FCM), with the same Firebase app.
   final push = await FirebasePushService.start();
   runApp(
     ProviderScope(

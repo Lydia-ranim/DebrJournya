@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
-import '../../../core/backend/errors.dart';
 import '../../../core/backend/session.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 
 /// Where the server sends this phone's push notifications: its FCM token,
 /// tied to the signed-in account (`device_tokens`, through functions only).
@@ -17,28 +16,22 @@ abstract interface class DeviceTokenRepository {
   Future<void> unregister(String token);
 }
 
-class SupabaseDeviceTokenRepository implements DeviceTokenRepository {
-  SupabaseDeviceTokenRepository(this._db);
+class FirebaseDeviceTokenRepository implements DeviceTokenRepository {
+  FirebaseDeviceTokenRepository(this._api);
 
-  final sb.SupabaseClient _db;
+  final Api _api;
 
   @override
   Future<void> register(String token, String platform, String language) =>
-      guardDb(
-        () => _db.rpc<void>(
-          'register_device_token',
-          params: {
-            'p_token': token,
-            'p_platform': platform,
-            'p_locale': language,
-          },
-        ),
-      );
+      _api.call('registerDeviceToken', {
+        'p_token': token,
+        'p_platform': platform,
+        'p_locale': language,
+      });
 
   @override
-  Future<void> unregister(String token) => guardDb(
-    () => _db.rpc<void>('unregister_device_token', params: {'p_token': token}),
-  );
+  Future<void> unregister(String token) =>
+      _api.call('unregisterDeviceToken', {'p_token': token});
 }
 
 /// Same rules in memory: one account per token.
@@ -68,7 +61,7 @@ class FakeDeviceTokenRepository implements DeviceTokenRepository {
 }
 
 final deviceTokenRepositoryProvider = Provider<DeviceTokenRepository>(
-  (ref) => SupabaseConfig.isConfigured
-      ? SupabaseDeviceTokenRepository(sb.Supabase.instance.client)
+  (ref) => BackendConfig.isConfigured
+      ? FirebaseDeviceTokenRepository(Api.instance)
       : FakeDeviceTokenRepository(currentUserId(ref)),
 );

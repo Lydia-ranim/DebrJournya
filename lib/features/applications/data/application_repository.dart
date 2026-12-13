@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../core/backend/errors.dart';
 import '../../../core/backend/fake_backend.dart';
 import '../../../core/backend/session.dart';
 import '../../../core/storage/cache.dart';
-import '../../../core/supabase/supabase_config.dart';
+import '../../../core/firebase/api.dart';
+import '../../../core/firebase/backend_config.dart';
 import '../domain/application.dart';
 
 /// Applications: a student's (B9, B10) and those an employer receives
@@ -36,14 +36,10 @@ abstract interface class ApplicationRepository {
   Future<Contact?> contact(String applicationId);
 }
 
-class SupabaseApplicationRepository implements ApplicationRepository {
-  SupabaseApplicationRepository(this._db);
+class FirebaseApplicationRepository implements ApplicationRepository {
+  FirebaseApplicationRepository(this._api);
 
-  final sb.SupabaseClient _db;
-
-  static List<Map<String, dynamic>> _rows(Object? rows) => [
-    for (final r in rows! as List) r as Map<String, dynamic>,
-  ];
+  final Api _api;
 
   @override
   Future<void> apply(
@@ -51,61 +47,42 @@ class SupabaseApplicationRepository implements ApplicationRepository {
     String message, {
     String? cvLanguage,
     bool cvFile = false,
-  }) => guardDb(
-    () => _db.from('applications').insert({
-      'post_id': postId,
-      'student_id': _db.auth.currentUser!.id,
-      'message': message.trim(),
-      'cv_language': ?cvLanguage,
-      if (cvFile) 'cv_file': true,
-    }),
-  );
+  }) => _api.call('apply', {
+    'post_id': postId,
+    'message': message.trim(),
+    'cv_language': cvLanguage,
+    'cv_file': cvFile,
+  });
 
   @override
-  Future<List<MyApplication>> mine() => guardDb(
-    () async => [
-      for (final r in _rows(await _db.rpc('my_applications')))
-        MyApplication.fromRow(r),
-    ],
-  );
+  Future<List<MyApplication>> mine() async => [
+    for (final r in await _api.rows('myApplications')) MyApplication.fromRow(r),
+  ];
 
   @override
-  Future<List<Applicant>> applicants({String? postId}) => guardDb(
-    () async => [
-      for (final r in _rows(
-        await _db.rpc('post_applicants', params: {'p_post': postId}),
-      ))
-        Applicant.fromRow(r),
-    ],
-  );
+  Future<List<Applicant>> applicants({String? postId}) async => [
+    for (final r in await _api.rows('postApplicants', {'p_post': postId}))
+      Applicant.fromRow(r),
+  ];
 
   @override
-  Future<void> markViewed(String id) => guardDb(
-    () => _db.from('applications').update({'status': 'viewed'}).eq('id', id),
-  );
+  Future<void> markViewed(String id) => _api.call('markViewed', {'id': id});
 
   @override
-  Future<void> decide(String id, {required bool accept}) => guardDb(
-    () => _db
-        .from('applications')
-        .update({'status': accept ? 'accepted' : 'declined'})
-        .eq('id', id),
-  );
+  Future<void> decide(String id, {required bool accept}) =>
+      _api.call('decide', {'id': id, 'accept': accept});
 
   @override
-  Future<Contact?> contact(String applicationId) => guardDb(() async {
-    final rows = _rows(
-      await _db.rpc(
-        'application_contact',
-        params: {'p_application': applicationId},
-      ),
-    );
+  Future<Contact?> contact(String applicationId) async {
+    final rows = await _api.rows('applicationContact', {
+      'p_application': applicationId,
+    });
     if (rows.isEmpty || rows.first['phone'] == null) return null;
     return Contact(
       name: rows.first['name'] as String? ?? '',
       phone: rows.first['phone'] as String,
     );
-  });
+  }
 }
 
 class FakeApplicationRepository implements ApplicationRepository {
@@ -149,8 +126,8 @@ class FakeApplicationRepository implements ApplicationRepository {
 
 final applicationRepositoryProvider = Provider<ApplicationRepository>((ref) {
   ref.watch(sessionAccountProvider);
-  return SupabaseConfig.isConfigured
-      ? SupabaseApplicationRepository(sb.Supabase.instance.client)
+  return BackendConfig.isConfigured
+      ? FirebaseApplicationRepository(Api.instance)
       : FakeApplicationRepository(
           ref.watch(fakeBackendProvider),
           currentUserId(ref),

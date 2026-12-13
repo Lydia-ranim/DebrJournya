@@ -62,7 +62,7 @@ void main() {
       final cubit = _open(SignInCubit(auth));
       await cubit.submit(_email, _password);
       expect(cubit.state.codeSentTo, _email);
-      expect(auth.codesSent.last, (_email, CodePurpose.signUp));
+      expect(auth.linksSent.last, (_email, CodePurpose.signUp));
     });
 
     test('no network: counted for the banner, no message', () async {
@@ -146,10 +146,10 @@ void main() {
       final cubit = _open(ForgotPasswordCubit(auth));
       await cubit.submit('pas-un-email');
       expect(cubit.state.emailError, AuthProblem.invalidEmail);
-      expect(auth.codesSent, isEmpty);
+      expect(auth.linksSent, isEmpty);
       await cubit.submit(_email);
       expect(cubit.state.codeSentTo, _email);
-      expect(auth.codesSent, [(_email, CodePurpose.recovery)]);
+      expect(auth.linksSent, [(_email, CodePurpose.recovery)]);
     });
 
     test(
@@ -171,18 +171,6 @@ void main() {
         expect(opened, 2);
       },
     );
-  });
-
-  group('NewPasswordCubit', () {
-    test('too short, then saved', () async {
-      final cubit = _open(NewPasswordCubit(_auth()));
-      await cubit.submit('court');
-      expect(cubit.state.passwordError, AuthProblem.passwordTooShort);
-      expect(cubit.state.done, isFalse);
-      await cubit.submit(_password);
-      expect(cubit.state.done, isTrue);
-      expect(cubit.state.passwordError, isNull);
-    });
   });
 
   group('ChangeEmailCubit / ChangePasswordCubit', () {
@@ -223,11 +211,7 @@ void main() {
       await withCode.submit('nouvelle@univ.dz', _password);
       expect(withCode.state.codeSentTo, 'nouvelle@univ.dz');
       expect(later.currentUser?.email, _email);
-      await later.verifyCode(
-        'nouvelle@univ.dz',
-        FakeAuthRepository.code,
-        CodePurpose.emailChange,
-      );
+      later.openLink('nouvelle@univ.dz');
       expect(later.currentUser?.email, 'nouvelle@univ.dz');
       expect(later.currentUser?.id, 'fake-lina', reason: 'same account');
     });

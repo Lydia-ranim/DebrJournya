@@ -6,7 +6,7 @@ import 'package:debrjournya/core/backend/fake_store.dart';
 import 'package:debrjournya/features/cv/data/cv_file_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import 'package:cloud_functions/cloud_functions.dart';
 
 import '../helpers.dart';
 
@@ -87,16 +87,22 @@ void main() {
     expect(await again.cvFileName(student), isNull);
   });
 
-  test('a Storage refusal becomes the app’s exception', () {
+  test('the server refusing the file becomes the app’s exception', () {
     expect(
       mapDbError(
-        const sb.StorageException('Payload too large', statusCode: '413'),
+        FirebaseFunctionsException(
+          code: 'invalid-argument',
+          message: 'cv_file_too_big',
+        ),
       ),
       isA<CvFileTooBigException>(),
     );
     expect(
       mapDbError(
-        const sb.StorageException('mime type text/plain is not supported'),
+        FirebaseFunctionsException(
+          code: 'invalid-argument',
+          message: 'cv_file_not_pdf',
+        ),
       ),
       isA<CvFileNotPdfException>(),
     );

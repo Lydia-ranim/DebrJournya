@@ -37,10 +37,11 @@ void main() {
   setUp(resetPrefs);
 
   Widget email({
+    VoidCallback? onBack,
     Future<bool> Function(String)? onCodeSent,
     VoidCallback? onDone,
   }) => ChangeEmailScreen(
-    onBack: () {},
+    onBack: onBack ?? () {},
     onCodeSent: onCodeSent ?? (_) async => false,
     onDone: onDone ?? () {},
   );
@@ -105,15 +106,17 @@ void main() {
       expect(repo.currentUser?.email, 'nouvelle@exemple.com');
     });
 
-    testWidgets('« Confirm email » on: the code screen, then done', (
+    testWidgets('« Confirm email » on: the link screen, then back', (
       tester,
     ) async {
       final repo = _repo(confirmEmail: true);
       final sent = <String>[];
       var done = 0;
+      var back = 0;
       await tester.pumpWidget(
         harness(
           email(
+            onBack: () => back++,
             onCodeSent: (e) async {
               sent.add(e);
               return true;
@@ -128,8 +131,9 @@ void main() {
       await tester.tap(find.byType(AppButton));
       await _wait(tester);
       expect(sent, ['nouvelle@exemple.com']);
-      expect(done, 1);
-      expect(repo.currentUser?.email, _email, reason: 'waits for the code');
+      expect(back, 1, reason: 'closes: the address changes with the link');
+      expect(done, 0, reason: 'no « E-mail modifié » yet');
+      expect(repo.currentUser?.email, _email, reason: 'waits for the link');
     });
 
     testWidgets('offline: the banner', (tester) async {

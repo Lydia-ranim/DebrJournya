@@ -20,9 +20,9 @@ import 'fake_store.dart';
 
 part 'fake_seed.dart';
 
-/// In-memory stand-in for the Supabase database, used by every fake
+/// In-memory stand-in for the Firebase backend (Firestore + Cloud Functions), used by every fake
 /// repository (tests, and the app run without `env/dev.json`). It enforces
-/// the same rules as `supabase/migrations` and raises the same exceptions,
+/// the same rules as `functions/src` and raises the same exceptions,
 /// so screens and flows can be tested end to end. Every call takes the
 /// caller's user id, like `auth.uid()` on the server.
 class FakeBackend {

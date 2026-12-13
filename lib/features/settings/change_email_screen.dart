@@ -18,8 +18,10 @@ import '../auth/widgets/auth_form_view.dart';
 import '../auth/widgets/auth_layout.dart';
 
 /// Réglages · « Changer d’e-mail »: the new address and the current
-/// password. The address changes at once ([onDone]), or a code goes to the
-/// new address and [onCodeSent] opens the code screen (true once checked).
+/// password. The address changes at once ([onDone]), or a link goes to the
+/// new address and [onCodeSent] opens A5 (true once closed with « Terminé »):
+/// the address changes later, when the link is opened, so this closes
+/// without « E-mail modifié ».
 class ChangeEmailScreen extends ConsumerStatefulWidget {
   const ChangeEmailScreen({
     super.key,
@@ -58,7 +60,7 @@ class _ChangeEmailScreenState extends ConsumerState<ChangeEmailScreen>
 
   @override
   Future<void> onCodeSent(String email) async {
-    if (await widget.onCodeSent(email) && mounted) widget.onDone();
+    if (await widget.onCodeSent(email) && mounted) widget.onBack();
   }
 
   @override
