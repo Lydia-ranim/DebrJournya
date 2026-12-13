@@ -4,7 +4,8 @@
 
 This document explains what the app does, how each feature is built, which technologies it uses, how the
 database is designed and protected, and where the Bloc / Cubit classes are used and why. It describes the code
-on `main` as of **13 December 2026**. For day-to-day working rules and the decisions log, see `CLAUDE.md`. For
+on the branch `firebase` as of **13 December 2026**, after the move from Supabase to Firebase (CLAUDE.md §9,
+« Firebase only »). For day-to-day working rules and the decisions log, see `CLAUDE.md`. For
 the product spec, see `Docs/spec/DebrJournya_spec.md`.
 
 ---
@@ -14,11 +15,12 @@ the product spec, see `Docs/spec/DebrJournya_spec.md`.
 1. [The product in one page](#1-the-product-in-one-page)
 2. [Technology stack](#2-technology-stack)
 3. [Repository layout](#3-repository-layout)
+   - [3.1 File by file](#31-file-by-file)
 4. [Architecture](#4-architecture)
 5. [Start-up, navigation and the two shells](#5-start-up-navigation-and-the-two-shells)
 6. [State management: Riverpod and Bloc / Cubit](#6-state-management-riverpod-and-bloc--cubit)
-7. [Data layer: repositories, Supabase and the fake backend](#7-data-layer-repositories-supabase-and-the-fake-backend)
-8. [The database (Supabase / PostgreSQL)](#8-the-database-supabase--postgresql)
+7. [Data layer: repositories, Firebase and the fake backend](#7-data-layer-repositories-firebase-and-the-fake-backend)
+8. [The server (Firebase: Firestore and Cloud Functions)](#8-the-server-firebase-firestore-and-cloud-functions)
 9. [Storage on the phone](#9-storage-on-the-phone)
 10. [Features and how each is built](#10-features-and-how-each-is-built)
 11. [The match score](#11-the-match-score)
@@ -69,8 +71,8 @@ both full languages from the first screen. Launch city: Algiers. The data covers
 | Framework | **Flutter** / **Dart** | Flutter 3.47.8, Dart 3.13.7 | The whole app. Material 3, Android only for now |
 | Navigation | `go_router` | ^18.1.4 | Declarative routes, redirects, two `StatefulShellRoute`s (bottom navigation) |
 | App-wide state and dependency injection | `flutter_riverpod` | ^3.5.0 | Repositories, session, language, lists (`Provider`, `NotifierProvider`, `FutureProvider(.family)`) |
-| Per-screen logic | `flutter_bloc` | ^9.1.2 | `Cubit`s for forms and a `Bloc` for the e-mail code screen (§6) |
-| Backend client | `supabase_flutter` | ^2.18.3 | Auth, PostgREST (tables and RPCs), Storage |
+| Per-screen logic | `flutter_bloc` | ^9.1.2 | `Cubit`s for forms and a `Bloc` for the « Vérifie ta boîte mail » screen (§6) |
+| Backend client | `firebase_auth` + `cloud_functions` | ^7.1.0 / ^7.1.0 | Sign-in, the e-mailed links, and every server call (callable functions; the app never reads Firestore itself) |
 | Local database | `sqflite` + `path` | ^2.4.6 / ^1.9.1 | Offline copies of the feed, « Mes candidatures » and the student's profile |
 | Device settings | `shared_preferences` | ^2.5.6 | Language, onboarding seen, cached role, CV settings, draft profile |
 | Push | `firebase_core` + `firebase_messaging` | ^5.2.0 / ^17.1.0 | FCM tokens and incoming pushes. Configured from string resources, without the Gradle plugin |
@@ -78,7 +80,6 @@ both full languages from the first screen. Launch city: Algiers. The data covers
 | Sharing | `share_plus` | ^13.3.1 | The system share sheet for the CV |
 | File picking | `file_picker` | ^13.6.1 | Picks the student's own PDF (« CV importé ») |
 | Links | `url_launcher` | ^6.3.3 | WhatsApp, phone call, mail (D3, D5) |
-| HTTP | `http` | ^1.6.0 | Network error types (mapped in `core/backend/errors.dart`) |
 | Icons | `lucide_icons_flutter` | ^4.0.5 | The mockups use Lucide. The `…Dir` variants mirror in Arabic |
 | Vector images | `flutter_svg` | ^2.5.1 | SVG assets |
 | Languages | `flutter_localizations` + `intl` | SDK / ^0.20.2 | ARB files, generated `AppLocalizations`, date and number formats |
@@ -93,14 +94,15 @@ Arabic, and also used for both scripts inside the CV PDF).
 
 | Area | Technology |
 |---|---|
-| Hosting | **Supabase**, project `DebrJournya` (ref `owqidxoazgcndjlcnano`, region eu-west-1) |
-| Database | **PostgreSQL** with Row Level Security on every table and a `private` schema for helper functions |
-| Auth | Supabase Auth: e-mail and password, with an **8-digit code e-mailed** through custom SMTP (Gmail). Google OAuth is built but hidden |
-| API | PostgREST: table reads and writes plus SQL functions called as RPCs |
-| Files | Supabase Storage: private bucket `cvs` (PDF only, 5 MB max) |
-| Server code | One **Edge Function** (`supabase/functions/push`, Deno / TypeScript) that sends FCM pushes |
-| Async HTTP from SQL | `pg_net` extension, with the push URL and shared secret kept in **Vault** |
-| Push delivery | **Firebase Cloud Messaging** HTTP v1 API (service-account JSON kept as an Edge Function secret) |
+| Hosting | **Firebase**, project `debrjournya-586af` (Blaze plan), region **europe-west1** |
+| Database | **Cloud Firestore**: the collections keep the former table names and column names. `firestore.rules` refuses every client |
+| Auth | **Firebase Auth**: e-mail and password; the address is confirmed by a **link Firebase e-mails** (no SMTP to run). Google / Facebook not built on Firebase (hidden) |
+| API | **Cloud Functions** (v2, TypeScript, Node 22, `functions/`): one callable per former RPC or guarded write. They are the only way in, and they hold every business rule |
+| Files | Cloud Storage: `cvs/<uid>/cv.pdf` (PDF only, 5 MB max), read and written through the functions only (`storage.rules` refuses clients) |
+| Push delivery | **Firebase Cloud Messaging**, sent by the `sendPush` function (Admin SDK, the project's own service account: no key to keep) |
+
+Until 13 December 2026 the backend was Supabase (Postgres, RLS, SQL triggers, an Edge Function). The SQL is in
+the git history (`supabase/`); its rules were ported one by one, with the same names, to `functions/`.
 
 ---
 
@@ -109,7 +111,7 @@ Arabic, and also used for both scripts inside the CV PDF).
 ```
 /                          Flutter project root (package debrjournya)
 ├─ lib/
-│  ├─ main.dart            starts the app: prefs, geo data, SQLite cache, Supabase, Firebase → ProviderScope
+│  ├─ main.dart            starts the app: prefs, geo data, SQLite cache, Firebase → ProviderScope
 │  ├─ app.dart             MaterialApp.router, theme, locale
 │  ├─ core/
 │  │  ├─ backend/          errors.dart (typed exceptions + mapDbError), fake_backend.dart, fake_seed.dart,
@@ -123,13 +125,13 @@ Arabic, and also used for both scripts inside the CV PDF).
 │  │  ├─ push/             push_service.dart (Firebase behind an interface)
 │  │  ├─ router/           app_router.dart (Routes + routerProvider)
 │  │  ├─ storage/          cache.dart (SQLite), preferences.dart (PrefKeys)
-│  │  ├─ supabase/         supabase_config.dart (URL + publishable key from --dart-define)
+│  │  ├─ firebase/         backend_config.dart (Firebase or the fakes), api.dart (callable functions)
 │  │  ├─ text/             contact_guard.dart, formatters, digits, text direction, accent folding
 │  │  ├─ theme/            app_colors.dart, app_theme.dart, tokens.dart
 │  │  └─ widgets/          ~55 shared widgets (buttons, fields, cards, sheets, nav bar, states…)
 │  └─ features/
 │     ├─ splash/ language/ onboarding/ mascot/       A1, A3, A2, Jobby
-│     ├─ auth/       data/ domain/ logic/ widgets/   sign-in, sign-up, code, forgot / new password
+│     ├─ auth/       data/ domain/ logic/ widgets/   sign-in, sign-up, A5 e-mail link, forgot password
 │     ├─ role/                                       A6
 │     ├─ student/    data/ domain/                   B1–B3, availability grid, draft
 │     ├─ employer/   data/ domain/                   C1 company
@@ -140,11 +142,9 @@ Arabic, and also used for both scripts inside the CV PDF).
 │     ├─ settings/   data/                           D2, change e-mail / password, account deletion
 │     ├─ help/       data/ logic/                    D5 help / privacy / terms + contact form
 │     └─ shell/                                      student and employer shells, brand frame
-├─ supabase/
-│  ├─ migrations/          15 SQL files: the database schema, applied in order
-│  ├─ functions/push/      Edge Function (index.ts, fcm.ts, messages.ts, push_test.ts)
-│  ├─ tests/rules.sql      business-rule tests run against the real schema (rolled back)
-│  └─ seed/                demo_posts.sql, demo_wilayas.sql, qa_accounts.sql
+├─ functions/             the server: Cloud Functions in TypeScript (src/api, src/lib, src/push),
+│                          tests on the emulators (test/), seed and cleanup scripts (scripts/)
+├─ firebase.json, firestore.rules, firestore.indexes.json, storage.rules, .firebaserc
 ├─ test/                   widget, golden, unit, lint and end-to-end tests (§16)
 ├─ tool/                   mockup comparison, logo rendering, Firebase config, Linux runner
 ├─ assets/                 fonts, brand PNGs, data/communes.json
@@ -154,6 +154,166 @@ Arabic, and also used for both scripts inside the CV PDF).
 
 The app holds about **28,000 lines of Dart** in `lib/` (not counting generated localisation) and about
 **10,600 lines** of tests.
+
+### 3.1 File by file
+
+What each file holds, folder by folder. Line counts are rounded and show size only (13 Dec 2026). Generated
+files (`app_localizations*.dart`, the Android launcher / splash images) are mentioned but not detailed.
+
+#### Root
+
+| File | Contains |
+|---|---|
+| `pubspec.yaml` / `pubspec.lock` | Package name, Dart / Flutter versions, every dependency (§2), assets and fonts, the launcher-icon and native-splash settings |
+| `analysis_options.yaml` | Lint rules for `flutter analyze` |
+| `l10n.yaml` | Tells `flutter gen-l10n` to read `lib/core/l10n/`, French as template, class `AppLocalizations` |
+| `env/dev.example.json` | Template for optional dart-defines (`USE_EMULATORS`, `EMULATOR_HOST`); real files are gitignored |
+| `firebase.json`, `.firebaserc` | Firebase CLI config: the functions folder and runtime, rules files, emulator ports, the project id |
+| `firestore.rules`, `storage.rules` | Deny every client: only the functions (Admin SDK) read and write |
+| `firestore.indexes.json` | The composite indexes the functions' queries need |
+| `CLAUDE.md` | Working rules, product rules, decisions log, open questions |
+| `README.md` | Short public presentation, getting started, team |
+| `.claude/skills/`, `.agents/skills/`, `skills-lock.json` | Claude Code skills (Dart, Flutter, Postgres best practices from the Supabase days) and their pinned versions |
+| `android/` | Android project: `app/build.gradle.kts` (applicationId, signing), `AndroidManifest.xml` (permissions; no deep link since the move to Firebase links), `MainActivity.kt`, `res/` (launcher icon, splash, notification icon — generated; `values/firebase.xml` made from `google-services.json`, gitignored) |
+| `linux/`, `web/` | Desktop / web runners made by Flutter; Linux is only used for the preview window and goldens |
+
+#### `lib/` — entry points
+
+| File | Contains |
+|---|---|
+| `main.dart` | `main()`: edge-to-edge bars, loads SharedPreferences, the wilayas / communes, opens the SQLite cache, registers the communes licence, starts Firebase (`BackendConfig.start()`, if the build has its config) and push, then `runApp` inside a `ProviderScope` with those overrides |
+| `app.dart` | `DebrJournyaApp`: `MaterialApp.router` with the router, light / dark themes, the saved locale and the localisation delegates |
+
+#### `lib/core/backend/` — shared data plumbing
+
+| File | Contains |
+|---|---|
+| `errors.dart` | Typed exceptions (`NoConnectionException`, `ServerException`, one per rule refusal: `PostLimitException`, `ContactInfoException`…) and `mapDbError`, which turns Firebase errors (callable functions, Auth) into them (§7.2) |
+| `fake_backend.dart` | `FakeBackend`: the in-memory database used by every fake repository, applying the same rules as the functions (§7.3) |
+| `fake_seed.dart` | Sample data for the fakes: Batna accounts, businesses, posts, applications, plus `FakeNation` (other wilayas) |
+| `fake_store.dart` | `FakeStore`: saves the fakes' accounts, session, roles and profiles in prefs (`fake.*`) for the preview |
+| `session.dart` | Id of the signed-in user, for the fake repositories |
+| `clock.dart` | The current time as a provider, fixed in tests and goldens |
+| `rows.dart` | Helpers to read / write JSON rows (also used by the offline cache) |
+
+#### `lib/core/` — other shared code
+
+| File | Contains |
+|---|---|
+| `catalog/catalog.dart` | Reference lists stored by key and shown in the reader's language: skills, universities, fields of study, activities, languages… |
+| `config/features.dart` | Feature flags (`googleLogin`, `facebookLogin` = false) |
+| `config/app_info.dart` | Version name shown in D2 |
+| `geo/geo.dart` | `Wilaya`, `Commune`, loading `assets/data/communes.json`, distance between communes |
+| `l10n/app_fr.arb`, `app_ar.arb` | Every user-facing text in French (template, with `@key` descriptions and the Arabic glossary) and Arabic |
+| `l10n/app_localizations*.dart` | Generated by `flutter gen-l10n` — never edit by hand |
+| `l10n/locale_provider.dart` | The chosen language, saved in prefs; phone language as the default |
+| `matching/match.dart` | Dart side of the match score: availability, skills, distance fits (§11) |
+| `matching/schedule.dart` | When a post happens: one date / range or weekly days + hours |
+| `matching/week_grid.dart` | The 7 × 4 availability grid (days × moments) |
+| `platform/launcher.dart` | Opens WhatsApp / the dialer through `url_launcher`, behind an interface for tests |
+| `push/push_service.dart` | Firebase Messaging behind an interface: permission, token, pushes received / tapped |
+| `router/app_router.dart` | `Routes` (every path) and `routerProvider` (go_router): redirects by session, role and setup, both shells, every screen (§5) |
+| `storage/cache.dart` | `ListCache` / `SqliteListCache` (`debrjournya.db`) and `MemoryListCache` for tests (§9.1) |
+| `storage/preferences.dart` | `sharedPreferencesProvider` and `PrefKeys`, the names of every saved setting (§9.2) |
+| `firebase/backend_config.dart` | `BackendConfig.start()`: Firebase if the build has its config (or the emulators), else the fakes; `isConfigured` |
+| `firebase/api.dart` | `Api`: calls a Cloud Function (region `europe-west1`) and returns plain rows; errors through `mapDbError` |
+| `text/contact_guard.dart` | Spots phone numbers, e-mails, links and @handles in free text (F7, mirrored in `functions/src/lib/text.ts`) |
+| `text/formatters.dart` | `Fmt`: amounts (« 1 500 DA »), dates, schedules, phones, distances, free moments, in both languages |
+| `text/digits_formatter.dart` | Input formatter: digits only, grouped by thousands |
+| `text/direction.dart` | Text direction of something a person wrote (bio, message) |
+| `text/fold.dart` | Lower-case + accent folding for search |
+| `theme/app_colors.dart` | `Palette` (measured colours) and `AppColors` light / dark, read with `context.colors` |
+| `theme/app_theme.dart` | `AppTheme` (Material themes built from the tokens), `AppFonts`, `appText()` |
+| `theme/tokens.dart` | `Space`, `Radii`, `Sizes` and `AppTypography` (`context.type`) |
+
+#### `lib/core/widgets/` — the shared UI kit (≈ 50 files)
+
+| Group | Files |
+|---|---|
+| Buttons | `app_button.dart` (primary / secondary / danger), `text_action.dart`, `round_icon_button.dart`, `dashed_button.dart`, `social_button.dart` |
+| Form fields | `field_frame.dart` (label + box + error), `app_text_field.dart`, `password_field.dart`, `text_area.dart` (with counter), `select_field.dart`, `search_field.dart`, `counter_box.dart`, `code_input.dart` (A5 boxes), `app_checkbox.dart`, `field_tap_area.dart`, `drop_focus.dart` |
+| Choices | `choice_card.dart`, `option_card.dart`, `select_chip.dart`, `segmented_control.dart`, `underline_tabs.dart`, `picker_sheet.dart` (searchable list in a sheet) |
+| Page frames | `form_page.dart`, `top_bar.dart`, `page_header.dart`, `brand_header.dart`, `bottom_action_bar.dart`, `bottom_nav.dart` (`AppNavBar`), `step_progress.dart`, `page_dots.dart`, `system_bars.dart` |
+| Cards and blocks | `app_card.dart`, `icon_tile.dart`, `initials_tile.dart`, `labels.dart`, `settings_group.dart`, `info_box.dart`, `notice_box.dart`, `linked_text.dart`, `or_divider.dart`, `wordmark.dart` |
+| Sheets | `app_sheet.dart` (`showAppSheet`, kept above nav bar / keyboard), `confirm_sheet.dart` |
+| States | `state_view.dart` (empty / error / offline), `load_failure.dart`, `skeleton.dart`, `loading_dots.dart`, `success_page.dart`, `status_banner.dart`, `page_notice.dart`, `coming_soon_screen.dart` |
+
+#### `lib/features/` — one folder per feature
+
+Each feature follows the same split: screens at the top of the folder, `data/` (repository interface +
+Firebase and fake implementations, providers), `domain/` (plain models), `logic/` (Cubits / Blocs),
+`widgets/` (pieces used only by that feature).
+
+| Folder | Files and what they hold |
+|---|---|
+| `splash/` | `splash_screen.dart` — A1: animated Jobby, wordmark, tagline, loader, waits for start-up |
+| `language/` | `language_screen.dart` — A3: French / Arabic cards, each in its own language |
+| `onboarding/` | `onboarding_screen.dart` — A2's three slides; `onboarding_art.dart` — their drawn illustrations |
+| `mascot/` | `jobby.dart` (widget), `jobby_painter.dart` (drawing), `jobby_sim.dart` (motion: bob, blink, hop) (§15) |
+| `auth/` | Screens: `sign_in_screen.dart`, `sign_up_screen.dart`, `email_link_screen.dart` (A5 « Vérifie ta boîte mail »), `forgot_password_screen.dart`. `data/`: `auth_repository.dart` (interface, errors, fake), `firebase_auth_repository.dart`, `profile_repository.dart` (role, phone). `domain/`: `credentials.dart` (e-mail / password checks), `phone_number.dart` (Algerian mobile rules). `logic/`: `auth_form_cubit.dart` (shared base), `auth_cubits.dart` (one Cubit per form), `email_link_bloc.dart`. `widgets/`: `auth_layout.dart`, `auth_form_view.dart`, `social_buttons.dart`, `link_notice.dart` |
+| `role/` | `role_screen.dart` — A6: student or employer, once |
+| `student/` | `profile_screen.dart` (B1), `skills_screen.dart` (B2), `preferences_screen.dart` (B3), `availability_screen.dart` (weekly grid), `student_draft.dart` (B1–B3 draft saved as typed). `data/student_repository.dart`, `domain/student_profile.dart` |
+| `employer/` | `company_screen.dart` (C1). `data/employer_repository.dart`, `domain/employer_profile.dart` |
+| `posts/` | `student/`: `feed_screen.dart` (B4), `post_card.dart`, `post_details_screen.dart` (B7 / B8). `employer/`: `my_posts_screen.dart` (C4), `new_post_screen.dart` (C3 create / edit), `post_preview_screen.dart` (C3 Aperçu), `post_published_screen.dart` (success), `post_admin_screen.dart` (C5), `suggestions_screen.dart` (C8). `data/`: `post_repository.dart`, `suggestion_repository.dart`. `domain/`: `post.dart`, `suggestion.dart`. `widgets/post_labels.dart` (pay, « Non rémunéré ») |
+| `applications/` | `student/`: `apply_screen.dart` (B9), `applied_screen.dart` (sent), `my_applications_screen.dart` (B10 + invitations). `employer/`: `applicants_screen.dart` (C6), `applicant_screen.dart` (C7). `contact_screen.dart` (D3). `data/`: `application_repository.dart`, `decision_alerts.dart` (count on « Candidatures »). `domain/application.dart` (statuses). `widgets/application_widgets.dart` |
+| `cv/` | `cv_screen.dart` (E1), `cv_edit_screen.dart` (E3), `cv_export_screen.dart` (E4), `cv_widgets.dart` (sections and their editors), `cv_pdf.dart` (PDF layout), `cv_file_card.dart` (« CV importé »), `applicant_cv_screen.dart` (the CV an employer sees). `data/`: `cv_providers.dart`, `cv_store.dart` (phone-only extras), `cv_file_repository.dart` (Storage `cvs/`, through the functions), `cv_pdf_maker.dart`, `file_sharer.dart`. `domain/cv.dart` |
+| `notifications/` | `push_controller.dart` (token in step with the user), `push_scope.dart` (around both shells: banners, taps, reload on resume). `data/device_token_repository.dart` |
+| `settings/` | `settings_screen.dart` (D2, also the « Profil » / « Entreprise » tabs), `change_email_screen.dart`, `change_password_screen.dart`. `data/account_repository.dart` (sign-out, delete account) |
+| `help/` | `help_screen.dart` (D5: help, privacy, terms tabs). `data/support_repository.dart`, `logic/contact_cubit.dart` (« Nous écrire ») |
+| `shell/` | `student_shell.dart`, `employer_shell.dart` (bottom nav), `brand_frame.dart` (logo row above tabs), `soon_tab.dart` (« Bientôt ») |
+
+#### `functions/` — the server (Cloud Functions, TypeScript)
+
+| File | Contains |
+|---|---|
+| `package.json`, `tsconfig.json` | Node 22, `firebase-functions` v7, `firebase-admin`; scripts `build`, `test` (emulators), `serve`, `seed`, `cleanup`, `deploy` |
+| `scripts/copy_geo.mjs` | Copies `assets/data/communes.json` into `functions/data/` at build (distances without PostGIS) |
+| `src/index.ts` | Exposes every callable through one wrapper (auth + confirmed e-mail, errors), region `europe-west1`, and the `sendPush` trigger |
+| `src/lib/auth.ts` | `uidOf`: signed in **and** e-mail confirmed, or refused |
+| `src/lib/db.ts` | Firestore handle, collection names (the former tables), `rule()` / `invalid()` errors carrying the SQL rule names, row helpers |
+| `src/lib/validate.ts` | The former CHECK constraints, with their names: lengths, lists, phone, no contact details (`safe_text`) |
+| `src/lib/match.ts`, `geo.ts`, `time.ts`, `text.ts`, `posts.ts` | Match score, distances between communes, Algiers dates, accent folding and the contact-detail guard, « is this post still live » |
+| `src/api/profile.ts` | Profiles, role once, locale, student / employer profiles (former `handle_new_user`, guards) |
+| `src/api/posts.ts` | Feed (« Pour toi » / « Tout », search, details), the employer's posts, create (3-post limit), edit (`guard_post_update`), close, students available nearby |
+| `src/api/applications.ts` | Apply, B10 list, applicants sorted by match, viewed / accepted / declined (places, « Pourvue »), the contact once accepted |
+| `src/api/suggestions.ts`, `cv.ts`, `support.ts`, `devices.ts`, `account.ts` | C8 suggestions and invitations; the CV PDF; D5 messages (5 a day); push tokens; account deletion |
+| `src/push/messages.ts`, `send.ts` | The three push texts in FR / AR; sending with FCM and dropping dead tokens |
+| `test/rules.test.ts` | The former `rules.sql` cases (same numbers) against the Firestore / Auth / Storage emulators |
+| `test/rules_client.test.ts` | A signed-in client can't read or write Firestore or Storage directly |
+| `test/unit/` | Match, text guard and push messages |
+| `scripts/seed.ts`, `seed_data.ts`, `cleanup.ts` | Demo and QA data (same ids as the former SQL seeds; QA password from the environment only), and its removal |
+
+#### `test/`
+
+| File / folder | Contains |
+|---|---|
+| `helpers.dart` | Font loading (`loadAppFonts`), the test `harness`, `goldenFrame`, `screenGoldens` (4 variants), `robustnessTests`, `resetPrefs` |
+| `app_flow_test.dart` | The real app driven end to end on the fake backend (sign-up → setup → apply → accept…) |
+| `widget_test.dart` | Splash and Jobby basics |
+| `fake_push.dart` | A fake push service the tests control |
+| `screens/*_test.dart` (22) + `screens/goldens/` | One file per screen or flow: goldens (FR / AR × light / dark), robustness, interactions |
+| `unit/*_test.dart` | Cubits / Blocs, fake backend rules, cache, matching, formatters, phone, contact guard, push, Firebase Auth and error mapping… |
+| `widgets/*_test.dart` (7) | Shared widgets (button, sheet, tabs, segmented control, system bars…) |
+| `lint/code_rules_test.dart` | No raw colours, no left / right, no `TextStyle(` or hard-coded text in features |
+| `lint/arb_parity_test.dart` | Same keys and placeholders in French and Arabic, every key described |
+| `goldens/` | A1 splash and Jobby goldens |
+
+#### `tool/`, `assets/`, `Docs/`
+
+| File / folder | Contains |
+|---|---|
+| `tool/mockup_compare.py` | Compares a golden with its mockup band by band |
+| `tool/render_brand_test.dart` | Renders the Jobby logo PNGs for the launcher icon and splash |
+| `tool/firebase_android_values.py` | `google-services.json` → `res/values/firebase.xml` |
+| `tool/geo/build_communes.py` | Builds `communes.json` (used by the app and the functions) |
+| `tool/run_linux.sh` | Phone-sized Linux preview window |
+| `assets/fonts/` | Manrope (variable), IBM Plex Sans Arabic 500 / 700, licences |
+| `assets/brand/` | Logo PNGs (launcher / splash input, social images) — not bundled |
+| `assets/data/communes.json` | The 58 wilayas and their communes (FR / AR names, coordinates) + licence |
+| `Docs/spec/DebrJournya_spec.md` | Product spec and business plan |
+| `Docs/design/light/`, `dark/` | The 52 mockups in each theme; `mascot/` the Jobby prototype |
+| `Docs/setup/firebase.md` | Console steps, emulators, deploy, seed, checks on phones |
+| `Docs/superpowers/` | Wave-1 design and plan |
 
 ---
 
@@ -173,22 +333,24 @@ The app holds about **28,000 lines of Dart** in `lib/` (not counting generated l
 │             EmployerProfile, CvContent, WeekGrid, Schedule…           │
 ├──────────────────────────────────────────────────────────────────────┤
 │ Data        Abstract repositories, each with two implementations:     │
-│               • Supabase…Repository   (real backend)                  │
+│               • Firebase…Repository   (real backend)                  │
 │               • Fake…Repository       (on the shared FakeBackend)     │
 │             + ListCache (SQLite) + SharedPreferences                  │
 ├──────────────────────────────────────────────────────────────────────┤
-│ Server      Supabase: Postgres (RLS, triggers, SQL functions),        │
-│             Auth, Storage, Edge Function → FCM                        │
+│ Server      Firebase: Cloud Functions (every rule) over Firestore,    │
+│             Auth (e-mailed links), Storage, FCM                       │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Principles
 
-- **The server is the source of truth.** Every business rule is enforced in PostgreSQL by constraints, Row Level
-  Security, column grants and triggers. The app checks the same rules too, for a fast and friendly message,
-  but never relies on its own check alone. Every rule also has a case in `supabase/tests/rules.sql`.
+- **The server is the source of truth.** Every business rule is enforced in the Cloud Functions, the only way
+  to Firestore (its security rules refuse every client). The app checks the same rules too, for a fast and
+  friendly message, but never relies on its own check alone. Every rule also has a case in
+  `functions/test/rules.test.ts`.
 - **Feature-first folders.** Each feature owns its `data/`, `domain/`, `logic/` and screens.
-- **Two backends behind one interface.** The app runs fully on fake data when `env/dev.json` is absent. This is
+- **Two backends behind one interface.** The app runs fully on fake data when the build has no Firebase config
+  (`res/values/firebase.xml`) or with `--dart-define=FAKE_BACKEND=true`. This is
   how the UI is developed and how every widget test runs.
 - **No context in logic.** Cubits and Blocs never import Flutter's `BuildContext` or the localisation classes.
   Errors are enums, and the screen turns them into text.
@@ -204,8 +366,9 @@ The app holds about **28,000 lines of Dart** in `lib/` (not counting generated l
 3. Loads the geography (58 wilayas and their communes, with coordinates) from `assets/data/communes.json`.
 4. Opens the **SQLite cache** (`SqliteListCache.open()`), and removes the old prefs-based cache if one is left.
 5. Registers the licence of the communes data.
-6. If `SUPABASE_URL` and the publishable key were passed with `--dart-define-from-file=env/dev.json`, calls
-   `Supabase.initialize(...)`, which also restores the saved session.
+6. `BackendConfig.start()` (`core/firebase/backend_config.dart`): `Firebase.initializeApp()` when the build has
+   its config (Firebase Auth restores the saved session), pointed at the local emulators with
+   `--dart-define=USE_EMULATORS=true`. Without the config, every repository uses the fakes.
 7. Starts Firebase push (`FirebasePushService.start()`), or a no-op service if the build has no Firebase config.
 8. Runs `ProviderScope`, overriding `sharedPreferencesProvider`, `geoProvider`, `listCacheProvider` and
    `pushServiceProvider` with the real instances.
@@ -255,7 +418,7 @@ The app uses **two complementary tools**, with a clear split (decided 2026-12-10
 | `clockProvider`, `urlOpenerProvider`, `fileSharerProvider`, `pdfPickerProvider`, `cvPdfMakerProvider` | `Provider` | Small platform interfaces, replaced in tests |
 | `localeProvider` | `NotifierProvider<LocaleController, Locale?>` | The saved language. Until one is chosen: Arabic on Arabic phones, French otherwise |
 | `sessionAccountProvider` | `NotifierProvider<SessionAccount, String?>` | Id of the account whose data the app holds. **Every repository watches it**, so a new account reloads everything and never sees the previous account's data |
-| `authRepositoryProvider`, `profileRepositoryProvider`, `studentRepositoryProvider`, `employerRepositoryProvider`, `postRepositoryProvider`, `applicationRepositoryProvider`, `suggestionRepositoryProvider`, `cvFileRepositoryProvider`, `supportRepositoryProvider`, `accountRepositoryProvider`, `deviceTokenRepositoryProvider` | `Provider` | Return the Supabase implementation if `SupabaseConfig.isConfigured`, otherwise the fake one |
+| `authRepositoryProvider`, `profileRepositoryProvider`, `studentRepositoryProvider`, `employerRepositoryProvider`, `postRepositoryProvider`, `applicationRepositoryProvider`, `suggestionRepositoryProvider`, `cvFileRepositoryProvider`, `supportRepositoryProvider`, `accountRepositoryProvider`, `deviceTokenRepositoryProvider` | `Provider` | Return the Firebase implementation if `BackendConfig.isConfigured`, otherwise the fake one |
 | `feedProvider` | `FutureProvider.family<FeedResult, FeedQuery>` | B4 feed. Saves lists without a search in SQLite and serves them offline (`FeedResult.offline`) |
 | `postDetailsProvider` | `FutureProvider.family<Post?, String>` | B7 / B8 |
 | `myPostsProvider` | `FutureProvider<List<Post>>` | C4 / C5, with applicant counts |
@@ -279,32 +442,31 @@ also invalidate « Mes candidatures », the applicants and the employer's posts.
 ### 6.2 Bloc / Cubit: where, which type and how
 
 All the Bloc classes live in `features/<feature>/logic/`. There are **eight Cubits** (one abstract base with
-six concrete auth forms, plus the D5 contact form) and **one Bloc**.
+five concrete auth forms, plus the D5 contact form) and **one Bloc**.
 
 #### Summary
 
 | Class | Type | File | Screen(s) | State |
 |---|---|---|---|---|
-| `AuthFormCubit` | **abstract `Cubit<AuthFormState>`** | `auth/logic/auth_form_cubit.dart` | base of the six below | `AuthFormState` |
+| `AuthFormCubit` | **abstract `Cubit<AuthFormState>`** | `auth/logic/auth_form_cubit.dart` | base of the five below | `AuthFormState` |
 | `SignInCubit` | `Cubit` (extends `AuthFormCubit`) | `auth/logic/auth_cubits.dart` | A4 Connexion | `AuthFormState` |
 | `SignUpCubit` | `Cubit` | same | Inscription | `AuthFormState` |
 | `ForgotPasswordCubit` | `Cubit` | same | Mot de passe oublié | `AuthFormState` |
-| `NewPasswordCubit` | `Cubit` | same | Nouveau mot de passe | `AuthFormState` |
 | `ChangeEmailCubit` | `Cubit` | same | D2 › Changer d’e-mail | `AuthFormState` |
 | `ChangePasswordCubit` | `Cubit` | same | D2 › Changer le mot de passe | `AuthFormState` |
-| `CodeBloc` | **`Bloc<CodeEvent, CodeState>`** (event-driven) | `auth/logic/code_bloc.dart` | A5 Code (sign-up, recovery, e-mail change) | `CodeState` |
+| `EmailLinkBloc` | **`Bloc<EmailLinkEvent, EmailLinkState>`** (event-driven) | `auth/logic/email_link_bloc.dart` | A5 « Vérifie ta boîte mail » (sign-up, recovery, e-mail change) | `EmailLinkState` |
 | `ContactCubit` | `Cubit<ContactState>` | `help/logic/contact_cubit.dart` | D5 « Nous écrire » | `ContactState` |
 
-**Why a Cubit for forms and a Bloc for the code screen:**
+**Why a Cubit for forms and a Bloc for A5:**
 
 - A form is "call a method, get a new state". This is a Cubit: `submit(email, password)`.
-- The code screen has **several independent triggers** that race each other:
-  - the user typing;
-  - « Vérifier »;
-  - « Renvoyer le code »;
+- A5 has **several independent triggers** that race each other:
+  - « J’ai confirmé mon adresse »;
+  - the app coming back to the foreground (the user opened the link in the mail app), which checks quietly;
+  - « Renvoyer l’e-mail »;
   - a **one-second timer** counting down to the resend.
 
-  Modelling them as events (`CodeEdited`, `CodeSubmitted`, `CodeResendRequested` and the private `_Ticked`)
+  Modelling them as events (`LinkCheckRequested(quiet)`, `LinkResendRequested` and the private `_Ticked`)
   makes each transition explicit and testable. That is the Bloc pattern.
 
 #### `AuthFormCubit` — the shared base
@@ -318,7 +480,7 @@ abstract class AuthFormCubit extends Cubit<AuthFormState> {
   void put(AuthFormState next) { if (!isClosed) emit(next); }   // safe after the screen closed
   Future<void> submitting(request, {known}) async { … }          // busy on → request → busy off
   void failed(Exception e, {known}) { … }  // NoConnection → offline++, TooManyRequests → notice, else unexpected
-  Future<void> social(SocialProvider p) { … }                    // Google / Facebook browser sign-in
+  Future<void> social(SocialProvider p) { … }                    // Google / Facebook (not built on Firebase)
 }
 ```
 
@@ -331,7 +493,7 @@ abstract class AuthFormCubit extends Cubit<AuthFormState> {
 - `offline`: a **counter**, bumped at each network failure, so the banner shows again even for two failures
   in a row;
 - `accepted` / `filled`: sign-up only;
-- `codeSentTo`: the address a code was sent to, so the screen opens A5;
+- `codeSentTo`: the address a link was sent to, so the screen opens A5 (the name is from the code days);
 - `done`: the change was made.
 
 `copyWith` uses a `_keep` sentinel so that a field can be set back to `null`.
@@ -345,28 +507,30 @@ Each concrete Cubit only adds its `submit` method:
 
 Two special cases:
 
-- **`SignInCubit`:** when the address was never confirmed, it sends a new code and sets `codeSentTo`.
-- **`SignUpCubit`:** when the server returns no session (« Confirm email » on), it sets `codeSentTo`.
+- **`SignInCubit`:** when the address was never confirmed, it sends a new link and sets `codeSentTo`.
+- **`SignUpCubit`:** the account is made and the confirmation link sent: no user yet, so it sets `codeSentTo`.
 
-#### `CodeBloc` — the code screen
+#### `EmailLinkBloc` — A5 « Vérifie ta boîte mail »
 
-- **State (`CodeState`):** `code`, `left` (time until a resend is allowed), `wrongTries`,
-  `problem` (`wrong` / `noTriesLeft` / `expired` / `tooMany` / `failed`), `busy`, `offline`, `verified`.
-- **Derived values:** `triesLeft`, `locked`, `canVerify`, `canResend`.
+- **State (`EmailLinkState`):** `left` (time until a resend is allowed), `problem` (`notYet` / `tooMany` /
+  `failed`), `busy`, `offline` (a counter, as in the forms), `confirmed`.
 - **Rules:**
-  - 3 tries per code (`triesPerCode`). After the third wrong one the code is locked until a new one is sent.
-  - A resend is allowed after 60 s (`resendAfter`). A resend resets the tries and restarts the countdown.
+  - A check reloads the account (`AuthRepository.checkConfirmed`): confirmed → signed in, with a fresh token so
+    the functions see `email_verified`; not yet → « Ton adresse n’est pas encore confirmée » (not shown for a
+    quiet check).
+  - A resend is allowed after 60 s (`resendAfter`) and restarts the countdown.
 - The timer is a `Timer.periodic` that adds `_Ticked` events. It is cancelled when the countdown ends and in
   `close()`.
-- The constructor takes the `CodePurpose` (`signUp`, `recovery`, `emailChange`), so the same Bloc serves all
-  three flows.
+- The constructor takes the `CodePurpose` (`signUp`, `recovery`, `emailChange`). Only sign-up checks the account;
+  for a recovery or a new address the screen only says where the link went and offers « Renvoyer » / « Terminé »
+  (the new password is chosen on Firebase's page; the new address applies when its link is opened).
 
 #### `ContactCubit` — D5 « Nous écrire »
 
 - **State:** `subject` (a `SupportSubject`), `problem` (`tooShort` / `tooMany` / `unexpected`), `busy`, and two
   counters: `offline`, and `sent`, which tells the screen to clear the box and say the message was sent.
 - **Checks:** at least 10 characters, at most 2000. The **5 messages a day** limit comes from the server
-  (`TooManyMessagesException`, raised by a trigger).
+  (`TooManyMessagesException`, raised by the `sendSupport` function).
 
 #### How a screen uses them (the pattern repeated everywhere)
 
@@ -380,7 +544,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> with AuthFormEffect
   @override
   Widget build(BuildContext context) => BlocConsumer<SignInCubit, AuthFormState>(
     bloc: _cubit,
-    listener: authFormChanged,   // one-off effects: unfocus, offline banner, open the code screen
+    listener: authFormChanged,   // one-off effects: unfocus, offline banner, open A5
     builder: _page,              // draws fields, errors (authProblemText(l, state.emailError)), loader
   );
 }
@@ -409,55 +573,60 @@ screens currently keep their state in `StatefulWidget` fields plus Riverpod.
 
 ---
 
-## 7. Data layer: repositories, Supabase and the fake backend
+## 7. Data layer: repositories, Firebase and the fake backend
 
 ### 7.1 Repositories
 
-Each feature defines an **abstract repository**, a **Supabase implementation** and a **fake implementation**:
+Each feature defines an **abstract repository**, a **Firebase implementation** and a **fake implementation**.
+The Firebase ones call the Cloud Functions through `Api` (`core/firebase/api.dart`: `call`, `rows`, `row`, on
+`FirebaseFunctions.instanceFor(region: 'europe-west1')`), which turns the answers into plain Dart maps; the
+models read them with the same `fromRow` as before, because the functions return the former SQL rows.
 
-| Repository | Main methods | Supabase calls |
+| Repository | Main methods | Firebase calls |
 |---|---|---|
-| `AuthRepository` | `signIn`, `signUp`, `sendCode`, `verifyCode`, `updatePassword`, `changeEmail`, `changePassword`, `signInWith`, `signOut`, `changes` stream | Supabase Auth (`signInWithPassword`, `signUp`, `verifyOTP`, `resend`, `resetPasswordForEmail`, `updateUser`, `signInWithOAuth`) |
-| `ProfileRepository` | `myRole`, `setRole` | `profiles` table (column grants) |
-| `StudentRepository` | `mine`, `save` (B1–B3, D2, « Visible par les employeurs ») | `student_profiles` upsert / select |
-| `EmployerRepository` | `mine`, `save` | `employer_profiles` |
-| `PostRepository` | `feed(query)`, `details`, `myPosts`, `create`, `update`, `close`, `availableStudents` | RPCs `feed`, `employer_posts`, `available_students`; `posts` insert / update |
-| `ApplicationRepository` | `apply(postId, message, {cvLanguage, cvFile})`, `mine`, `applicants`, `markViewed`, `decide`, `contact` | `applications` insert / update; RPCs `my_applications`, `post_applicants`, `application_contact` |
-| `SuggestionRepository` | `suggestions(postId)`, `invite`, `myInvitations` | RPCs `post_suggestions`, `my_invitations`; `invitations` insert |
-| `CvFileRepository` | `mine`, `upload`, `remove`, `download` | Storage bucket `cvs` + `student_profiles.cv_file_name` |
-| `SupportRepository` | `send(subject, message)` | `support_messages` insert |
-| `AccountRepository` | `deleteAccount` | RPC `delete_my_account` |
-| `DeviceTokenRepository` | `register(token, platform, locale)`, `unregister` | RPCs `register_device_token`, `unregister_device_token` |
+| `AuthRepository` | `signIn`, `signUp`, `sendCode` (sends a link), `checkConfirmed`, `changeEmail`, `changePassword`, `signInWith`, `signOut`, `changes` stream | Firebase Auth (`signInWithEmailAndPassword`, `createUserWithEmailAndPassword` + `sendEmailVerification`, `reload`, `sendPasswordResetEmail`, `reauthenticateWithCredential`, `verifyBeforeUpdateEmail`, `updatePassword`) |
+| `ProfileRepository` | `myRole`, `setRole` | `myProfile`, `setRole`, `setLocale` |
+| `StudentRepository` | `mine`, `save` (B1–B3, D2, « Visible par les employeurs ») | `myStudentProfile`, `saveStudentProfile` |
+| `EmployerRepository` | `mine`, `save` | `myEmployerProfile`, `saveEmployerProfile` |
+| `PostRepository` | `feed(query)`, `details`, `myPosts`, `create`, `update`, `close`, `availableStudents` | `feed`, `employerPosts`, `createPost`, `updatePost`, `closePost`, `availableStudents` |
+| `ApplicationRepository` | `apply(postId, message, {cvLanguage, cvFile})`, `mine`, `applicants`, `markViewed`, `decide`, `contact` | `apply`, `myApplications`, `postApplicants`, `markViewed`, `decide`, `applicationContact` |
+| `SuggestionRepository` | `suggestions(postId)`, `invite`, `myInvitations` | `postSuggestions`, `invite`, `myInvitations` |
+| `CvFileRepository` | `mine`, `upload`, `remove`, `download` | `myCvFileName`, `uploadCvFile` / `downloadCvFile` (the PDF as base64), `removeCvFile` |
+| `SupportRepository` | `send(subject, message)` | `sendSupport` |
+| `AccountRepository` | `deleteAccount` | `deleteMyAccount` |
+| `DeviceTokenRepository` | `register(token, platform, locale)`, `unregister` | `registerDeviceToken`, `unregisterDeviceToken` |
 
 ### 7.2 Error mapping (`core/backend/errors.dart`)
 
-Screens never see Supabase, socket or HTTP errors. Every Supabase call goes through `mapDbError`, which turns
-them into the app's own exceptions:
+Screens never see Firebase or socket errors. Every call goes through `mapDbError`, which turns them into the
+app's own exceptions:
 
-- **Network** (`SocketException`, `TimeoutException`, `http.ClientException`, a retryable auth fetch without a
-  status code) → `NoConnectionException`. An `AuthRetryableFetchException` **with** a 5xx status code is a
-  `ServerException`, not « Pas de connexion ».
-- **Database rules:** the trigger messages (`raise exception 'post_limit_reached'`…) and constraint names
-  (`safe_text_no_contact`…) become `PostLimitException`, `ContactInfoException`, `PostNotOpenException`,
-  `PostFullException`, `AlreadyAppliedException`, `ProfileIncompleteException`, `PostInPastException`,
+- **Network** (`SocketException`, `TimeoutException`, a function answering `unavailable` or `deadline-exceeded`,
+  Firebase Auth's `network-request-failed`) → `NoConnectionException`.
+- **Rules:** a function refuses with `HttpsError('failed-precondition' | 'invalid-argument', '<name>')`, the
+  name being the former SQL one (`post_limit_reached`, `safe_text_no_contact`…). `ruleError` turns it into
+  `PostLimitException`, `ContactInfoException`, `PostNotOpenException`, `PostFullException`,
+  `AlreadyAppliedException`, `ProfileIncompleteException`, `PostInPastException`,
   `UnpaidNeedsVerificationException`, `PostHasAcceptedException`, `PlacesBelowAcceptedException`,
-  `TooManyMessagesException`.
-- **Storage:** 413 → `CvFileTooBigException`; wrong MIME type → `CvFileNotPdfException`.
+  `TooManyMessagesException`, `CvFileTooBigException`, `CvFileNotPdfException`.
+- **Auth:** `FirebaseAuthRepository.authError` maps `invalid-credential` / `wrong-password`,
+  `email-already-in-use`, `weak-password`, `too-many-requests`… to the auth exceptions.
 - **Anything else** → `ServerException(detail)`.
 
 ### 7.3 The fake backend (`core/backend/fake_backend.dart`)
 
-`FakeBackend` is an in-memory stand-in for the database. It **enforces the same rules and raises the same
-exceptions** as the SQL: the 3-post limit, contact blocking, status transitions, places, the 30 km « Pour toi »
-filter, the match score, and so on. Every call takes the caller's user id, like `auth.uid()`.
+`FakeBackend` is an in-memory stand-in for the server. It **enforces the same rules and raises the same
+exceptions** as the functions: the 3-post limit, contact blocking, status transitions, places, the 30 km
+« Pour toi » filter, the match score, and so on. Every call takes the caller's user id, as the functions do.
 
 - **Tests** use `testBackend()`: Batna sample data only, so the goldens never move.
-- **The preview app** (no `env/dev.json`) uses `FakeBackend.seeded(nationwide: true)`: about 25 employers and
+- **The preview app** (no Firebase config) uses `FakeBackend.seeded(nationwide: true)`: about 25 employers and
   posts and about 20 students in 11 more wilayas (`FakeNation`).
 - **`FakeStore`** saves accounts, session, roles, profiles and an uploaded CV (as base64) in prefs under
-  `fake.*`, so the preview keeps you signed in between launches.
+  `fake.*`, so the preview keeps you signed in between launches. `FakeAuthRepository` confirms an address at
+  once in the preview (A5 says so) and lets tests open the link themselves (`openLink`).
 - **Limits:** the fakes can hide server differences. That is why every rule also has a case in
-  `supabase/tests/rules.sql`.
+  `functions/test/rules.test.ts`.
 
 ### 7.4 Switching accounts safely
 
@@ -473,62 +642,56 @@ The next person on the phone starts clean.
 
 ---
 
-## 8. The database (Supabase / PostgreSQL)
+## 8. The server (Firebase: Firestore and Cloud Functions)
 
-### 8.1 Migrations
+### 8.1 How it fits together
 
-The schema lives only in `supabase/migrations/`, applied in order. **The live database is never changed by hand**:
-every change is a migration file, committed and applied.
+```
+app ──callable──► Cloud Function (europe-west1) ──Admin SDK──► Firestore / Storage
+                    │ checks: signed in, e-mail confirmed, the rules of CLAUDE.md §3
+                    └─ writes notifications/{id} ──► sendPush (trigger) ──► FCM ──► phones
+```
 
-| # | File | What it adds |
-|---|---|---|
-| 1 | `20261127170000_profiles.sql` | `profiles` table, RLS, `touch_updated_at()`, `private` schema, sign-up trigger `on_auth_user_created` → `private.handle_new_user()` |
-| 2 | `20261127170100_profiles_role_guard.sql` | Role set once: column grant + `guard_profile_update()` trigger (replaces `set_role()`) |
-| 3 | `20261127190000_profiles_phone_from_profile.sql` | Phone typed in the profile (B1 / C1), format checked |
-| 4 | `20261128085000_geo.sql` | `wilayas`, `communes` (read-only reference data) |
-| 5 | `20261128085500_geo_compact.sql` | Trims commune names out of the DB (the app has them) |
-| 6 | `20261128090000_geo_seed.sql` | The 58 wilayas and all communes with coordinates |
-| 7 | `20261128091000_marketplace.sql` | `safe_text` domain, `student_profiles`, `employer_profiles`, `posts`, `applications`, RLS, column grants, visibility helpers, new-post and post-update triggers |
-| 8 | `20261128092000_matching.sql` | Match score functions, application triggers, RPCs `feed`, `my_applications`, `employer_posts`, `post_applicants`, `application_contact`, `available_students`, `delete_my_account` |
-| 9 | `20261129020000_rule_fixes.sql` | Stronger contact detection, accent-insensitive search (`private.fold`), freeing the place when an accepted student deletes their account |
-| 10 | `20261210120000_push.sql` | `pg_net`, `device_tokens`, `notifications`, notify triggers, `send_push` |
-| 11 | `20261210130000_support_messages.sql` | `support_messages` + 5 a day limit |
-| 12 | `20261210140000_edit_post.sql` | Editing a post: wider column grants, new `guard_post_update` |
-| 13 | `20261210150000_cv_attached.sql` | `applications.cv_language`, `post_applicants` returns it |
-| 14 | `20261212090000_optional_description_nearby_feed.sql` | Optional post description, « Pour toi » limited to 30 km |
-| 15 | `20261212120000_cv_upload_suggestions.sql` | « CV importé » (bucket `cvs`, `cv_file_name`, `applications.cv_file`), C8 suggestions, `invitations`, `visible_to_employers` |
+- **One way in.** `firestore.rules` and `storage.rules` deny every read and write from clients. The app only calls
+  the functions (`functions/src/index.ts`), which run with the Admin SDK. So a rule written in a function can't
+  be bypassed, which is what RLS, column grants and triggers did on Supabase.
+- **Every callable** goes through one wrapper: no auth, or a password account whose e-mail isn't confirmed →
+  `unauthenticated` / `permission-denied`; a rule refusal → `failed-precondition` with the rule's name; a bad
+  value → `invalid-argument` with the former constraint name.
+- **Server code is deployed from the repo only** (`npm run deploy` after `npm test`), like the former migrations.
 
-### 8.2 Tables
+### 8.2 Collections
 
-All tables are in `public`, with **RLS enabled on every one**. `anon` has no access at all; `authenticated`
-gets only the grants listed.
+Same names and fields as the former tables (doc id = the former row id). Timestamps are Firestore timestamps,
+sent to the app as ISO strings.
 
 #### `profiles` — one row per auth user
 
 | Column | Type | Notes |
 |---|---|---|
-| `id` | uuid PK → `auth.users` (cascade) | Created by the sign-up trigger |
+| doc id | the Firebase Auth uid | Created by the first `myProfile` call (former sign-up trigger) |
 | `phone` | text | `+213[567]xxxxxxxx`, typed in B1 / C1. **Private until acceptance** |
-| `role` | text | `student` / `employer`. **Set once** (guard trigger) |
+| `role` | text | `student` / `employer`. **Set once** (`setRole`) |
 | `locale` | text | `fr` / `ar` |
-| `created_at`, `updated_at` | timestamptz | |
+| `created_at`, `updated_at` | timestamp | |
 
 #### `wilayas` and `communes` — reference data
 
 - `wilayas(code, name_fr, name_ar, lat, lng)`.
-- `communes(id, wilaya_code, lat, lng)`. The coordinates of each commune centre are used for distances.
+- `communes(id, wilaya_code, lat, lng)`. Written by the seed for reference; the functions read the same data from
+  their bundled copy of `assets/data/communes.json` to compute distances.
 - **Students are only ever located at commune level.**
 
 #### `student_profiles`
 
 | Column | Constraint |
 |---|---|
-| `full_name` | `safe_text`, 2–60 characters |
-| `university`, `field_of_study` | `safe_text`, 1–120 / 1–80 |
+| `full_name` | no contact details, 2–60 characters |
+| `university`, `field_of_study` | no contact details, 1–120 / 1–80 |
 | `study_year` | `l1 l2 l3 m1 m2 phd other` |
-| `commune_id` | FK → `communes` (indexed) |
+| `commune_id` | a known commune (`student_profiles_commune_id_fkey`) |
 | `languages` | ⊆ `{ar, fr, en, ber}` |
-| `bio` | `safe_text`, ≤ 160 |
+| `bio` | no contact details, ≤ 160 |
 | `skills` | text[]: ≤ 10, ≤ 400 characters in total, no contact info |
 | `work_types` | ⊆ `{part_time, full_time, contract}` |
 | `availability` | **integer bitmask, 28 bits** (7 days × 4 slots, see §11), 0 … 268435455 |
@@ -538,10 +701,10 @@ gets only the grants listed.
 
 #### `employer_profiles`
 
-- `name` (`safe_text`, 2–60).
+- `name` (no contact details, 2–60).
 - `activity` (`food`, `shop`, `association`, `events`, `individual`, `other`).
 - `commune_id`.
-- `address` (`safe_text`, 3–120, **exact**: employers' addresses are public).
+- `address` (no contact details, 3–120, **exact**: employers' addresses are public).
 - `description` (≤ 300).
 - `verified`: set by the team until C2 exists.
 
@@ -549,9 +712,9 @@ gets only the grants listed.
 
 | Column | Notes |
 |---|---|
-| `employer_id` | FK, cascade |
+| `employer_id` | the employer's uid |
 | `kind` | `job` / `mission` / `event` |
-| `title` | `safe_text`, 3–80 |
+| `title` | no contact details, 3–80 |
 | `category` | `service`, `events`, `tutoring`, `sales`, `other` |
 | `paid`, `pay_amount`, `pay_unit` | `posts_pay`: paid ⇒ amount and unit present; unpaid ⇒ both null. `posts_unpaid_events_only`: only events may be unpaid |
 | `schedule` | `once` (with `date_start`, optional `date_end` ≤ 60 days later) or `recurring` (`days` bitmask, bit 0 = Monday) |
@@ -559,28 +722,29 @@ gets only the grants listed.
 | `commune_id`, `address` | exact place |
 | `places` | 1–50 |
 | `skills`, `languages` | as for students |
-| `description` | `safe_text`, **optional**, ≤ 1000 |
+| `description` | no contact details, **optional**, ≤ 1000 |
 | `status` | `open` / `filled` / `closed` (« Ouverte / Pourvue / Fermée ») |
-| `accepted_count` | maintained by triggers only |
+| `accepted_count` | written by the functions only (`decide`, account deletion) |
 
-Indexes: `employer_id`, `commune_id`, and a **partial index** on `created_at desc where status = 'open'` for the
-feed.
+The feed reads the open posts and filters them in the function (distance, slots, search): fine at beta size;
+an index on `status` + `created_at` is the first step when it grows.
 
 #### `applications`
 
 | Column | Notes |
 |---|---|
-| `post_id`, `student_id` | FK (cascade); **unique** together (`applications_once`) |
-| `message` | `safe_text`, ≤ 300, optional |
+| doc id | `<post id>_<student id>`: **once per post and student** (`applications_once`) |
+| `post_id`, `student_id`, `employer_id` | `employer_id` is copied from the post, so an employer's applicants are one query |
+| `message` | no contact details, ≤ 300, optional |
 | `status` | `sent → viewed → accepted / declined` |
 | `match` | 0–100, **computed by the server** when the student applies (C6 sorts by it) |
 | `cv_language` | `fr` / `ar` / null: the drawn CV joined, in that language |
 | `cv_file` | bool: the uploaded PDF joined. Constraint `applications_cv_one`: never both |
-| `created_at`, `viewed_at`, `decided_at` | set by triggers |
+| `created_at`, `viewed_at`, `decided_at` | set by the functions |
 
 #### `invitations` (C8)
 
-`(post_id, student_id)` primary key, plus `created_at`.
+Doc id `<post id>_<student id>`; `post_id`, `student_id`, `created_at`.
 
 #### `notifications`
 
@@ -589,110 +753,77 @@ feed.
 
 #### `device_tokens`
 
-`token` PK, `user_id`, `platform` (`android` / `ios`), `locale`, `updated_at`. **No direct access**: only through
-the two RPCs.
+Doc id = the token; `user_id`, `platform` (`android` / `ios`), `locale`, `updated_at`. At most 5 per user (the
+oldest go).
 
 #### `support_messages` (D5)
 
 `user_id`, `subject` (`application`, `post`, `account`, `bug`, `other`), `message` (10–2000 characters),
-`created_at`. **Insert only**: users can never read them; the team reads them in the dashboard.
+`created_at`. Users can never read them; the team reads them in the Firestore console.
 
-### 8.3 Row Level Security policies
+### 8.3 Where the business rules live
 
-| Table | Select | Insert | Update / delete |
-|---|---|---|---|
-| `profiles` | own row **or the other side of an accepted application** (`private.accepted_counterpart`) | (trigger) | own row; columns `locale`, `phone`, `role` (set once) |
-| `student_profiles` | own row **or a student who applied to one of my posts** | own row, role must be `student` | own row |
-| `employer_profiles` | everyone signed in (employer pages are public) | own row, role must be `employer` | own row |
-| `posts` | `status = 'open'` **or** mine **or** I applied to it | `employer_id = me` | mine |
-| `applications` | mine as student **or** on my post | `student_id = me` | employer of the post (status only) |
-| `invitations` | the student invited **or** the post owner | post owner **and** `private.can_invite(post, student)` | — |
-| `notifications` | own | (trigger) | own (`read_at` only) |
-| `support_messages` | none | own | — |
-| `storage.objects` (bucket `cvs`) | own folder **or** `private.cv_file_joined(folder)` | own folder, role must be `student` | own folder |
-
-**Column-level grants** complete RLS. For example, `applications` grants `update (status)` only, and `posts`
-grants insert and update on the content columns but never on `accepted_count`. A user therefore can't write a
-system column even on their own row.
-
-**Visibility helpers** are `SECURITY DEFINER` functions in the non-exposed `private` schema. Using them inside
-policies avoids recursive policy loops:
-
-- `owns_post`, `applied_to`, `applied_to_my_post`;
-- `accepted_counterpart`, `cv_file_joined`, `can_invite`;
-- `my_role`, `today()`, which gives the date in `Africa/Algiers`.
-
-### 8.4 Triggers: where the business rules live
-
-| Trigger | Table / event | Rule enforced |
+| Former SQL | Now | Rule |
 |---|---|---|
-| `on_auth_user_created` → `private.handle_new_user` | `auth.users` insert | Creates the `profiles` row |
-| `profiles_guard_update` | `profiles` update | The role can be set once only (the phone format is the check constraint `profiles_phone_format`) |
-| `*_touch_updated_at` | profiles update | `updated_at = now()` |
-| `posts_check_new` → `private.check_new_post` | `posts` before insert | Employer profile and phone required; **unpaid needs a verified employer**; no date in the past; **max 3 open, current posts** (with `pg_advisory_xact_lock` so two parallel inserts can't both pass); forces `status = 'open'`, `accepted_count = 0` |
-| `posts_guard_update` → `private.guard_post_update` | `posts` before update | Users may only **close** a post. When editing: no change on a closed post; **once someone is accepted, the dates, hours and pay are locked**; places can't go below `accepted_count`; switching to unpaid needs verification; status recomputed (`filled` / `open`). Runs at trigger depth 1 only, so the accept trigger can still update the post |
-| `applications_check_new` → `private.check_new_application` | `applications` before insert | Post open, not over and not full (row locked `FOR UPDATE`); student onboarded with a phone; **computes and stores the match %**; forces `status = 'sent'` |
-| `applications_check_cv_file` | `applications` before insert | `cv_file = true` only if the student uploaded a PDF |
-| `applications_on_update` → `private.on_application_update` | `applications` before update | Allowed transitions only (`sent→viewed/accepted/declined`, `viewed→accepted/declined`); sets `viewed_at` / `decided_at`; **accepting takes a place** and the last place marks the post `filled` |
-| `applications_on_delete` | `applications` delete | An accepted student who leaves frees the place |
-| `applications_notify_received` / `_decided` | `applications` after insert / status update | Writes a `notifications` row (employer ← new application; student ← accepted / declined) |
-| `notifications_send_push` → `private.send_push` | `notifications` after insert | Calls the Edge Function through `pg_net` (URL + secret from Vault). Sent after commit; errors only log a warning, so a push can never block an application |
-| `support_messages_check` | `support_messages` before insert | Max 5 messages per user per day |
+| `handle_new_user` | `ensureProfile` (first `myProfile`) | One `profiles` doc per account |
+| `guard_profile_update`, `profiles_phone_format` | `setRole`, `validate.phone` | Role set once; phone `+213[567]…` |
+| `check_new_post` (+ advisory lock) | `createPost` (transaction; it also writes the employer's profile, so two posts at once queue up) | Employer profile and phone required; **unpaid needs a verified employer**; no date in the past; **max 3 open, current posts** |
+| `guard_post_update` | `updatePost`, `closePost` | No change on a closed post; **once someone is accepted, dates, hours and pay are locked**; places ≥ accepted; unpaid needs verification; status recomputed |
+| `check_new_application`, `applications_check_cv_file` | `apply` (transaction) | Post open, current, not full; student onboarded with a phone; **match % computed and stored**; once only; the PDF must exist to be joined |
+| `on_application_update` | `markViewed`, `decide` (transaction) | `sent→viewed/accepted/declined`, `viewed→accepted/declined`; `viewed_at` / `decided_at`; **accepting takes a place**, the last one marks the post `filled` |
+| `applications_on_delete` | `deleteMyAccount` | An accepted student who leaves frees the place |
+| `applications_notify_*` | inside `apply` / `decide` | Writes the `notifications` doc in the same transaction |
+| `support_messages_check` | `sendSupport` | Max 5 messages per user per day |
+| `safe_text` domain, CHECK constraints | `lib/validate.ts`, `lib/text.ts` | Lengths, lists, **no contact details** in free text |
+| RLS select policies | the read functions | `feed` shows open posts, mine, or ones I applied to; `postApplicants` only to the post's owner, **never phone or e-mail**; `applicationContact` only when `accepted`; `downloadCvFile` only to the student or an employer who received it |
 
-Errors raised by triggers use stable names (`post_limit_reached`, `post_full`, `invalid_transition`…).
-`mapDbError` turns them into typed exceptions (§7.2).
+Refusals keep the SQL names (`post_limit_reached`, `post_full`, `invalid_transition`…); `mapDbError` turns them
+into typed exceptions (§7.2).
 
-### 8.5 SQL functions called by the app (RPCs)
-
-All app-facing functions are **`SECURITY INVOKER`**, so RLS still applies. When they need to read across users,
-they call a narrow `private` definer helper that returns only what is allowed.
+### 8.4 The callables
 
 | Function | Used by | Returns |
 |---|---|---|
-| `feed(p_kind, p_for_you, p_category, p_search, p_communes, p_id, p_limit, p_offset)` | B4, B7 / B8 | Open, current posts with employer name / verified, `distance_km`, `match`, `matching_cells`, `applied`. Search is accent-insensitive (`private.fold`) on title, description and employer name, or matching commune ids. **`p_for_you`: only posts with availability overlap > 0 and ≤ 30 km**, sorted by match; « Tout »: everything, newest first. Max 100 rows |
-| `my_applications()` | B10 | The student's applications with post and employer info |
-| `employer_posts()` | C4 / C5 | The employer's posts with `applicants` and `new_applicants` counts |
-| `post_applicants(p_post)` | C6 / C7 / employer CV | Applicants (profile fields, **never phone or e-mail**), message, status, match, matching cells, `cv_language`, `cv_file` |
-| `application_contact(p_application)` | D3 | Name + phone of the other side, **only when `status = 'accepted'`** |
-| `available_students(...)` | C3 preview | **A count only**: onboarded students within 10 km who are free on these slots |
-| `post_suggestions(p_post)` | C8 | Up to 30 visible students ≤ 30 km, free on some slot, not applied: `short_name` (« Lina B. »), studies, commune, match, invited |
-| `my_invitations()` | B10 « Invitations » | Open posts the student was invited to and hasn't applied to |
-| `register_device_token`, `unregister_device_token` | push | Upsert / delete this phone's token |
-| `delete_my_account()` | D2 | Deletes the `auth.users` row; **everything else follows by cascade** (Law 18-07) |
+| `feed(p_kind, p_for_you, p_category, p_search, p_communes, p_id, p_limit, p_offset)` | B4, B7 / B8 | Open, current posts with employer name / verified, `distance_km`, `match`, `matching_cells`, `applied`. Search is accent-insensitive on title, description and employer name, or matching commune ids. **`p_for_you`: only posts with availability overlap > 0 and ≤ 30 km**, sorted by match; « Tout »: everything, newest first. Max 100 rows |
+| `myApplications` | B10 | The student's applications with post and employer info |
+| `employerPosts` | C4 / C5 | The employer's posts with `applicants` and `new_applicants` counts |
+| `postApplicants(p_post)` | C6 / C7 / employer CV | Applicants (profile fields, **never phone or e-mail**), message, status, match, matching cells, `cv_language`, `cv_file` |
+| `applicationContact(p_application)` | D3 | Name + phone of the other side, **only when `status = 'accepted'`** |
+| `availableStudents(...)` | C3 preview | **A count only**: onboarded students within 10 km who are free on these slots |
+| `postSuggestions(p_post)` | C8 | Up to 30 visible students ≤ 30 km, free on some slot, not applied: `short_name` (« Lina B. »), studies, commune, match, invited |
+| `myInvitations` | B10 « Invitations » | Open posts the student was invited to and hasn't applied to |
+| `registerDeviceToken`, `unregisterDeviceToken` | push | Upsert / delete this phone's token |
+| `deleteMyAccount` | D2 | Deletes everything attached (applications, posts, invitations, notifications, tokens, messages, the CV file), then the Firebase Auth user (Law 18-07) |
 
-### 8.6 Storage
+Plus the writes: `setRole`, `setLocale`, `saveStudentProfile`, `saveEmployerProfile`, `createPost`, `updatePost`,
+`closePost`, `apply`, `markViewed`, `decide`, `invite`, `uploadCvFile`, `removeCvFile`, `downloadCvFile`,
+`myCvFileName`, `sendSupport`.
 
-- **Bucket `cvs`:** private, `file_size_limit = 5 MB`, `allowed_mime_types = {application/pdf}`.
-- **Path:** `<student id>/cv.pdf`.
-- **Policies:** the student reads and writes only their own folder. An employer may read a file only while an
-  application to one of their posts has `cv_file = true` (`private.cv_file_joined`).
+### 8.5 Storage
 
-### 8.7 The Edge Function `push`
+- **Path:** `cvs/<student id>/cv.pdf`, written by `uploadCvFile` (base64, **5 MB max, must start with `%PDF-`**).
+- **Reading:** `downloadCvFile` returns it to the student, or to an employer while an application to one of
+  their posts has `cv_file = true`. `storage.rules` deny every client.
 
-- **Code:** `supabase/functions/push/` (Deno / TypeScript), deployed with `--no-verify-jwt`. It is protected
-  instead by the shared header `x-push-secret`, compared in constant time.
-- **Steps:**
-  1. Reads the notification and the user's `device_tokens` with the service role.
-  2. Gets an OAuth access token from the Firebase service-account JSON.
-  3. Sends one FCM v1 message per phone, **in that phone's language** (`messages.ts`).
-  4. **Deletes tokens FCM reports as dead.**
-- **Secrets** live in the dashboard only: `PUSH_SECRET`, `FCM_SERVICE_ACCOUNT`.
-- **Tests:** 9 tests in `push_test.ts` (`node --test`).
+### 8.6 Push (`sendPush`)
 
-### 8.8 Seeds and the rules test
+- A Firestore trigger on `notifications/{id}` (written by `apply` / `decide`): reads the user's `device_tokens`
+  and sends one FCM message per phone, **in that phone's language** (`src/push/messages.ts`), with
+  `sendEach`. **Tokens FCM reports as dead are deleted.**
+- No secret to keep: the function uses the project's own service account.
 
-- **`supabase/tests/rules.sql`:** one `DO` block that creates test users, then runs **numbered cases as
-  different users** (setting the JWT claims):
-  - the 3-post limit, contact blocking, status transitions;
-  - RLS visibility, places, the 30 km feed;
-  - CV file access, invitations;
-  - **parity vectors** shared with the Dart unit tests (match score, contact guard), so Dart and SQL can't drift.
+### 8.7 Tests and seeds
 
-  It always ends by raising its report (« rules: N/N OK »), so **everything is rolled back**.
-- **`seed/demo_posts.sql`, `seed/demo_wilayas.sql`:** demo employers and posts around Algiers and in 10 more
-  wilayas, plus demo students. The accounts can't sign in (`raw_user_meta_data.demo = true`).
-- **`seed/qa_accounts.sql`:** QA accounts for teammates (`…@debrjournya.test`). **The password is a placeholder**:
-  the repo is public.
+- **`functions/test/rules.test.ts`** runs the former `rules.sql` cases (same numbers) against the Firestore /
+  Auth / Storage emulators, calling the functions as different users: the 3-post limit, contact blocking,
+  status transitions, visibility, places, the 30 km feed, CV access, invitations. `rules_client.test.ts` checks
+  that a signed-in client can read or write nothing directly. `test/unit/` holds the **parity vectors** shared
+  with the Dart unit tests (match score, contact guard), so Dart and TypeScript can't drift.
+  `npm test` runs everything (120 tests on 2026-12-13).
+- **`scripts/seed.ts`** (data in `seed_data.ts`): the wilayas and communes, demo employers and posts around
+  Algiers and in 10 more wilayas plus demo students (disabled accounts, claim `demo`), and the QA accounts for
+  teammates (`…@debrjournya.test`, claim `qa`). **The QA password comes from the environment only**: the repo is
+  public. Safe to run again. `scripts/cleanup.ts` removes either kind by claim.
 
 ---
 
@@ -752,8 +883,8 @@ Screen IDs match the design files (`Docs/design/`). « F » numbers are the spec
 | **A3 Langue** | Two cards, each in its own language and direction (`lookupAppLocalizations(Locale('ar'))` inside its own `Directionality`). Saves `localeProvider` |
 | **A2 Onboarding ×3** | `CustomPainter` illustrations coloured from theme tokens; « Passer » / « Commencer » set `onboardingSeen` |
 | **Sign-in / sign-up** | E-mail + password; `SignInCubit` / `SignUpCubit` (§6). Terms checkbox on sign-up. Google and Facebook buttons exist but are hidden (`Features.googleLogin = false`, `facebookLogin = false`) |
-| **A5 Code** | 8 boxes (`Credentials.codeLength`, which must equal « Email OTP length » in the dashboard); `CodeBloc`; 3 tries, resend after 60 s, « Code expiré » told apart from « Code incorrect » by the code's age |
-| **Forgot / new password** | A recovery code by e-mail, then `NewPasswordCubit` |
+| **A5 Vérifie ta boîte mail** | The address, « Changer d’adresse », a spam hint, « Renvoyer l’e-mail » after 60 s, « J’ai confirmé mon adresse »; `EmailLinkBloc`. Designed by Claude in the former A5 style (no mockup) |
+| **Forgot password** | Firebase e-mails a link; the new password is chosen on Firebase's page, then the user signs in again |
 | **A6 Role** | Writes `profiles.role` once (the server refuses any later change) |
 
 ### F2 / F3 — Student profile, skills, availability
@@ -793,11 +924,11 @@ Screen IDs match the design files (`Docs/design/`). « F » numbers are the spec
     post cards;
   - a card shows the logo, title, employer + verified badge, **match % pill**, tags, schedule, place and pay
     (or « Non rémunéré »).
-- **« Pour toi »:** posts within **30 km** (`feedMaxKm`, the same constant in SQL) **and** with some
+- **« Pour toi »:** posts within **30 km** (`feedMaxKm`, the same constant in the functions) **and** with some
   availability overlap, best match first.
 - **« Tout »:** every open post nationwide, newest first.
 - **Search:**
-  - accent-insensitive (`private.fold` in SQL, `fold.dart` in Dart);
+  - accent-insensitive (`fold` in `functions/src/lib/text.ts`, `fold.dart` in Dart);
   - matches the title, description and employer name;
   - commune names are matched in the app (it knows the names) and sent as ids.
 - **States:** skeleton while loading, empty feed, no result, error with retry, offline copy with a banner.
@@ -824,12 +955,12 @@ Screen IDs match the design files (`Docs/design/`). « F » numbers are the spec
     `post_applicants` (no phone or e-mail);
   - « Voir » on an uploaded PDF downloads it from `cvs` and opens the system sheet; the file name is hidden.
 
-  Accepting takes a place, and the last place marks the post « Pourvue » (server trigger).
+  Accepting takes a place, and the last place marks the post « Pourvue » (the `decide` function).
 
 ### F7 — Contact revealed only after acceptance
 
-**D3 Contact révélé** calls `application_contact`, which returns a row only for an `accepted` application. RLS on
-`profiles` hides the phone until then (`accepted_counterpart`). The screen offers WhatsApp and a phone call
+**D3 Contact révélé** calls `applicationContact`, which returns a row only for an `accepted` application. No
+other function ever returns a phone. The screen offers WhatsApp and a phone call
 (`url_launcher`). See §12 for how contact details are blocked in free text before acceptance.
 
 ### F9 — CV (E1 / E3 / E4) and « CV importé »
@@ -853,8 +984,8 @@ Screen IDs match the design files (`Docs/design/`). « F » numbers are the spec
   who are free on some of its slots and haven't applied yet, best match then nearest.
 - **What is shown:** a **short name** (« Lina B. »), studies, the **commune name**, the match %, and « Libre … »
   slots.
-- **Inviting:** « Inviter à postuler » inserts into `invitations`. The policy re-checks with
-  `private.can_invite`, so an employer can only invite a student the list actually shows.
+- **Inviting:** « Inviter à postuler » calls `invite`, which re-runs the suggestions, so an employer can only
+  invite a student the list actually shows.
 - **Opting out:** students can leave the list in D2 (« Visible par les employeurs »).
 
 ### F9 / D — Settings, help, account
@@ -893,13 +1024,14 @@ match = round(100 × (0.5 × availabilityFit + 0.3 × skillsFit + 0.2 × distanc
 - single date or date range → the weekdays it covers (all 7 if it lasts 7 days or more).
 
 **Distance:** the haversine distance between the student's **commune centre** and the post's commune
-(`private.km`). The student's exact position is never used.
+(`km` in `functions/src/lib/geo.ts`). The student's exact position is never used.
 
 **Two implementations, kept in sync:**
 
 - **Dart:** `lib/core/matching/match.dart`, used by the fake backend and the UI.
-- **SQL:** `private.availability`, `skills_fit`, `km`, `match_score`, which give the real values.
-- The same **test vectors** run in `test/unit/matching_test.dart` and in `supabase/tests/rules.sql`.
+- **TypeScript:** `functions/src/lib/match.ts` (`availability`, `skillsFit`, `matchScore`) and `geo.ts`, which
+  give the real values.
+- The same **test vectors** run in `test/unit/matching_test.dart` and in `functions/test/unit/match.test.ts`.
 
 ---
 
@@ -932,13 +1064,12 @@ on E1, and C7 hides the file name.
 There are **three pushes only**: a new application → the employer; accepted / refused → the student.
 
 ```
-applications INSERT/UPDATE
-   └─ trigger notify_application_* ──► INSERT public.notifications
-                                          └─ trigger send_push ──► pg_net HTTP POST (after commit)
-                                                                     └─ Edge Function « push »
-                                                                          ├─ reads notification + device_tokens
-                                                                          ├─ FCM v1, text in each phone's language
-                                                                          └─ deletes dead tokens
+apply / decide (callable, one transaction)
+   └─ writes notifications/{id}
+        └─ sendPush (Firestore trigger)
+             ├─ reads the user's device_tokens
+             ├─ FCM (sendEach), text in each phone's language
+             └─ deletes dead tokens
 ```
 
 **On the phone:**
@@ -951,7 +1082,8 @@ applications INSERT/UPDATE
 - Tapping a push opens C6 for that post (employer) or B10 (student).
 - **Firebase config:** `google-services.json` → `tool/firebase_android_values.py` → `res/values/firebase.xml`.
   Both files are gitignored; there is no Gradle plugin.
-- **Verified** on a Galaxy A15 (Android 16) against the live project on 2026-12-12.
+- **Verified** on a Galaxy A15 (Android 16) against the former Supabase project on 2026-12-12; to check again on
+  Firebase once deployed (`Docs/setup/firebase.md` §5).
 
 ---
 
@@ -1001,18 +1133,18 @@ applications INSERT/UPDATE
 
 ## 16. Testing
 
-**715 Flutter tests** plus **9 Edge Function tests**, all green on Linux on 2026-12-12, goldens included.
-`flutter analyze` is clean.
+Flutter tests: all green on Linux on 2026-12-12 (715, goldens included); on the `firebase` branch the
+non-golden ones are green and the changed screens' goldens (A5, forgot password, D5 privacy) wait to be rendered on
+Linux. **120 server tests** (`functions/`, emulators) green on 2026-12-13. `flutter analyze` is clean.
 
 | Kind | Where | What it checks |
 |---|---|---|
 | **Widget + golden** | `test/screens/*_test.dart` (22 files), `test/screens/goldens/` | Every screen in **4 variants** (FR / AR × light / dark) at the mockup's size, compared pixel by pixel; interaction tests (taps, typing, navigation) |
 | **Robustness** | `robustnessTests` in `test/helpers.dart` | Each screen at 320×640, at text ×1.3, in FR and AR: no overflow |
-| **Unit** | `test/unit/` (27 files) | Cubits / Bloc, match score, contact guard, credentials, phone, formatters, text direction, SQLite cache (through FFI), fake backend rules, fake store, session switching, CV content and PDF, push controller, error mapping, Supabase auth errors, Android manifest |
+| **Unit** | `test/unit/` (27 files) | Cubits / Bloc, match score, contact guard, credentials, phone, formatters, text direction, SQLite cache (through FFI), fake backend rules, fake store, session switching, CV content and PDF, push controller, error mapping, Firebase Auth (mocked), Android manifest |
 | **End to end** | `test/app_flow_test.dart` | The real app on the fake backend: sign-up → role → profile → feed → apply → employer accepts → contact revealed… |
 | **Lint** | `test/lint/` | No raw colours, no `TextStyle(`, no left / right, no hard-coded strings in features; FR / AR ARB parity and descriptions |
-| **Database** | `supabase/tests/rules.sql` | Business rules on the real schema as different users, rolled back; Dart / SQL parity vectors |
-| **Edge Function** | `supabase/functions/push/push_test.ts` | Texts in both languages, the FCM message format, dead-token detection, the secret check, JWT signing for Google OAuth, sending |
+| **Server** | `functions/test/` (`npm test`) | Every business rule through the functions as different users on the emulators; clients refused by the security rules; push texts and dead tokens; Dart / TypeScript parity vectors |
 
 **Notes:**
 
@@ -1028,15 +1160,15 @@ applications INSERT/UPDATE
 ```bash
 flutter pub get
 flutter analyze && flutter test
-flutter run --dart-define-from-file=env/dev.json     # real backend; without it: fake data
+flutter run                                           # Firebase if firebase.xml exists; else fake data
 flutter gen-l10n                                      # after editing .arb files
-node --test supabase/functions/push/push_test.ts
 python3 -I tool/firebase_android_values.py            # google-services.json → firebase.xml
+cd functions && npm test                              # server tests on the emulators
+cd functions && npm run deploy                        # after the tests; see Docs/setup/firebase.md
 ```
 
-- **Secrets** come only from `--dart-define` (Supabase URL + **publishable** key). `env/dev.json`,
-  `google-services.json` and `firebase.xml` are gitignored. The `service_role` key, SMTP password and FCM
-  service account live only in dashboards.
+- **Secrets:** `google-services.json` and `firebase.xml` (public client keys) are gitignored. The functions use
+  the project's own service account: no key file exists. The QA password lives only in shells.
 - **Feature flags:** `lib/core/config/features.dart` (`googleLogin`, `facebookLogin`).
 - **Budgets:**
   - installed size < 40 MB; the release APKs measure 25.3 / 27.1 / 28.7 MB (armeabi-v7a / arm64 / x86_64);
@@ -1051,16 +1183,16 @@ python3 -I tool/firebase_android_values.py            # google-services.json →
 
 | Concern | How it is handled |
 |---|---|
-| Who can read what | RLS on every table, column-level grants, `anon` has no access, definer helpers in a non-exposed schema |
-| Phone numbers | Readable only by the owner or the accepted counterpart; returned only by `application_contact` |
-| Contact details in free text | `safe_text` domain in SQL + `ContactGuard` in Dart |
+| Who can read what | Clients can't touch Firestore or Storage (security rules deny all); the Cloud Functions are the only way in and return only what each user may see; a password account must have confirmed its e-mail |
+| Phone numbers | Readable only by the owner or the accepted counterpart; returned only by `applicationContact` |
+| Contact details in free text | `lib/validate.ts` / `lib/text.ts` in the functions + `ContactGuard` in Dart |
 | Student location | Commune level only, never an exact position, never shown to employers (C8 shows the commune name, not km) |
-| Abuse limits | 3 open posts (advisory lock), 5 support messages a day, 3 code tries, resend after 60 s |
-| CV | The drawn CV is generated on the phone: no CV data is sent to build it. Its phone-only parts stay in prefs. The uploaded PDF sits in a private bucket, readable only by employers it was sent to |
-| Account deletion | `delete_my_account()` deletes the auth user; everything cascades (Law 18-07 / ANPDP) |
+| Abuse limits | 3 open posts (in a transaction), 5 support messages a day, resend of a link after 60 s, Firebase Auth's own rate limits |
+| CV | The drawn CV is generated on the phone: no CV data is sent to build it. Its phone-only parts stay in prefs. The uploaded PDF sits in Storage behind the functions, readable only by employers it was sent to |
+| Account deletion | `deleteMyAccount` deletes everything attached, then the Firebase Auth user (Law 18-07 / ANPDP) |
 | Shared phones | Sign-out clears account prefs, the SQLite cache and CV extras, and unregisters the push token; `sessionAccountProvider` rebuilds every repository for a new account |
-| Pushes | No personal data: only the kind and the post title. The Edge Function is protected by a shared secret, and dead tokens are removed |
-| Secrets | Never in the repo; dashboards and gitignored files only |
+| Pushes | No personal data: only the kind and the post title. Sent from a function, never callable by clients; dead tokens are removed |
+| Secrets | Never in the repo; console and gitignored files only |
 
 ---
 
@@ -1071,15 +1203,15 @@ The remaining Must features:
 - **F3:** exam / holiday exceptions to the availability grid.
 - **F5:** B5 filters, and more than 50 posts per page.
 - **F8:** shift completion, no-shows (2 → 30-day suspension), work history (C10, B12).
-- **F10:** D1 notification list (the `notifications` table already exists) and local reminders before an accepted
+- **F10:** D1 notification list (the `notifications` collection already exists) and local reminders before an accepted
   shift (timing still to decide: 2 h before, or the day before + 2 h).
 - **F11:** D4 report / block (3 reports from different users hide an item).
 - **F12:** C2 employer verification (`verified` is set by the team for now).
 
 **Known issues:**
 
-- **Sign-up codes:** these depend on the Gmail SMTP app password, which is currently refused (`535`, see
-  `CLAUDE.md` §0).
-- **Google sign-in:** hidden while its deep-link return is fixed.
+- **Not deployed yet:** the Firebase project needs its console steps, then the deploy and the seed
+  (`Docs/setup/firebase.md`); the confirmation e-mails are to be checked on a phone then.
+- **Google sign-in:** hidden, and not built on Firebase yet.
 - **Posts after their date:** a one-day post stays open until midnight after its shift, and an employer can
   accept someone on a past post. Both will be fixed with F8.

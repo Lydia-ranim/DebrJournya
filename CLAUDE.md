@@ -7,28 +7,36 @@ decision is made or an open question is answered, update the relevant section in
 
 **Set up once**
 1. Install Flutter (§2 for the version) and Claude Code; clone the repo, `flutter pub get`.
-2. Copy `env/dev.example.json` to `env/dev.json` and fill in the Supabase URL and publishable key (ask
-   Moussab; git ignores the file). Without it the app runs on fake data: fine for UI work.
+2. For the real backend, put `google-services.json` in `android/app/` (ask Moussab, by hand; git ignores it) and
+   run `python3 -I tool/firebase_android_values.py`. Without it the app runs on fake data: fine for UI work.
 3. Run `claude` **from the repo root**: it reads this file and the skills in `.claude/skills/` by itself.
-   For database work, connect the Supabase connector (`/mcp`); you need access to the project first.
+   For server work: Node 22 + Java (emulators), `cd functions && npm install && npm test` (`Docs/setup/firebase.md`).
 4. Check your machine: `flutter analyze && flutter test` must both be clean before you change anything.
 
 **Work with Claude**
 - One feature per session, named by its ID: *« Read CLAUDE.md §9, then build D4 (F11): design first, wait for
   my OK, then tests first »*. `/clear` between features; use plan mode for anything bigger than one screen.
 - Ask for **proof**, not « done »: the test output, the golden next to the mockup, FR + AR, light + dark.
-- Paste the exact error or a screenshot. For auth or server problems ask Claude to read the Supabase logs.
+- Paste the exact error or a screenshot. For auth or server problems paste the Cloud Functions logs
+  (`npx firebase-tools functions:log`).
 - Say what is off limits (« don't change anything else ») and ask which files changed.
 - Let Claude ask: it must not settle an open question of §9 alone. Write the answer in §9 in the same change.
 - Before pushing, read `git diff` yourself; `/code-review` helps. You own what you push.
 
 **Never**
-- Paste passwords, SMTP / OAuth secrets or the `service_role` key in a chat or a file: dashboard only.
-- Change the live database outside a file in `supabase/migrations/` (same SQL applied and committed).
-- Enforce a rule only in Dart (§3): SQL too, plus a case in `supabase/tests/rules.sql`.
+- Paste passwords, OAuth secrets or a service-account key in a chat or a file: console only.
+- Change the live project by hand: server code, rules and indexes are deployed from `functions/`, `firestore.rules`,
+  `firestore.indexes.json` and `storage.rules` as committed (`npm run deploy`, after `npm test`).
+- Enforce a rule only in Dart (§3): in the functions too (`functions/src`), plus a case in
+  `functions/test/rules.test.ts`.
 - Run `--update-goldens` to make a red test green without looking at the image.
 - Hard-code text, colours or left/right (a lint test refuses them).
 - Work on the same screen as someone else: say in the group which ID you take, pull before you start.
+
+**Backend switched to Firebase (2026-12-13, branch `firebase`, not merged yet):** Supabase is gone from the
+code; Firestore + Cloud Functions + Firebase Auth (§9). Not deployed yet: the project needs the console steps of
+`Docs/setup/firebase.md` (owner), then `npm run deploy` and the seed. What follows about the live project and the
+« Live problems » describes the former Supabase project until then.
 
 **Where we are (2026-12-10)** — 715 Flutter tests + 7 for the push Edge Function (all green on Linux on 2026-12-12, goldens included), analyze clean, Android release build 25.3 / 27.1 / 28.7 MB (armeabi-v7a / arm64 / x86_64, measured 2026-12-12 on Linux, under the 40 MB budget).
 | Built and tested | Must features left |
@@ -48,10 +56,9 @@ database (rolled back); the student side was walked through on an Android 10 emu
 Google sign-in on a phone. Known gaps to fix with F8: a one-day post stays open until
 midnight after its shift; an employer can accept someone on a past post.
 
-**Testing on the live project (teammates)** — sign-up can't send its code yet (problem 1 below), so test with the
-QA accounts already on the live database (`supabase/seed/qa_accounts.sql`, all `…@debrjournya.test`, marked
-`raw_user_meta_data.qa = true`). **One QA password for all of them, from Moussab in private: the repo is public, so
-it is never written in it** (the seed has a `<QA_PASSWORD>` placeholder).
+**Testing on the live project (teammates)** — test with the QA accounts (`functions/scripts/seed_data.ts`, all
+`…@debrjournya.test`, custom claim `qa: true`). **One QA password for all of them, from Moussab in private: the repo
+is public, so it is never written in it** (the seed reads it from `QA_PASSWORD` in the shell).
 | Account | Role | Use it to test |
 |---|---|---|
 | `qa.cafe` | employer | C4 at the 3-post limit, C6/C7 (Amina sent, Sofia accepted), C8 invite, C5 close/edit |
@@ -62,26 +69,20 @@ it is never written in it** (the seed has a `<QA_PASSWORD>` placeholder).
 | `qa.karim` | student | B10 « Invitations » (from the café), one viewed |
 | `qa.sofia` | student | accepted, refused and sent; CV E1/E3/E4 |
 | `qa.etudiant.neuf` | student | role chosen, no profile → B1–B3 setup |
-| `qa.etudiant1`, `qa.employeur1`, `qa.etudiant3` | student / employer / student | the 2026-12-12 phone test (« Cafe QA Test »; `qa.etudiant3` has no profile yet) |
-To build the app against the live project you need `env/dev.json` (Supabase URL + publishable key) and, for push,
-`google-services.json` → `firebase.xml` (§2): both from Moussab, both gitignored. Or ask him for the APK. Push
-works (verified on a phone); to see one, sign in on two phones (a student, an employer) and apply / accept. The
-data comes back by re-running the seed (with the password filled in); remove it all with
-`delete from auth.users where raw_user_meta_data ->> 'qa' = 'true';` (before the public launch, with the demo ones).
 
-**Live problems (auth + function logs, rechecked 2026-12-12 18:38 UTC)** — recheck the logs before relying on
-this; delete a line once its fix is seen in them.
-1. **Sign-up by e-mail: broken.** Gmail still refuses the SMTP login (`535 5.7.8`, last seen 2026-12-12 18:38;
-   username, host and port are now right, so it is the app password itself: make a new one and paste it at once),
-   so every `/signup` answers 500 (the app now says « Un problème est survenu », not « Pas de connexion »). Since 2026-12-10 every new address gets a code again (§9), so **SMTP must work**: Gmail app
-   password + « Confirm email » on + the code templates, checklist in `Docs/setup/auth_providers.md` §1 (to do in
-   the dashboard, by whoever holds the Gmail account). Proof needed: a new address, `/signup` 200, the code
-   e-mail, `/verify` 200, and the app on A6.
-2. **A `/signup` 200 alone proves nothing** while « Confirm email » is on: an address that already has an account
-   also gets 200, with no e-mail (`user_repeated_signup` in the logs). Test with a new one.
-3. **Google sign-in: does not finish.** At 02:18 Google accepted, the account was created and a code issued to
-   the right deep link, but the app never exchanged it (no `/token` request): no session. Cause unknown, and
-   so is the device used: reproduce on an Android phone first (the Linux window can't receive the link).
+(`qa.etudiant1`, `qa.employeur1`, `qa.etudiant3` were made by hand on the Supabase project for the 2026-12-12
+phone test; they are not in the seed.)
+To build the app against the live project you need `google-services.json` → `firebase.xml` (§2), from Moussab,
+gitignored. Or ask him for the APK. To see a push, sign in on two phones (a student, an employer) and apply /
+accept. The data comes back by re-running the seed (`npm run seed -- --live --qa` in `functions/`); remove it with
+`npm run cleanup -- --live --qa` (before the public launch, with `--demo`).
+
+**Live problems** — recheck the logs before relying on this; delete a line once its fix is seen in them.
+1. **Sign-up e-mails: not verified on Firebase yet.** Firebase sends the confirmation / reset / new-address links
+   itself (no SMTP: the Gmail `535` of the Supabase project is gone with it). Proof needed once deployed: a new
+   address, the e-mail (spam folder too), the link opened, « J’ai confirmé mon adresse » → A6 on a phone.
+2. **Google sign-in: not built on Firebase** (hidden since 2026-12-12; `Docs/setup/firebase.md` has no Google
+   step). Bring it back in its own session: `google_sign_in`, the SHA-1s, Google enabled in the console.
 
 ## 1. What the app is
 
@@ -120,19 +121,21 @@ Source documents (authoritative, read them when a detail matters):
 │  │                               locale_provider.dart (saved language)
 │  ├─ core/router/app_router.dart  `Routes` paths + `routerProvider` (go_router)
 │  ├─ core/storage/preferences.dart  sharedPreferencesProvider + PrefKeys
+│  ├─ core/firebase/               backend_config.dart (Firebase or the fakes), api.dart (callable functions)
 │  ├─ core/storage/cache.dart      local database (sqflite): offline copies of the feed and B10
 │  ├─ core/widgets/                shared UI kit: app_card, icon_tile, choice_card, page_header, wordmark,
 │  │                               loading_dots, app_button, page_dots, text_action, brand_header,
 │  │                               round_icon_button, app_text_field, app_checkbox, linked_text,
 │  │                               status_banner, coming_soon_screen (stand-in for routes not built yet)
 │  └─ features/<feature>/          mascot/ (Jobby), splash/ (A1), language/ (A3), onboarding/ (A2),
-│                                  auth/ (sign-in, sign-up, code, forgot / new password; data/: Auth +
-│                                  Profile repositories, Supabase + fake; domain/: credentials, phone;
-│                                  logic/: CodeBloc + the form Cubits), role/ (A6)
-├─ supabase/migrations/  SQL applied to the Supabase project (keep in sync with what is applied)
-├─ supabase/seed/       demo_posts.sql (Algiers) + demo_wilayas.sql (10 more wilayas, demo students): demo
-│                       data on the live project (not migrations)
-├─ supabase/functions/push/  Edge Function sending the FCM pushes (tests: push_test.ts, run with node)
+│                                  auth/ (sign-in, sign-up, A5 e-mail link, forgot password; data/: Auth +
+│                                  Profile repositories, Firebase + fake; domain/: credentials, phone;
+│                                  logic/: EmailLinkBloc + the form Cubits), role/ (A6)
+├─ functions/           the server (TypeScript, Cloud Functions v2, europe-west1): src/api/ the callables (one
+│                       file per feature), src/lib/ rules and maths (match, geo, text, validate), src/push/
+│                       FCM; test/ rules.test.ts (every rule, on the emulators) + unit/; scripts/ seed.ts +
+│                       seed_data.ts (demo + QA data), cleanup.ts
+├─ firebase.json, .firebaserc, firestore.rules, firestore.indexes.json, storage.rules   Firebase config
 ├─ test/                helpers.dart (fonts, harness, screenGoldens, robustnessTests, resetPrefs),
 │                       screens/<screen>_test.dart + screens/goldens/, lint/ (code rules, ARB parity),
 │                       app_flow_test.dart (real app end to end), goldens/ (A1 + mascot)
@@ -151,11 +154,14 @@ Toolchain at creation: Flutter 3.47.8 stable, Dart 3.13.7.
 flutter pub get
 flutter analyze                     # must be clean before committing
 flutter test
-flutter run --dart-define-from-file=env/dev.json   # Supabase URL + publishable key (gitignored;
-                                                  # copy env/dev.example.json). Without it: fake repos
+flutter run                         # Firebase if res/values/firebase.xml exists, else fake repos
+                                    # (--dart-define=FAKE_BACKEND=true forces the fakes,
+                                    #  --dart-define=USE_EMULATORS=true uses the local emulators)
 flutter gen-l10n                    # regenerate AppLocalizations after editing .arb files
-node --test supabase/functions/push/push_test.ts   # Edge Function « push » (Node ≥ 23)
 python3 -I tool/firebase_android_values.py         # google-services.json → res/values/firebase.xml
+cd functions && npm test            # server: build + every rule case on the emulators (Java needed)
+cd functions && npm run serve       # emulators + functions (UI localhost:4000); npm run seed fills them
+cd functions && npm run deploy      # functions + Firestore / Storage rules + indexes (after npm test; ask)
 flutter test --update-goldens test/screens/   # only after visually checking the change (§10)
 python3 -I tool/mockup_compare.py screen A3 test/screens/goldens/a3_language <out_dir>
 python3 -I tool/mockup_compare.py bands "Docs/design/light/A6 · Choix du rôle.png"   # read positions
@@ -176,18 +182,18 @@ If `flutter test` hangs, another `pub get` (VS Code) may hold Flutter's lock: `f
 Desktop preview on that machine: `tool/run_linux.sh` (phone-sized 390×844 window; works around a GTK/GNOME
 settings-schema crash). `flutter run -d chrome` fails there (Chrome won't launch from Flutter).
 
-Secrets are passed with `--dart-define` only. **Never commit keys**, `.env` files or `google-services.json`
-with real values.
+Secrets are passed with `--dart-define` only. **Never commit keys**, `.env` files, `google-services.json` or
+`firebase.xml`.
 
 ## 3. Hard product rules (enforce in code, mostly server-side)
 
-The **server (Supabase/Postgres) is the source of truth**; the app is a cache + UI. Anything that is a
-business rule must be enforced by RLS / database functions, not only in Dart.
+The **server (Firebase: the Cloud Functions over Firestore) is the source of truth**; the app is a cache + UI.
+Anything that is a business rule must be enforced in the functions (`functions/src`), not only in Dart.
 
 | Rule | Value | Where |
 |---|---|---|
-| Sign-in | E-mail + password, the address confirmed by an e-mailed code (8 digits). Google is built but hidden (`Features.googleLogin`, §9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1 |
-| Code errors | "Code incorrect, il te reste N essais" (3 per code), "Code expiré", "Trop de demandes". Resend after 60 s | A5, server |
+| Sign-in | E-mail + password, the address confirmed by a link Firebase e-mails; the functions refuse an unconfirmed account. Google hidden and not built on Firebase (`Features.googleLogin`, §9). Phone typed in the profile: mobile starting with 5, 6 or 7 | A4/A5, B1/C1, server |
+| Link e-mails | « J’ai confirmé mon adresse » checks; "pas encore confirmée", "Trop de demandes". Resend after 60 s | A5, Firebase Auth |
 | Contact reveal | Phone returned by the API **only** for an `accepted` application. Block phone numbers & links in all free text before acceptance | D3, server |
 | Paid posts | Pay amount mandatory. Unpaid posts show "Non rémunéré" everywhere | C3, all cards |
 | Unpaid events | Employer must be **verified** (free) to post them | C2 |
@@ -224,7 +230,7 @@ Feed and the student's own applications must open offline from cache.
   ```
   lib/
     main.dart, app.dart          # MaterialApp.router, theme, locale
-    core/                        # theme/, l10n/, router/, widgets/ (shared UI kit), utils/, supabase/
+    core/                        # theme/, l10n/, router/, widgets/ (shared UI kit), utils/, firebase/
     features/<feature>/          # auth, onboarding, profile, availability, feed, post, applications,
                                  # employer, cv, notifications, settings, report, mascot
       data/ domain/ presentation/
@@ -234,7 +240,8 @@ Feed and the student's own applications must open offline from cache.
   (screen logic: `Cubit` / `Bloc`, see below), `shared_preferences` (device settings),
   `lucide_icons_flutter` (icons — the mockups use Lucide; use the `…Dir` variants for arrows/chevrons so
   they mirror in Arabic), `sqflite` + `path` (local database, §9), `firebase_core` + `firebase_messaging`
-  (push, §9; configured from string resources, no Gradle plugin), `pdf` + `share_plus` (F9 CV: PDF made on the
+  (push, §9; configured from string resources, no Gradle plugin), `firebase_auth` + `cloud_functions`
+  (the backend, §9), `pdf` + `share_plus` (F9 CV: PDF made on the
   phone, shared through the system sheet), `file_picker` (« CV importé »: pick the student's PDF); dev:
   `flutter_launcher_icons`,
   `flutter_native_splash`, `sqflite_common_ffi` (runs the database tests on a computer).
@@ -245,14 +252,18 @@ Feed and the student's own applications must open offline from cache.
   for event-driven flows (timers, several triggers). They live in `features/<feature>/logic/`, never import
   Flutter's context or l10n (errors are enums the screen turns into text), and have plain unit tests
   (`test/unit/`). One-off effects (open the next screen, offline banner) go through the `BlocConsumer`
-  listener. Done so far: auth (A5 `CodeBloc`; sign-in, sign-up, forgot / new password Cubits). Good next
+  listener. Done so far: auth (A5 `EmailLinkBloc`; sign-in, sign-up, forgot password Cubits). Good next
   candidates, one per session: C3 Nouvelle annonce, B9 Postuler, C1 Entreprise.
-- **Data:** each feature has `domain/` models + an abstract repository with two implementations: Supabase, and a
-  fake on the shared `FakeBackend` (tests, and the app run without `env/dev.json`).
+- **Data:** each feature has `domain/` models + an abstract repository with two implementations: Firebase (the
+  callable functions), and a fake on the shared `FakeBackend` (tests, and the app run without `firebase.xml`).
 - **Still proposed, add when the screen needs it:** `url_launcher` (D3), `flutter_local_notifications`, `flutter_map` (B6). Check the size budget
   before adding anything heavy; record choices here.
-- **Backend:** Supabase (Postgres + PostGIS for distance, Auth with phone OTP, Storage for logos/photos/
-  verification docs, RLS on every table). Notifications via FCM; shift reminders are local.
+- **Backend (Firebase only since 2026-12-13, §9):** Firebase Auth (e-mail + password), Cloud Firestore (the
+  collections keep the former table and column names), Cloud Functions as the only API (every rule of §3 lives
+  there; `firestore.rules` / `storage.rules` refuse every client), Storage for the « CV importé » PDFs. The app
+  calls the functions with `cloud_functions` (`core/firebase/api.dart`), never Firestore directly. Distances
+  come from `assets/data/communes.json` (bundled in the functions too). Notifications via FCM; shift reminders
+  are local.
 - **Premium/ads:** server-side entitlement flags only; D6 is a "Bientôt" placeholder in v1.
 
 ## 5. Screens & navigation
@@ -390,6 +401,33 @@ No metal parts. Pad on the left.
 
 ## 9. Decisions log & open questions
 
+**Firebase only (user, 2026-12-13; replaces every Supabase item below):** the backend is Firebase project
+`debrjournya-586af`, nothing hybrid; work on the branch `firebase`. Same structure: Firestore collections with the
+former table names and column names (`profiles`, `student_profiles`, `employer_profiles`, `posts`,
+`applications`, `invitations`, `notifications`, `device_tokens`, `support_messages`, `wilayas`, `communes`); the
+functions return the same JSON rows the SQL RPCs did, so the Dart models didn't change. Calls made by Claude:
+- **Cloud Functions are the only API** (Blaze plan, OK'd by the user): a callable per former RPC / guarded write,
+  region `europe-west1`; `firestore.rules` and `storage.rules` deny all clients. Why: Firestore triggers can't
+  refuse a write the way the SQL triggers did, and one path keeps the rules in one place. The app has no
+  `cloud_firestore` (size budget; its offline copies stay in sqflite).
+- The rules keep their SQL names in the errors (`HttpsError('failed-precondition', 'post_limit_reached')`), so
+  `mapDbError` kept its table. Transactions replace the triggers that counted places; deterministic ids replace
+  unique constraints (application and invitation `<post>_<student>`). `applications.employer_id` is stored (the
+  former join) so an employer's applicants are one query.
+- **E-mail confirmation by link** (user's choice): Firebase has no e-mailed code. A5 is « Vérifie ta boîte mail »
+  (« J’ai confirmé mon adresse » reloads the account; also checked when the app comes back to the front; resend
+  after 60 s). An unconfirmed password account counts as signed out in the app and the functions refuse it
+  (`email_verified`). Forgot password: Firebase's own page sets the new one, so the app's « Nouveau mot de passe »
+  screen and the recovery deep link are gone. Réglages « Changer d’e-mail »: the password, then a link to the new
+  address (`verifyBeforeUpdateEmail`); the address changes when it is opened. The e-mails follow the app language.
+  Firebase sends them itself: no SMTP. The preview (no Firebase) confirms at once (« Aperçu sans serveur »).
+  Screens designed by Claude in the A5 style (no mockup), goldens to render on Linux.
+- Google / Facebook sign-in stay hidden and are not built on Firebase yet (they throw `UnsupportedError`).
+- **Data: reseeded, not copied** (user): the Supabase project held only demo and QA data. `functions/scripts/seed.ts`
+  writes the same demo and QA data (same ids, same people), `cleanup.ts` removes it by custom claim. The Supabase
+  project is left alone (the user removes it later); `supabase/` is gone from the repo (git history keeps it).
+- Distances use the communes of `assets/data/communes.json`, copied into the functions at build (no PostGIS).
+
 **Decided (2026-11-27):**
 - A1 Splash built: dots are an **animated loader**; launcher icon + native splash use Jobby on `#FAF8F2`
   (dark `#0E1412`). Splash waits for `max(bootstrap, 1.8 s)` then `onReady` (currently a no-op until A3).
@@ -406,7 +444,8 @@ No metal parts. Pad on the left.
 - Phone input rules (kept from A4 for B1/C1): accepted with or without the leading 0 (also pasted +213…),
   valid = 9 digits starting 5/6/7, grouped `0661 23 45 67`, stored as `+213…`, box stays LTR in Arabic.
   E-mail and password boxes also stay LTR. Offline → top banner for 4 s.
-- **Backend (decided 2026-11-27):** Supabase project `DebrJournya` (ref `owqidxoazgcndjlcnano`,
+- *(Superseded 2026-12-13 by « Firebase only » above, like the other Supabase items.)*
+  **Backend (decided 2026-11-27):** Supabase project `DebrJournya` (ref `owqidxoazgcndjlcnano`,
   eu-west-1). Real backend as we go: each screen ships with its tables + RLS. **One role per account (v1).**
 - **Sign-in (changed 2026-11-27, replaces phone OTP — no SMS provider):** e-mail + password, plus Google and
   Facebook (Supabase browser OAuth, back to the app via the deep link
@@ -516,8 +555,7 @@ No metal parts. Pad on the left.
   the student made it, so the « no contact details before acceptance » rule can't apply to it; E1 says so
   (« L'employeur voit ce fichier tel quel, coordonnées comprises ») and C7 hides the file name. In the preview the
   file is kept in prefs (`fake.backend`, base64). Migration `20261212120000_cv_upload_suggestions.sql`, rules
-  162–167. **Not applied to the live database yet**: apply it before a build with `env/dev.json` ships (the
-  profile save now sends `visible_to_employers`).
+  162–167. (Ported to the functions on 2026-12-13.)
 - **C8 « Candidats suggérés » + invitations (user, 2026-12-12):** C5 has a second row (mockup) with the count;
   C8 (`posts/employer/suggestions_screen.dart`, `/employer/post/:id/suggestions`) lists, for an open post,
   onboarded students within 30 km (`feedMaxKm`) free on some of its slots who haven't applied, best match then
@@ -562,7 +600,8 @@ fixed, each with a test: numbers disguised with `/ , ( )` or spaced out got past
 the live search was accent-sensitive (the fake was not); an accepted student deleting their account never
 freed the place; a session that expired left the previous account's role and lists to the next one
 (`PrefKeys.accountId`); one-word segments broke mid-word at large text. SQL: `20261129020000_rule_fixes.sql`.
-The fakes can hide server differences: every rule needs a case in `supabase/tests/rules.sql` too.
+The fakes can hide server differences: every rule needs a case in the server tests too (since 2026-12-13
+`functions/test/rules.test.ts`; then `supabase/tests/rules.sql`).
 Not exercised yet: see §0.
 
 **Wave 2 decisions (user, 2026-11-29):** Claude designs the screens without mockups (C10, date exceptions,

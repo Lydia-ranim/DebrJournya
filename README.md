@@ -30,23 +30,27 @@ The app is free for both sides. A Premium plan and advertising are planned for a
 ## Tech stack
 
 - **App:** Flutter (Dart), Android first
-- **Backend:** Supabase (PostgreSQL, Auth, Storage)
+- **Backend:** Firebase (Auth, Cloud Firestore, Cloud Functions, Storage)
 - **Notifications:** Firebase Cloud Messaging
 
 ## Getting started
 
-You need the Flutter SDK, an Android device or emulator, and a Supabase project.
+You need the Flutter SDK and an Android device or emulator.
 
 ```bash
 git clone <repo-url>
 cd <repo-folder>
 flutter pub get
-flutter run \
-  --dart-define=SUPABASE_URL=https://your-project.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=your-anon-key
+flutter run        # fake data, no backend needed
 ```
 
-Never commit your keys.
+To use the real backend, put the Firebase project's `google-services.json` in
+`android/app/` and run `python3 -I tool/firebase_android_values.py` before
+`flutter run`. The server code lives in `functions/` (`npm install`, then
+`npm test` runs it against the Firebase emulators). Setup:
+[Docs/setup/firebase.md](Docs/setup/firebase.md).
+
+Never commit `google-services.json` or any key.
 
 ## Team
 

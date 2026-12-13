@@ -4,8 +4,12 @@ What is left after the branch `push-notifications-and-account`, in the order to 
 what to do, and how to know it is done. Update this file in the same change as the work (tick the box, add the date).
 
 Rules that apply to every step (CLAUDE.md): one feature per session, FR + AR and light + dark, `flutter analyze` and
-`flutter test` green before a commit, every business rule in SQL too (+ a case in `supabase/tests/rules.sql`),
-secrets only in dashboards.
+`flutter test` green before a commit, every business rule on the server too (a Cloud Function in `functions/src`
++ a case in `functions/test/rules.test.ts`), secrets only in dashboards.
+
+**2026-12-13: the backend moved from Supabase to Firebase** (branch `firebase`, CLAUDE.md §9). Items below that
+name SQL, migrations or the Supabase dashboard date from before: do them the Firebase way
+(`Docs/setup/firebase.md`).
 
 ---
 
@@ -36,7 +40,7 @@ pushed with analyze + tests green (so the branch always works).
       alerts: a count on « Candidatures » for decisions not seen yet (kept on the phone, `decisionsSeen`), cleared on
       that tab; the push banner (already built) shows them live. **Not done:** the employer's copy has no
       « via DebrJournya » experiences (needs an RPC returning the student's past accepted posts for an application
-      with a CV; plan it with B12/F8 history); no badge for « Vue ». `b9_confirm` goldens done on Linux (2026-12-12). **Apply the migration** with the others in §2.
+      with a CV; plan it with B12/F8 history); no badge for « Vue ». `b9_confirm` goldens done on Linux (2026-12-12). (Server rules ported to `functions/` on 2026-12-13.)
 
 All four are done. Anything not ticked here when a session ends was not finished: start from the last commit.
 
@@ -55,47 +59,22 @@ All four are done. Anything not ticked here when a session ends was not finished
 
 ---
 
-## 2. Dashboard setup (no code)
+## 2. Firebase setup (no code)
 
-**Who:** whoever holds the Gmail account and the Supabase / Firebase access. Secrets go in the dashboards only,
-never in the chat, a file or Git.
+**Who:** the owner of the Firebase project `debrjournya-586af`. Full checklist: `Docs/setup/firebase.md`.
 
-### 2a. E-mail codes (sign-up, new e-mail, forgotten password)
-Full checklist: `Docs/setup/auth_providers.md` §1. In short:
-1. Gmail: turn on 2-Step Verification, create an **app password** named `Supabase`.
-2. Supabase → Authentication → Emails → SMTP: `smtp.gmail.com`, port `465`, the Gmail address, the app password,
-   sender name `DebrJournya`.
-3. Authentication → Rate limits: e-mails per hour → 30.
-4. Authentication → Providers → Email: **Confirm email ON**, **Secure email change OFF**, **Email OTP length 8**.
-5. Authentication → Emails → Templates: « Confirm signup », « Change email address », « Reset password » show
-   `{{ .Token }}` (texts in the checklist).
-6. Check: sign up with an address never used before → the e-mail with 8 digits arrives → the app accepts it → A6.
-   In Logs → Auth: `/signup` 200 then `/verify` 200. Then delete the « Live problems » line 1 in CLAUDE.md §0.
+1. Console: Blaze + budget alert, Firestore and Storage in **europe-west1**, Email/Password sign-in, the Android
+   app, `google-services.json` handed to the team by hand.
+2. `npx firebase-tools login`, then `cd functions && npm test && npm run deploy`.
+3. Seed: `read -s QA_PASSWORD && export QA_PASSWORD`, `gcloud auth application-default login`,
+   `npm run seed -- --live`.
+4. Check on two phones (§5 of the checklist): a new address gets the confirmation e-mail (this replaces the Gmail
+   SMTP that never worked), apply → push to the employer, accept → push to the student and the phone revealed.
+   Then update CLAUDE.md §0 « Live problems ».
 
-### 2b. Push notifications
-Full checklist: `Docs/setup/push_notifications.md`. In short:
-1. Firebase console: new project `DebrJournya` (Analytics off), Android app `com.debrjournya.debrjournya`,
-   download `google-services.json` into `android/app/`, run `python3 -I tool/firebase_android_values.py`.
-2. Firebase → Project settings → Service accounts → Generate new private key.
-3. Supabase → Edge Functions → Secrets: `FCM_SERVICE_ACCOUNT` = the JSON content, `PUSH_SECRET` = a long random
-   string. Delete the JSON file.
-4. Apply `supabase/migrations/20261210120000_push.sql` and `20261210130000_support_messages.sql`, `20261210140000_edit_post.sql`, `20261210150000_cv_attached.sql`, `20261212090000_optional_description_nearby_feed.sql` (and every
-   later migration of this batch, in date order), run
-   `supabase/tests/rules.sql` in the SQL editor → `rules: N/N OK`.
-   **Done 2026-12-12** (Claude, through the Supabase connector): the 5 migrations applied, `rules: 143/143 OK`
-   (two D5 cases and the `emp3` activity in `rules.sql` fixed first).
-5. `supabase functions deploy push --project-ref owqidxoazgcndjlcnano --no-verify-jwt`.
-6. SQL editor: `vault.create_secret(<function URL>, 'push_function_url')` and
-   `vault.create_secret(<PUSH_SECRET>, 'push_secret')`.
-7. Check on two Android phones (student + employer): apply → employer gets « Nouvelle candidature »; accept →
-   student gets « Candidature acceptée »; tap → the right screen.
-
-### 2c. Google sign-in (still broken, CLAUDE.md §0 problem 3)
-1. Install a debug build on a real Android phone (`flutter run --dart-define-from-file=env/dev.json`).
-2. Sign in with Google; watch `adb logcat | grep -i -E "flutter|supabase"` and Supabase Logs → Auth.
-3. If no `/token` request: check that the deep link `com.debrjournya.debrjournya://login-callback` opens the app
-   (`adb shell am start -a android.intent.action.VIEW -d "com.debrjournya.debrjournya://login-callback"`) and that
-   the redirect URL is in Authentication → URL Configuration. Paste the logs to Claude.
+### 2c. Google sign-in (not built on Firebase)
+Hidden since 2026-12-12. To bring it back: `google_sign_in` + `FirebaseAuth.signInWithCredential`, the app's SHA-1
+(debug and release) in the Firebase console, Google enabled in Authentication. Plan it in its own session.
 
 ---
 
@@ -105,18 +84,18 @@ Full checklist: `Docs/setup/push_notifications.md`. In short:
 **Rule (CLAUDE.md §3):** reports are anonymous; **3 reports from different users hide the item until review**;
 blocking hides the other side from each other.
 
-1. **Migration** `supabase/migrations/<date>_reports.sql`:
-   - `public.reports (id, reporter_id → auth.users, target_kind check in ('post','student','employer'), target_id
-     uuid, reason check in (…the mockup's reasons…), details safe_text ≤ 300, created_at, unique (reporter_id,
-     target_kind, target_id))`; RLS: insert own only (`reporter_id = auth.uid()`), no select for users.
-   - `public.blocks (blocker_id, blocked_id, created_at, primary key both)`; RLS: insert / delete / select own.
-   - `posts.hidden_at timestamptz`, `student_profiles.hidden_at`, `employer_profiles.hidden_at`; an AFTER INSERT
-     trigger on `reports` sets `hidden_at = now()` when `count(distinct reporter_id) >= 3` for that target.
-   - `feed()`, `post_applicants()`, `my_applications()` skip hidden items and anything between blocked users.
-   - Cases in `rules.sql`: report once, not twice; 2 reports → visible; 3rd from another user → hidden; the same
-     user three times → still visible; blocked employer's posts gone from the student's feed; blocked student gone
-     from the employer's applicants; anon cannot report.
-2. **Dart:** `features/report/` → `domain/report.dart` (reasons enum), `data/report_repository.dart` (Supabase +
+1. **Server** (`functions/src/api/reports.ts`, exposed in `index.ts`):
+   - collection `reports` (doc id `<reporter>_<kind>_<target>`, so once per user: reporter_id, target_kind in
+     post / student / employer, target_id, reason from the mockup's list, details ≤ 300 without contacts,
+     created_at); callable `report`. Collection `blocks` (`<blocker>_<blocked>`); callables `block` / `unblock`.
+   - in the same transaction as a report: when 3 different users reported the target, set `hidden_at` on the
+     post / student_profiles / employer_profiles doc.
+   - `feed`, `postApplicants`, `myApplications`, `postSuggestions` skip hidden items and anything between blocked
+     users.
+   - Cases in `functions/test/rules.test.ts`: report once, not twice; 2 reports → visible; 3rd from another user →
+     hidden; the same user three times → still visible; blocked employer's posts gone from the student's feed;
+     blocked student gone from the employer's applicants; no auth → refused.
+2. **Dart:** `features/report/` → `domain/report.dart` (reasons enum), `data/report_repository.dart` (Firebase +
    fake on `FakeBackend`, same rules), `report_sheet.dart` (bottom sheet as in the mockup: reasons as choice rows,
    optional details, « Bloquer aussi » toggle, « Envoyer »), a `ReportCubit` in `logic/` (busy / sent / offline).
 3. **Entry points:** B7 / B8 (⋯ menu → « Signaler »), C7 (« Signaler ou bloquer »), the public employer card.
@@ -124,7 +103,7 @@ blocking hides the other side from each other.
 5. **Tests:** `test/screens/report_sheet_test.dart` (goldens, robustness, interactions), `test/unit/report_cubit_test.dart`,
    fake-backend parity cases, an app flow: report a post three times from three students → it leaves the feed.
 
-**Done when:** analyze + tests green, `rules.sql` all OK on the live database, CLAUDE.md §0 table updated.
+**Done when:** analyze + tests green, `npm test` green in `functions/`, deployed, CLAUDE.md §0 table updated.
 
 ---
 
@@ -134,10 +113,10 @@ blocking hides the other side from each other.
 **Open question to answer first (CLAUDE.md §9 item 9):** reminder **2 h before** (spec) or **the day before + 2 h
 before** (design D2)? Write the answer in §9.
 
-### 4a. D1 list (server data already exists since the push migration)
-1. `features/notifications/data/notification_repository.dart`: `list()` (select own rows from
-   `public.notifications`, newest first, 50), `markAllRead()` (update `read_at`), `unreadCount()`; fake on
-   `FakeBackend` (the fake writes a notification when an application is made / decided, as the SQL triggers do).
+### 4a. D1 list (the `notifications` collection is already written by `apply` / `decide`)
+1. Callables `myNotifications` (own docs, newest first, 50), `markNotificationsRead` (sets `read_at`),
+   `unreadNotifications`, with rule cases; `features/notifications/data/notification_repository.dart` over them;
+   fake on `FakeBackend` (the fake writes a notification when an application is made / decided, as the functions do).
 2. `notifications_screen.dart` (D1): rows with icon per kind, title, post title, relative time (« il y a 2 h »),
    unread dot; tap → same destinations as a push (`pushDestination`); empty state (F « Fil vide » style);
    offline → cached copy (`core/storage/cache.dart`, new list key).
