@@ -9,8 +9,8 @@
   "scripts": {
     "geo": "node scripts/copy_geo.mjs",
     "build": "npm run geo && tsc",
-    "test": "npm run build && firebase emulators:exec --only firestore,auth,storage --project demo-debrjournya \"node --test --test-concurrency=1 lib/test/\"",
-    "test:unit": "npm run build && node --test lib/test/unit/",
+    "test": "npm run build && firebase emulators:exec --only firestore,auth,storage --project demo-debrjournya \"node --test --test-concurrency=1 'lib/test/**/*.test.js'\"",
+    "test:unit": "npm run build && node --test 'lib/test/unit/*.test.js'",
     "seed": "npm run build && node lib/scripts/seed.js",
     "cleanup": "npm run build && node lib/scripts/cleanup.js",
     "serve": "npm run build && firebase emulators:start --project demo-debrjournya",

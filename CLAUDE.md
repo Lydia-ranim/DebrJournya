@@ -10,7 +10,7 @@ decision is made or an open question is answered, update the relevant section in
 2. For the real backend, put `google-services.json` in `android/app/` (ask Moussab, by hand; git ignores it) and
    run `python3 -I tool/firebase_android_values.py`. Without it the app runs on fake data: fine for UI work.
 3. Run `claude` **from the repo root**: it reads this file and the skills in `.claude/skills/` by itself.
-   For server work: Node 22 + Java (emulators), `cd functions && npm install && npm test` (`Docs/setup/firebase.md`).
+   For server work: Node 22 + Java 21+ (emulators; Android Studio's `jbr` works), `cd functions && npm install && npm test` (`Docs/setup/firebase.md`).
 4. Check your machine: `flutter analyze && flutter test` must both be clean before you change anything.
 
 **Work with Claude**
